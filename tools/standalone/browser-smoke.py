@@ -171,6 +171,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert not page.get_by_text('Temporary-test',exact=True).count()
             print(json.dumps({'phase':'temporary-reader','browser':args.browser,'volatileFile':True}),flush=True)
             # A real archive is passed directly into the same volatile reader.
+            # Explicit cross-realm SHA regression before the real EPUB fixture.
+            cross=page.evaluate("""async base=>{const f=document.createElement('iframe');document.body.append(f);try{const data=new Uint8Array([1,2,3,4]),file=new f.contentWindow.File([data],'cross.epub'),{hashBlob}=await import(base+'source-store.mjs');const expected=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');return (await hashBlob(file))===expected;}finally{f.remove();}}""",base)
+            assert cross,'Cross-realm archive hash mismatch'
             def zipped(entries):
                 buffer=io.BytesIO()
                 with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_STORED) as z:
@@ -353,6 +356,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 try:
                     evidence['offlineState']=page.evaluate("""async ({base,revision})=>{const d=document.documentElement.dataset,w=navigator.serviceWorker;const result={secure:isSecureContext,hidden:document.hidden,online:navigator.onLine,ready:d.localAppReady??null,registration:d.standaloneWorkerState??null,cacheError:d.standaloneCacheError??null,installPhase:d.standaloneInstallPhase??null,installReason:d.standaloneInstallReason??null,installPath:d.standaloneInstallPath??null,cacheBackend:d.standaloneCacheBackend??null,statusError:d.standaloneStatusError??null,statusMissing:d.standaloneStatusMissing??null,statusReason:d.standaloneStatusReason??null,controller:w?.controller?.state??null};const bounded=(p)=>Promise.race([p,new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);try{const r=await bounded(w?.getRegistration(base));result.registrationStates=r?{installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null}:null;const names=await bounded(caches.keys());const name='munloom-standalone:'+base+':'+revision;result.expectedCache=names?.includes(name)??null;if(result.expectedCache){const c=await bounded(caches.open(name));const keys=c&&await bounded(c.keys());result.cachedAssets=keys?.length??null;}}catch(e){result.probeError=e.name;}return result;}""",{'base':base,'revision':manifest['revision']})
                 except Exception as probe_error:evidence['offlineState']={'probeError':type(probe_error).__name__}
+                try:
+                    evidence['readerOpen']=page.evaluate("""()=>{const w=document.querySelector('.standalone-temporary iframe')?.contentWindow;if(!w)return null;const s=w.TxtReaderRebuild?.state;return {ready:w.document.documentElement.dataset.appReady??null,openError:s?.standaloneReaderOpenError??null,bootError:String(w.__TXT_READER_REBUILD_BOOT_ERROR__||'').slice(0,300),title:s?.current?.novel?.title??null,hasCurrent:!!s?.current};}""")
+                except Exception as probe_error:evidence['readerOpen']={'probeError':type(probe_error).__name__}
                 (args.evidence_dir/'failure.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')
                 try:page.screenshot(path=str(args.evidence_dir/'fixture-failure.png'),timeout=5000)
                 except Exception:pass

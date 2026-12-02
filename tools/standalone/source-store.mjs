@@ -16,7 +16,17 @@ export const isDirectTxt=name=>/\.te?xt$/i.test(name||'');
 export const isDirectSource=name=>/\.(?:te?xt|epub|cbz|zip)$/i.test(name||'');
 export const ARCHIVE_LIMIT=128*1024**2;
 export const sourceLimit=name=>isDirectTxt(name)?DIRECT_LIMIT:ARCHIVE_LIMIT;
-export async function hashBlob(blob,signal){const hash=new SHA256Stream(),reader=blob.stream().getReader();try{for(;;){signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;hash.update(value);}return hash.digestHex();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}}
+// A picker File may belong to the parent iframe realm. Blob.stream() can
+// deliver a foreign Uint8Array (WebKit), which the strict SHA kernel rejects.
+// Materialize bounded slices as views in this realm; keep raw-byte hashing.
+export async function hashBlob(blob,signal){
+ const hash=new SHA256Stream();
+ for(let start=0;start<blob.size;start+=1024*1024){
+  signal?.throwIfAborted();const end=Math.min(blob.size,start+1024*1024),bytes=new Uint8Array(await blob.slice(start,end).arrayBuffer());
+  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Source byte length changed');hash.update(bytes);
+ }
+ return hash.digestHex();
+}
 const nameFor=token=>{if(!tokenPattern.test(token))throw Error('Invalid source ID');return token+'.txt';};
 let opening;
 function db(){

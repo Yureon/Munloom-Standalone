@@ -74,17 +74,29 @@ def build(output,base):
      }catch(error){stop(error);}}else if(count||!known.size||records)state.put({id:'reader-state',value:{...value,shared}});""")
 
                 if name=='scripts/rebuild/main.mjs':
+                    text=patch(text,"  const state = createState({ profile });", """  const directUrl=new URL(location.href),directMode=directUrl.searchParams.get('standaloneSource');
+  const directBoot=isLocalLibrary&&profile!=='library'&&['temporary','linked','opfs'].includes(directMode);
+  const initialDirectResume=directBoot?await import('../../direct-resume.mjs').then(m=>m.captureDirectResume(directUrl.searchParams.get('novelId'))):null;
+  const state = createState({ profile });
+  if(directBoot){state.standaloneDirectBootPending=true;state.standaloneInitialResume=initialDirectResume;}""")
+                    text=patch(text,"        await openReaderTarget(app, target);\n      } catch (error) {", """        await openReaderTarget(app, target);
+      } catch (error) {
+        if(directBoot)state.standaloneReaderOpenError={name:String(error?.name||'Error').slice(0,80),message:String(error?.message||error).slice(0,300)};""")
+                    text=patch(text,"    } else await restoreLastRead(app);", """    } else await restoreLastRead(app);
+    if(directBoot){state.standaloneDirectBootPending=false;delete state.standaloneInitialResume;}""")
                     text=patch(text,"const snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));", """let snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));
   const direct=app.isLocalLibrary && !explicit && new URL(location.href).searchParams.has('standaloneSource');
   const directModule=direct?await import('../../direct-resume.mjs'):null;
   if(directModule){
-    snap=await directModule.readDirectResume(novel,snap);
+    const hydratedBlock=snap?.globalBlockIndex??null;
+    snap=await directModule.readDirectResume(novel,snap,undefined,app.state.standaloneInitialResume);
+    app.state.standaloneResumeEvidence={initialBlock:app.state.standaloneInitialResume?.globalBlockIndex??null,hydratedBlock,selectedBlock:snap?.globalBlockIndex??null};
     if(snap?.novelId===novel.id)app.state.progress.byNovel[novel.id]=snap;
   }""")
                     text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
   if(directModule){
     openOptions=directModule.directResumeOptions(novel,snap,openOptions);
-    app.state.standaloneDirectResume={savedBlock:snap?.globalBlockIndex??null,optionBlock:openOptions.globalBlockIndex??null,optionChunk:openOptions.chunk,optionChar:openOptions.charIndex??null,exact:openOptions.source==='standalone-direct-resume'};
+    app.state.standaloneDirectResume={...app.state.standaloneResumeEvidence,savedBlock:snap?.globalBlockIndex??null,optionBlock:openOptions.globalBlockIndex??null,optionChunk:openOptions.chunk,optionChar:openOptions.charIndex??null,exact:openOptions.source==='standalone-direct-resume'};
   }""")
                     text=patch(text,'  const opened = await app.reader.openNovel(novel, openOptions);',"""  const inputVersion=Number(app.state.readerPositionInputVersion||0);
   const opened = await app.reader.openNovel(novel, openOptions);
@@ -105,16 +117,21 @@ def build(output,base):
                     text=patch(text,'  warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));',"  if(opts.source!=='standalone-direct-resume'||!chapterOpen.index)warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));")
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: () => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true}); },')
                 if name=='scripts/rebuild/features/reader/progress.mjs':
+                    text=patch(text,'export async function saveProgress(app, options = {}) {',"""export async function saveProgress(app, options = {}) {
+  if(app.state.standaloneDirectBootPending)return {synced:false,reason:'standalone-direct-restore-pending'};""")
                     text=patch(text,'if (!options.conflictBase && pending?.scope','if (!options.standaloneClose && !options.conflictBase && pending?.scope')
                     text=patch(text,'if (!options.conflictBase && successful?.scope','if (!options.standaloneClose && !options.conflictBase && successful?.scope')
-                    text=patch(text,'return syncProgressState(app, { ...options, snapshot:snap, signature });',"""if(options.standaloneClose && app.isLocalLibrary){
-    const saved=await persistence.persistencePromise;
-    if(new URL(location.href).searchParams.has('standaloneSource')){
-      const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
-      await persistDirectProgress(snap);
-      return {synced:true,localOnly:true,saved:true,snapshot:snap};
+                    text=patch(text,'return syncProgressState(app, { ...options, snapshot:snap, signature });',"""if(app.isLocalLibrary){
+    const url=new URL(location.href),mode=url.searchParams.get('standaloneSource');
+    const direct=mode==='linked'||mode==='opfs'||(mode==='temporary'&&(url.searchParams.get('rememberPosition')==='1'||options.standaloneClose));
+    if(direct){
+      try{
+        const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
+        await persistDirectProgress(snap);
+        if(options.standaloneClose){await persistence.persistencePromise;return {synced:true,localOnly:true,saved:true,snapshot:snap};}
+      }catch(error){if(options.standaloneClose)throw error;app.state.standaloneDirectSaveError=String(error?.name||'Error');return {synced:false,localOnly:true,reason:'direct-save-failed'};}
     }
-    return {synced:true,localOnly:true,saved:!!(saved?.idbResult?.ok||saved?.localSaved)};
+    if(options.standaloneClose){const saved=await persistence.persistencePromise;return {synced:true,localOnly:true,saved:!!(saved?.idbResult?.ok||saved?.localSaved)};}
   }
   return syncProgressState(app, { ...options, snapshot:snap, signature });""")
                 if name=='scripts/rebuild/local/epub-import.mjs':

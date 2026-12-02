@@ -84,12 +84,18 @@ await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-pr
 
 // Exact stable direct identity and per-novel transactional progress merge.
 {
- const {directResumeOptions,persistDirectProgress,readDirectResume,settleDirectResume}=await import(new URL('file://'+root+'/direct-resume.mjs'));
+ const {directResumeOptions,persistDirectProgress,captureDirectResume,readDirectResume,settleDirectResume}=await import(new URL('file://'+root+'/direct-resume.mjs'));
  const id='local-'+'a'.repeat(64),other='local-'+'b'.repeat(64),novel={id,contentHash:'hash'},snap={novelId:id,chunk:1,globalBlockIndex:40,ts:100,chapterAnchor:{contentHash:'hash'}},opts={globalBlockIndex:40};
  assert.equal(directResumeOptions(novel,snap,opts).source,'standalone-direct-resume');assert.equal(directResumeOptions({...novel,contentHash:'different'},snap,opts),opts);assert.equal(directResumeOptions(novel,{...snap,novelId:other},opts),opts);
  const newer={...snap,ts:200,globalBlockIndex:80},unrelated={novelId:other,ts:100};
  assert.equal(await readDirectResume(novel,null,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),snap);
- assert.equal(await readDirectResume(novel,newer,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),newer);
+ assert.equal(await readDirectResume(novel,newer,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),snap);
+ const bootstrapZero={...snap,ts:300,globalBlockIndex:0};
+ const beforeBoot=await captureDirectResume(id,async()=>({shared:{progress:{byNovel:{[id]:snap}}}}));
+ assert.equal(await readDirectResume(novel,bootstrapZero,async()=>({shared:{progress:{byNovel:{[id]:bootstrapZero}}}}),beforeBoot),snap);
+ // An intentional new position at the beginning is valid if it was confirmed.
+ assert.equal(await readDirectResume(novel,snap,async()=>({shared:{progress:{byNovel:{[id]:bootstrapZero}}}})),bootstrapZero);
+ assert.equal(await captureDirectResume(other,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),null);
  assert.equal(await readDirectResume(novel,snap,async()=>{throw Error('IDB unavailable');}),snap);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).globalBlockIndex,40);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).chunk,2);

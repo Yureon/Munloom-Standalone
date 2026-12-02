@@ -8,7 +8,7 @@ import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity}
 export const tr=(ko,en)=>{const lang=currentSiteLanguage();if(lang==='ko')return ko;const translated=t(ko,lang);return standaloneLabel(ko,lang)||(translated!==ko?translated:en);};
 export function button(ko,en,fn){const b=document.createElement('button');b.type='button';b.textContent=tr(ko,en);b.onclick=fn;return b;}
 export function filePicker(panel,labelKo,labelEn,callback){const input=document.createElement('input');input.type='file';input.dataset.standalonePicker=labelEn.startsWith('Temporary')?'temporary':'opfs';input.accept='.txt,.text,.epub,.cbz,.zip';input.hidden=true;const b=button(labelKo,labelEn,()=>input.click());input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)void callback(file);};panel.append(b,input);return b;}
-function readerUrl(token,kind){const url=new URL(buildReaderPageUrl('local-'+token,'',{local:true}),location.origin);url.searchParams.set('standaloneSource',kind);url.searchParams.set('sourceToken',token);return url.href;}
+function readerUrl(token,kind,rememberPosition=false){const url=new URL(buildReaderPageUrl('local-'+token,'',{local:true}),location.origin);url.searchParams.set('standaloneSource',kind);url.searchParams.set('sourceToken',token);if(rememberPosition)url.searchParams.set('rememberPosition','1');return url.href;}
 export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
@@ -34,7 +34,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  const leave=()=>{release();if(rememberPosition&&dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
  dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;release();frame.src='about:blank';dialog.remove();},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
- dialog.append(close,frame);document.body.append(dialog);dialog.showModal();frame.src=readerUrl(token,'temporary');
+ dialog.append(close,frame);document.body.append(dialog);dialog.showModal();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record){
  if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Read permission was not granted.');

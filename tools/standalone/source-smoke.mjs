@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const root=path.resolve(process.argv[2]),base=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'))).base;const load=name=>import(pathToFileURL(path.join(root,name)).href);
 // IDB/OPFS adapter: no real browser or permissions prompts. Transactions commit
@@ -12,6 +13,12 @@ globalThis.indexedDB={open(name,v){assert.equal(name,'munloom-standalone-sources
 const vault={async getFileHandle(name,{create=false}={}){if(!disk.has(name)&&!create)throw new DOMException('missing','NotFoundError');return {async createWritable(){const chunks=[];return new WritableStream({write(chunk){chunks.push(chunk);},close(){disk.set(name,new File(chunks,name));}});},async getFile(){return disk.get(name);}};},async removeEntry(name){removed.push(name);disk.delete(name);}};
 Object.defineProperty(globalThis,'navigator',{configurable:true,value:{storage:{async getDirectory(){return {async getDirectoryHandle(name){assert.equal(name,'munloom-standalone-vault-v1');return vault;}};}}}});
 const s=await load('source-store.mjs'),{LocalReaderApi}=await load('scripts/rebuild/local/reader-api.mjs');
+// WebKit may return a foreign-realm typed array from a parent File stream.
+const foreign=vm.runInNewContext('new Uint8Array([1,2,3,4])');assert(!(foreign instanceof Uint8Array));
+const foreignBlob={size:foreign.byteLength,slice(start,end){return {arrayBuffer:async()=>foreign.slice(start,end).buffer};},stream(){throw Error('foreign stream must not be used');}};
+assert.equal(await s.hashBlob(foreignBlob),createHash('sha256').update(Buffer.from([1,2,3,4])).digest('hex'));
+await assert.rejects(s.hashBlob({size:5,slice:()=>({arrayBuffer:async()=>foreign.buffer})}),/Source byte length changed/);
+console.log('STANDALONE_CROSS_REALM_HASH_PASS');
 const raw='EP.1: Start\r\n'+('A😀B\r\n'.repeat(11000))+'\r\nEP.2: End\r\n끝';
 let file=new File([raw],'Story.txt',{lastModified:123}),handle={name:file.name,kind:'file',async getFile(){return file;},async queryPermission(){return allow?'granted':'prompt';},async requestPermission(){return allow?'granted':'denied';}};
 const record=await s.registerLinked(handle);assert.equal(rows.size,1);assert(!Object.hasOwn(record,'text')&&!Object.hasOwn(record,'file'));assert.equal(record.handle,handle);
