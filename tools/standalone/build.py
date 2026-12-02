@@ -36,6 +36,22 @@ def build(output,base):
             data=p.read_bytes()
             if p.suffix in ('.mjs','.js','.html','.css'):
                 text=data.decode('utf-8')
+                if name=='scripts/rebuild/local/chapter-parser.mjs':
+                    # Fork an unfinalized parser, preserving the partial line and
+                    # candidates. Finish only a fork: heading selection can mutate
+                    # candidates and end-of-prefix must not become a real newline.
+                    text=patch(text,"export function createLocalChapterParser(pattern = '') {","export function createLocalChapterParser(pattern = '', checkpoint=null) {")
+                    text=patch(text,"  const candidates = [];\n  let carry = '', longLine = false, lineStart = 0, total = 0, truncated = false;","  const candidates = checkpoint ? checkpoint.candidates.map(c=>({...c})) : [];\n  let {carry='',longLine=false,lineStart=0,total=0,truncated=false}=checkpoint||{};")
+                    text=patch(text,"    append(part) {","    fork() { return createLocalChapterParser(pattern,{candidates,carry,longLine,lineStart,total,truncated}); },\n    append(part) {")
+                if name=='scripts/rebuild/local/sha256-stream.mjs':
+                    # Independent state for a verified append-only prefix. The
+                    # server source and normal SHA-256 algorithm are unchanged.
+                    text=patch(text,' digestHex(){',''' fork(){
+  if(this.finished)throw new Error('Cannot fork finalized SHA-256');
+  const next=new SHA256Stream();next.h.set(this.h);next.block.set(this.block);
+  next.used=this.used;next.length=this.length;return next;
+ }
+ digestHex(){''')
                 if name=='scripts/rebuild/core/offline-shell.mjs':
                     # Standalone status is a single cache-key lookup; retry transient
                     # message delivery failures without changing the server watcher.
@@ -254,7 +270,9 @@ export async function readLocalSearchHeaders({signal}={}){
    const {selectReadingProgress}=await import('../../../reading-sync.mjs'),value=await loadLocalState('reader-state')||{};
    return {shared:{progress:selectReadingProgress(value.shared?.progress||{},[id])},sharedVersion:value.sharedVersion||0};
   }""")
-                    text=patch(text,'const {book,manifest,text}=await this.book(id,signal);','const {book,manifest,text,readTextRange}=await this.book(id,signal);')
+                    text=patch(text,'const {book,manifest,text}=await this.book(id,signal);','const {book,manifest,text,readTextRange,chapterIndex}=await this.book(id,signal);')
+                    text=patch(text,'   const parser=createLocalChapterParser(pattern);','   let result;\n   if(book.storageMode==="standalone-provisional"&&typeof chapterIndex==="function"){\n    result=await chapterIndex(pattern,{rebuild,check:()=>this.assertActive(signal)});\n   }else{\n   const parser=createLocalChapterParser(pattern);')
+                    text=patch(text,'   const result=parser.finish();','   result=parser.finish();\n   }')
                     text=patch(text,'const part=text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);','const part=readTextRange?readTextRange(start,end):text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);')
                     text=patch(text,'const {book,text,manifest,comic}=await this.book(match[1],options.signal);','const {book,text,manifest,comic,readTextRange}=await this.book(match[1],options.signal);')
                     text=patch(text,'const content=chunk?(text!==undefined?',"const content=readTextRange?readTextRange(chunk?.charStart||0,chunk?.charEnd??book.chars):chunk?(text!==undefined?")
@@ -267,6 +285,7 @@ export async function readLocalSearchHeaders({signal}={}){
   const direct=new URL(location.href).searchParams.get('standaloneSource');
   if(direct && location.pathname.endsWith('/local-reader.html')){
    this.assertActive(signal);
+   if(direct==='provisional'&&this.standaloneProvisionalCandidate?.book.id===id)return this.standaloneProvisionalCandidate;
    if(!this.standaloneDirect)this.standaloneDirect=import('../../../source-store.mjs').then(m=>m.readerSource(id));
    const snapshot=await this.standaloneDirect;this.assertActive(signal);
    if(snapshot.book.id!==id)throw failure('Direct source mismatch');return snapshot;
@@ -282,7 +301,7 @@ export async function readLocalSearchHeaders({signal}={}){
 }
 async function startLocalReader(){""")
                     text=patch(text,"try{\n await mountAppShell('site');","try{\n if(new URL(location.href).searchParams.get('standaloneSource')==='provisional'){const m=await import('../../../provisional-session.mjs');m.installProvisionalWriteBarrier();document.documentElement.dataset.standaloneProvisional='true';}\n await mountAppShell('site');")
-                    text=patch(text,"window.__TXT_READER_ENTRY_READY__?.();", "window.__TXT_READER_ENTRY_READY__?.();notifyStandaloneReader(app);")
+                    text=patch(text,"window.__TXT_READER_ENTRY_READY__?.();", "if(app.state.standaloneProvisional){const {refreshProvisionalReader}=await import('../../../provisional-refresh.mjs');app.standaloneRefreshPrefix=(old,next,hooks)=>refreshProvisionalReader(app,old,next,hooks);}window.__TXT_READER_ENTRY_READY__?.();notifyStandaloneReader(app);")
                     text=patch(text,"}catch(error){window.__TXT_READER_REBUILD_BOOT_ERROR__", "}catch(error){notifyStandaloneReader(null);window.__TXT_READER_REBUILD_BOOT_ERROR__")
                 if name=='scripts/rebuild/local/read-data-cleanup.mjs':
                     text="import {registeredRemoteIds} from '../../../remote-profiles.mjs';\nimport {listSources} from '../../../source-store.mjs';\n"+text
@@ -396,7 +415,7 @@ async function startLocalReader(){""")
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())

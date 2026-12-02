@@ -99,50 +99,94 @@ async function refreshChangedFiles(session,p,old,batch,{origin,signal,onProgress
  const next=normalizeIndex({schema:1,identity:old.identity,at:Math.max(old.at,now()),truncated:false,pages,rows:merged,changeMarker:batch.marker,changeScanAt:old.changeScanAt},p,origin);
  onProgress({pages,folders,matches:next.rows.length});return {index:next,view,pages,folders,added,changed,removed,usedChangeFeed:true,targeted:true};
 }
-// Folder-only batches can be reconciled by replacing the affected subtrees.
-// Do not guess ancestry for mixed/nested changes or unknown deleted IDs.
+// Resolve the final folder graph before reading any changed subtree. Hints
+// only choose which authenticated capabilities to revisit. No saved ID is
+// used as a request capability, and no incomplete plan advances the cursor.
 async function refreshChangedFolders(session,p,old,batch,{origin,signal,onProgress,now}){
- const trails=new Map([[batch.root,[]]]),files=new Set(),ambiguous=new Set();
- for(const row of old.rows){files.add(row.key);for(let i=0;i<row.trail.length;i++){const id=row.trail[i],trail=row.trail.slice(0,i+1);if(trails.has(id)&&!sameTrail(trails.get(id),trail))ambiguous.add(id);trails.set(id,trail);}}
- const plans=[];
+ if(!session.beginTraversal||!Array.isArray(batch.changes)||!batch.changes.length||batch.changes.length>16)return null;
+ const root=batch.root,oldTrails=new Map([[root,[]]]),oldFiles=new Map(),oldNames=new Map(),hints=new Map();
+ for(const row of old.rows){
+  if(oldFiles.has(row.key)||oldTrails.has(row.key))return null;oldFiles.set(row.key,row);
+  for(let i=0;i<row.trail.length;i++){
+   const id=row.trail[i],trail=row.trail.slice(0,i+1);
+   if(id===root||oldFiles.has(id)||trail.indexOf(id)!==i||oldTrails.has(id)&&!sameTrail(oldTrails.get(id),trail))return null;
+   oldTrails.set(id,trail);const name=row.path.split('/')[i+1];if(!name||oldNames.has(id)&&oldNames.get(id)!==name)return null;oldNames.set(id,name);
+  }
+ }
  for(const h of batch.changes){
-  if(h.id===batch.root||files.has(h.id)||ambiguous.has(h.id))return null;
-  const before=trails.get(h.id);
-  if(h.removed){if(!before)return null;plans.push({id:h.id,before});continue;}
-  if(!h.folder||!trails.has(h.parent)||ambiguous.has(h.parent))return null;
-  const parent=trails.get(h.parent),after=[...parent,h.id];if(parent.includes(h.id)||after.length>INDEX_LIMITS.depth)return null;
-  plans.push({id:h.id,before,after});
+  if(h.id===root||hints.has(h.id)||h.removed&&!oldFiles.has(h.id)&&!oldTrails.has(h.id)||h.folder&&oldFiles.has(h.id)||!h.folder&&!h.removed&&oldTrails.has(h.id))return null;
+  hints.set(h.id,h);
  }
- if(!plans.length||plans.length>16)return null;
- // Parent/child batches can have order-dependent effects. Use full sweep.
- for(let i=0;i<plans.length;i++)for(let j=i+1;j<plans.length;j++)for(const a of [plans[i].before,plans[i].after].filter(Boolean))for(const b of [plans[j].before,plans[j].after].filter(Boolean))if(under(a,b)||under(b,a))return null;
- let pages=0,folders=0,bytes=0;const fresh=new Map(),rowId=r=>JSON.stringify([r.trail,r.key]);
- const retained=old.rows.filter(r=>!plans.some(plan=>plan.before&&under(r.trail,plan.before)||plan.after&&under(r.trail,plan.after)));
- const retainedIDs=new Set(retained.flatMap(r=>[r.key,...r.trail])),scannedIDs=new Set();
- for(const row of retained){fresh.set(rowId(row),row);bytes+=size(row)+1;}
- const list=async(reader,args,trail)=>{signal?.throwIfAborted();if(pages>=64)throw Error('Targeted folder listing limit');pages++;const v=await reader.list({...args,signal});signal?.throwIfAborted();if(v?.complete===false||!Array.isArray(v?.trail)||!sameTrail(v.trail,trail)||!Array.isArray(v.entries)||typeof v.hasNext!=='boolean'||typeof v.path!=='string')throw Error('Incomplete targeted folder listing');onProgress({pages,folders,matches:fresh.size});return v;};
- // Enumerate an entire folder before treating absence as authoritative.
- async function entries(reader,view,trail){const found=new Map();for(;;){for(const item of view.entries){const key=route(item.key,p);if(found.has(key))throw Error('Repeated remote entry');found.set(key,item);}if(!view.hasNext)return {found,path:view.path};view=await list(reader,{next:true},trail);}}
- async function resolveParent(reader,trail){let view=await list(reader,{root:true},[]);for(let i=0;i<trail.length;i++){let folder;const seen=new Set();for(;;){for(const item of view.entries){const key=route(item.key,p);if(seen.has(key))throw Error('Repeated remote entry');seen.add(key);if(item.folder&&key===trail[i])folder=item;}if(folder)break;if(!view.hasNext)throw Error('Changed parent folder');view=await list(reader,{next:true},trail.slice(0,i));}view=await list(reader,{folder},trail.slice(0,i+1));}return view;}
- for(const plan of plans){
-  if(plan.before&&(!plan.after||!sameTrail(plan.before,plan.after))){const parent=plan.before.slice(0,-1);const listing=await entries(session,await resolveParent(session,parent),parent);if(listing.found.has(plan.id))return null;}
-  if(!plan.after)continue;
-  const traversal=session.beginTraversal?.();if(!traversal)return null;
-  try{
-   const parent=plan.after.slice(0,-1),view=await resolveParent(traversal,parent),listing=await entries(traversal,view,parent),cap=listing.found.get(plan.id);if(!cap?.folder)return null;
-   if(retainedIDs.has(plan.id)||scannedIDs.has(plan.id))return null;scannedIDs.add(plan.id);
-   const queue=[{trail:plan.after,cap}],seenFolders=new Set([plan.id]);
-   for(let i=0;i<queue.length;i++){
-    const node=queue[i];if(++folders>INDEX_LIMITS.folders)throw Error('Targeted folder count limit');const data=await entries(traversal,await list(traversal,{folder:node.cap},node.trail),node.trail);
-    for(const item of data.found.values()){
-     if(retainedIDs.has(item.key)||scannedIDs.has(item.key))throw Error('Ambiguous targeted entry');scannedIDs.add(item.key);
-     if(item.folder){if(seenFolders.has(item.key)||node.trail.includes(item.key)||node.trail.length>=INDEX_LIMITS.depth||queue.length>=INDEX_LIMITS.folders)throw Error('Ambiguous targeted subtree');seenFolders.add(item.key);queue.push({trail:[...node.trail,item.key],cap:item});continue;}
-     if(!isDirectSource(item.name))continue;const row={key:item.key,name:item.name,trail:[...node.trail],path:data.path,readable:item.readable,size:item.size},id=rowId(row);bytes+=size(row)+1;if(fresh.has(id)||fresh.size>=MAX_ROWS||bytes>MAX_BYTES-16384)throw Error('Targeted subtree size limit');fresh.set(id,row);
+ const folderIDs=new Set([...oldTrails.keys(),...batch.changes.filter(h=>h.folder).map(h=>h.id)]),finalTrails=new Map([[root,[]]]),visiting=new Set();
+ function resolve(id){
+  if(finalTrails.has(id))return finalTrails.get(id);
+  if(!folderIDs.has(id)||visiting.has(id)||visiting.size>=INDEX_LIMITS.depth)throw Error('Ambiguous cloud folder graph');
+  visiting.add(id);const h=hints.get(id),before=oldTrails.get(id);let result=null;
+  if(!h?.removed){const parent=h?.folder?h.parent:before?.at(-2)||root;const base=resolve(parent);if(base){result=[...base,id];if(result.length>INDEX_LIMITS.depth)throw Error('Targeted folder depth limit');}}
+  visiting.delete(id);finalTrails.set(id,result);return result;
+ }
+ for(const id of folderIDs)resolve(id);
+ const recursive=new Set(),direct=new Set([root]);
+ for(const h of batch.changes){
+  if(folderIDs.has(h.id)){
+   const before=oldTrails.get(h.id),after=resolve(h.id);
+   if(!h.removed&&!after)return null;
+   if(before){const parent=before.at(-2)||root;if(resolve(parent))direct.add(parent);}
+   if(after){recursive.add(h.id);direct.add(after.at(-2)||root);}
+  }else{
+   const before=oldFiles.get(h.id);if(before){const parent=before.trail.at(-1)||root;if(resolve(parent))direct.add(parent);}
+   if(!h.removed){if(!resolve(h.parent))return null;direct.add(h.parent);}
+  }
+ }
+ const recursiveTrails=[...recursive].map(resolve),inRecursive=trail=>recursiveTrails.some(t=>under(trail,t));
+ // Only rows whose final folder path is unchanged and whose parent is not
+ // being re-listed can survive. A moved subtree is always scanned afresh.
+ const fresh=new Map(),retainedIDs=new Set(),seenIDs=new Set(),rowId=r=>JSON.stringify([r.trail,r.key]);let bytes=0,pages=0,folders=0;
+ function insert(row){const id=rowId(row);bytes+=size(row)+1;if(fresh.has(id)||fresh.size>=MAX_ROWS||bytes>MAX_BYTES-16384)throw Error('Targeted subtree size limit');fresh.set(id,row);}
+ for(const row of old.rows){const parent=row.trail.at(-1)||root,after=resolve(parent);if(!after||!sameTrail(after,row.trail)||inRecursive(after)||direct.has(parent)||hints.has(row.key))continue;insert(row);retainedIDs.add(row.key);}
+ // Include the ancestors required to obtain fresh folder capabilities.
+ const required=new Set([root]);for(const id of [...direct,...recursive]){const t=resolve(id);if(t)for(const ancestor of t)required.add(ancestor);}
+ const expectedChildren=new Map();for(const [id,trail] of finalTrails){if(id===root||!trail)continue;const parent=trail.at(-2)||root;let set=expectedChildren.get(parent);if(!set)expectedChildren.set(parent,set=new Set());set.add(id);}
+ const traversal=session.beginTraversal(),queue=[{id:root,trail:[],cap:null,deep:false}],visited=new Set();let initialRoot;
+ const signature=v=>JSON.stringify([v.path,v.hasNext,v.entries.map(e=>JSON.stringify([e.key,e.name,e.folder,e.size,e.readable])).sort()]);
+ async function list(reader,args,trail){signal?.throwIfAborted();if(pages>=64)throw Error('Targeted folder listing limit');pages++;const v=await reader.list({...args,signal});signal?.throwIfAborted();if(v?.complete===false||!Array.isArray(v?.trail)||!sameTrail(v.trail,trail)||!Array.isArray(v.entries)||typeof v.hasNext!=='boolean'||typeof v.path!=='string')throw Error('Incomplete targeted folder listing');onProgress({pages,folders,matches:fresh.size});return v;}
+ try{
+  for(let i=0;i<queue.length;i++){
+   const node=queue[i],{id,trail}=node;if(visited.has(id)||++folders>INDEX_LIMITS.folders)throw Error('Repeated targeted folder');visited.add(id);
+   const deep=node.deep||recursive.has(id),replace=deep||direct.has(id);let view=await list(traversal,node.cap?{folder:node.cap}:{root:true},trail);if(id===root)initialRoot=signature(view);
+   const found=new Set(),children=new Set(),path=view.path;
+   // A changed ancestor not identified by the plan must not leave retained
+   // descendant paths stale. Confirm path parity wherever rows are kept.
+   if(!deep&&old.rows.some(r=>under(r.trail,trail)&&!inRecursive(resolve(r.trail.at(-1)||root)||[])&&sameTrail(resolve(r.trail.at(-1)||root)||[],r.trail)&&r.path.split('/').slice(0,trail.length+1).join('/')!==(trail.length?path:'')))return null;
+   for(;;){if(view.path!==path)throw Error('Targeted folder renamed during listing');
+    for(const item of view.entries){
+     signal?.throwIfAborted();const key=route(item.key,p);if(found.has(key)||key===root||seenIDs.has(key))throw Error('Ambiguous targeted entry');found.add(key);seenIDs.add(key);
+     const h=hints.get(key);if(h?.removed)return null;
+     if(item.folder){
+      children.add(key);const child=[...trail,key];if(trail.includes(key)||child.length>INDEX_LIMITS.depth||oldFiles.has(key)||h&&!h.folder)return null;
+      if(folderIDs.has(key)){const expected=resolve(key);if(!expected||!sameTrail(expected,child)||!inRecursive(child)&&oldNames.has(key)&&oldNames.get(key)!==item.name)return null;}
+      // The metadata-only index cannot distinguish an empty old folder from
+      // a newly observed folder. Enumerate it within the same budget.
+      const unknown=!folderIDs.has(key);if(deep||required.has(key)||unknown){if(queue.length>=INDEX_LIMITS.folders+1)return null;queue.push({id:key,trail:child,cap:item,deep:deep||unknown});}continue;
+     }
+     if(folderIDs.has(key)||h&&(h.folder||h.parent!==id))return null;
+     if(!isDirectSource(item.name))continue;
+     const row={key,name:item.name,trail:[...trail],path,readable:item.readable,size:item.size};
+     if(replace){if(retainedIDs.has(key))return null;insert(row);}
+     else {const prior=oldFiles.get(key);if(!prior||JSON.stringify(prior)!==JSON.stringify(row))return null;}
     }
+    if(!view.hasNext)break;view=await list(traversal,{next:true},trail);
    }
-  }finally{traversal.close();}
+   for(const child of expectedChildren.get(id)||[])if(!children.has(child))return null;
+   if(!replace&&old.rows.some(r=>sameTrail(r.trail,trail)&&!found.has(r.key)))return null;
+  }
+ }finally{traversal.close();}
+ for(const id of required)if(!visited.has(id))return null;
+ for(const h of batch.changes){
+  if(folderIDs.has(h.id)){if(!h.removed&&!visited.has(h.id))return null;continue;}
+  const matches=[...fresh.values()].filter(r=>r.key===h.id);if(h.removed?matches.length:matches.length>1||matches.some(r=>!sameTrail(r.trail,resolve(h.parent))))return null;
  }
- const view=await list(session,{root:true},[]);if(!matchesRoot(view,{rows:[...fresh.values()]}))return null;
+ const view=await list(session,{root:true},[]);if(signature(view)!==initialRoot||!matchesRoot(view,{rows:[...fresh.values()]}))return null;
  let added=0,changed=0,removed=0;const merged=[];
  for(const prior of old.rows){const id=rowId(prior),next=fresh.get(id);if(!next){removed++;continue;}if(JSON.stringify(prior)!==JSON.stringify(next))changed++;merged.push(next);fresh.delete(id);}added=fresh.size;merged.push(...fresh.values());
  const index=normalizeIndex({schema:1,identity:old.identity,at:Math.max(old.at,now()),truncated:false,pages,rows:merged,changeMarker:batch.marker,changeScanAt:old.changeScanAt},p,origin);
@@ -151,7 +195,7 @@ async function refreshChangedFolders(session,p,old,batch,{origin,signal,onProgre
 export async function detectRemoteIndexChanges(session,profile,previous,{origin,signal,onProgress=()=>{},now=Date.now,cloudChanges=false}={}){
  const p=normalizeProfile(profile,origin),old=normalizeIndex(previous,p,origin);let attemptedPages=0;
  // Reuse a complete index for an empty feed, or refresh known affected
- // folders for a complete file-only feed. Any ambiguity triggers a sweep.
+ // folders for a complete classified feed. Any ambiguity triggers a sweep.
  if(cloudChanges&&old.changeMarker&&session.checkChangeMarker&&now()>=old.changeScanAt&&now()-old.changeScanAt<24*60*60*1000){let marker;try{marker=await session.checkChangeMarker(old.changeMarker,signal);}catch{signal?.throwIfAborted();}
   if(marker?.changes){try{const count=()=>{if(attemptedPages>=64)throw Error('Targeted refresh listing limit');attemptedPages++;};const bounded={list(args){count();return session.list(args);},...(session.beginTraversal?{beginTraversal(){const walk=session.beginTraversal();return {list(args){count();return walk.list(args);},close(){walk.close();}};}}:{})};const folderBatch=marker.changes.some(h=>h.folder||h.removed&&old.rows.some(r=>r.trail.includes(h.id)));const updated=await (folderBatch?refreshChangedFolders:refreshChangedFiles)(bounded,p,old,marker,{origin,signal,onProgress,now});if(updated)return updated;}catch{signal?.throwIfAborted();}}
   else if(marker){const view=await session.list({root:true,signal});signal?.throwIfAborted();if(view.complete!==false&&Array.isArray(view.trail)&&!view.trail.length&&Array.isArray(view.entries)&&typeof view.hasNext==='boolean'&&matchesRoot(view,old)){const index=normalizeIndex({...old,at:Math.max(old.at,now()),pages:1,changeMarker:marker},p,origin);onProgress({pages:1,folders:1,matches:index.rows.length});return {index,view,pages:1,folders:1,added:0,changed:0,removed:0,usedChangeFeed:true};}}

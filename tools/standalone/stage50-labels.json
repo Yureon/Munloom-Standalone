@@ -1,0 +1,76 @@
+{
+  "source": {
+    "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "The previous upload session is expired or unavailable. Restart this encrypted part from the beginning?"
+  },
+  "locales": {
+    "ar": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "انتهت صلاحية جلسة التحميل السابقة أو لم تعد متاحة. هل تريد إعادة تحميل هذا الجزء المشفّر من البداية؟"
+    },
+    "cs": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Platnost předchozí relace nahrávání vypršela nebo relace není dostupná. Nahrát tuto šifrovanou část znovu od začátku?"
+    },
+    "de": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Die vorherige Upload-Sitzung ist abgelaufen oder nicht verfügbar. Diesen verschlüsselten Teil von Anfang an erneut hochladen?"
+    },
+    "el": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Η προηγούμενη συνεδρία μεταφόρτωσης έχει λήξει ή δεν είναι διαθέσιμη. Να μεταφορτωθεί ξανά αυτό το κρυπτογραφημένο τμήμα από την αρχή;"
+    },
+    "es": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "La sesión de subida anterior ha caducado o no está disponible. ¿Volver a subir esta parte cifrada desde el principio?"
+    },
+    "fr": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "La session de téléversement précédente a expiré ou est indisponible. Renvoyer cette partie chiffrée depuis le début ?"
+    },
+    "hi": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "पिछला अपलोड सत्र समाप्त हो गया है या उपलब्ध नहीं है। क्या इस एन्क्रिप्ट किए गए भाग को शुरू से फिर अपलोड करें?"
+    },
+    "id": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Sesi unggah sebelumnya telah kedaluwarsa atau tidak tersedia. Unggah ulang bagian terenkripsi ini dari awal?"
+    },
+    "it": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "La sessione di caricamento precedente è scaduta o non è disponibile. Caricare di nuovo questa parte cifrata dall’inizio?"
+    },
+    "ja": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "以前のアップロードセッションは期限切れか利用できない状態です。この暗号化されたパートを最初から再送信しますか？"
+    },
+    "ms": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Sesi muat naik sebelumnya telah tamat tempoh atau tidak tersedia. Muat naik semula bahagian yang disulitkan ini dari awal?"
+    },
+    "nl": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "De vorige uploadsessie is verlopen of niet beschikbaar. Dit versleutelde deel vanaf het begin opnieuw uploaden?"
+    },
+    "pl": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Poprzednia sesja przesyłania wygasła lub jest niedostępna. Przesłać tę zaszyfrowaną część ponownie od początku?"
+    },
+    "pt-br": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "A sessão de envio anterior expirou ou está indisponível. Enviar novamente esta parte criptografada desde o início?"
+    },
+    "ro": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Sesiunea de încărcare anterioară a expirat sau nu este disponibilă. Reîncarci această parte criptată de la început?"
+    },
+    "ru": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Предыдущий сеанс загрузки истёк или недоступен. Загрузить эту зашифрованную часть заново с начала?"
+    },
+    "sv": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Den tidigare uppladdningssessionen har löpt ut eller är inte tillgänglig. Ladda upp den krypterade delen på nytt från början?"
+    },
+    "th": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "เซสชันการอัปโหลดก่อนหน้าหมดอายุหรือไม่พร้อมใช้งาน ต้องการอัปโหลดส่วนที่เข้ารหัสนี้ใหม่ตั้งแต่ต้นหรือไม่?"
+    },
+    "tr": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Önceki yükleme oturumunun süresi doldu veya oturum kullanılamıyor. Bu şifrelenmiş bölüm baştan yeniden yüklensin mi?"
+    },
+    "uk": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Попередній сеанс завантаження завершився або недоступний. Завантажити цю зашифровану частину заново з початку?"
+    },
+    "vi": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "Phiên tải lên trước đã hết hạn hoặc không khả dụng. Tải lại phần đã mã hóa này từ đầu?"
+    },
+    "zh-cn": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "上次上传会话已过期或不可用。是否从头重新上传此加密分片？"
+    },
+    "zh-tw": {
+      "이전 전송 세션이 만료되었거나 사용할 수 없습니다. 현재 암호화된 조각을 처음부터 다시 전송할까요?": "先前的上傳工作階段已過期或無法使用。是否從頭重新上傳此加密分片？"
+    }
+  }
+}

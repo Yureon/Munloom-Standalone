@@ -19,15 +19,26 @@ export async function createCloudUploadJournal({storage,set,target,passphrase,pr
   let meta;try{meta=JSON.parse(await (await decryptBackup(saved.sealed,passphrase,{maxBytes:UPLOAD_META_MAX,signal})).text());}catch(e){signal?.throwIfAborted();throw Error('Cannot unlock encrypted upload checkpoint');}
   if(meta?.version!==1||meta.set!==set||meta.target!==target||meta.provider!==provider||!matches(meta.name,meta.rawHash,saved.wire)||!await encryptedWire(saved.wire)||!HEX.test(meta.wireHash)||await hashBlob(saved.wire,signal)!==meta.wireHash||provider==='google'&&!validId(meta.id)||provider==='onedrive'&&meta.id!==null)throw Error('Encrypted upload checkpoint does not match this backup');
   let upload;try{upload=opaqueUrl(meta.upload,provider);}catch{throw Error('Invalid saved upload endpoint');}
-  active={name:meta.name,id:meta.id,upload,wire:saved.wire,rawHash:meta.rawHash};
+  active=Object.freeze({name:meta.name,id:meta.id,upload,wire:saved.wire,rawHash:meta.rawHash,wireHash:meta.wireHash});
  }
  return {
   get current(){return active;},
   body(name,rawHash){return active?.name===name&&active.rawHash===rawHash?active.wire:null;},
   async save({name,id=null,upload,wire,rawHash}){
    signal?.throwIfAborted();if(active||!matches(name,rawHash,wire)||!await encryptedWire(wire)||provider==='google'&&!validId(id)||provider==='onedrive'&&id!==null)throw Error('Unverified or unfinished upload checkpoint');
-   upload=opaqueUrl(upload,provider);const meta={version:1,set,target,provider,name,id,upload,rawHash,wireHash:await hashBlob(wire,signal)};
-   const sealed=await encryptBackup(new Blob([JSON.stringify(meta)]),passphrase,{maxBytes:UPLOAD_META_MAX,signal});signal?.throwIfAborted();await storage.save({sealed,wire});active={name,id,upload,wire,rawHash};signal?.throwIfAborted();
+   upload=opaqueUrl(upload,provider);const wireHash=await hashBlob(wire,signal),meta={version:1,set,target,provider,name,id,upload,rawHash,wireHash};
+   const sealed=await encryptBackup(new Blob([JSON.stringify(meta)]),passphrase,{maxBytes:UPLOAD_META_MAX,signal});signal?.throwIfAborted();await storage.save({sealed,wire});active=Object.freeze({name,id,upload,wire,rawHash,wireHash});signal?.throwIfAborted();
+  },
+  get canReplace(){return typeof storage.replace==='function';},
+  async replace(old,upload){
+   signal?.throwIfAborted();if(!old||old!==active||typeof storage.replace!=='function')throw Error('Upload checkpoint changed or cannot be replaced');
+   upload=opaqueUrl(upload,provider);if(upload===old.upload)throw Error('Replacement upload endpoint did not change');
+   const {name,id,wire,rawHash,wireHash}=old;
+   const meta={version:1,set,target,provider,name,id,upload,rawHash,wireHash};
+   const sealed=await encryptBackup(new Blob([JSON.stringify(meta)]),passphrase,{maxBytes:UPLOAD_META_MAX,signal});signal?.throwIfAborted();
+   // The caller holds the checkpoint Web Lock. Replace the sealed capability
+   // in one transaction; a failed write must retain the previous record.
+   if(active!==old)throw Error('Upload checkpoint changed');await storage.replace({sealed,wire});active=Object.freeze({name,id,upload,wire,rawHash,wireHash});signal?.throwIfAborted();
   },
   async verified(name){if(active?.name!==name)return;await storage.clear();active=null;}
  };

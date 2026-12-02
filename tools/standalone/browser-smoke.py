@@ -153,11 +153,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert stage27['interrupted'] and stage27['ready'] and stage27['sameSet'] and stage27['skipped']==1 and stage27['uploaded']>=1 and stage27['manifestLast'] and stage27['cleared'],stage27
             print(json.dumps({'phase':'stage27-resumable-split-checkpoint','browser':args.browser,**stage27}),flush=True)
             # Stage 40: actual browser IndexedDB/Web Locks/WebCrypto with a mock provider.
-            stage40=page.evaluate("""async base=>{
+            stage40_fixture="""async ({base,expired})=>{
               const {createSplitCheckpoint,splitCheckpointStorage}=await import(base+'split-checkpoint.mjs'),{createSplitTransfer}=await import(base+'remote-split.mjs'),{createCloudSplitAdapter,CLOUD_SPLIT_DIRECTORY}=await import(base+'cloud-split.mjs'),{prepareSplit}=await import(base+'split-backup.mjs'),{hashBlob}=await import(base+'source-store.mjs');
               if(!navigator.locks?.request)return {supported:false};
               const body=new Blob([new Uint8Array(1024*1024).fill(97)]),prepare=({signal})=>prepareSplit({signal,sources:async()=>[],prepare:async()=>({count:1,bytes:body.size,stream:()=>body.stream(),isComplete:()=>true,async cleanup(){}})}),fresh=()=>createSplitCheckpoint({prepare});
-              const first=fresh(),ac=new AbortController(),sessions=new Map(),objects=new Map(),folderId='folder-fixture',target='fixture account and folder',passphrase='browser fixture passphrase';let serial=0,interrupted=false,resumed=false;
+              const first=fresh(),ac=new AbortController(),sessions=new Map(),objects=new Map(),folderId='folder-fixture',target='fixture account and folder',passphrase='browser fixture passphrase';let serial=0,interrupted=false,resumed=false,approvals=0,restarted=false;
               const json=(value,status=200)=>new Response(JSON.stringify(value),{status}),missing=()=>new Response(null,{status:404});
               const fetcher=async(url,init)=>{const u=new URL(url);init.signal?.throwIfAborted();
                 if(u.origin==='https://graph.microsoft.com'){
@@ -168,22 +168,27 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 }
                 if(init.headers?.Authorization)throw Error('Token forwarded to data host');
                 const id=u.pathname.split('/').at(-1);if(u.pathname.startsWith('/download/'))return new Response(objects.get(id).body);
-                const session=sessions.get(id);if(init.method==='GET')return json({nextExpectedRanges:[session.offset+'-']});
+                const session=sessions.get(id);if(init.method==='GET')return expired&&id==='f-1'?missing():json({nextExpectedRanges:[session.offset+'-']});
                 const [,a,b,total]=init.headers['Content-Range'].match(/^bytes ([0-9]+)-([0-9]+)\\/([0-9]+)$/).map(Number);if(a!==session.offset)throw Error('Replayed unconfirmed bytes');
                 if(!interrupted){interrupted=true;session.parts.push(init.body.slice(0,320*1024));session.offset=320*1024;ac.abort();throw new DOMException('fixture interrupted','AbortError');}
-                if(a===320*1024)resumed=true;session.parts.push(init.body);session.offset=b+1;if(session.offset<total)return json({nextExpectedRanges:[session.offset+'-']},202);
+                if(a===320*1024)resumed=true;if(expired&&id==='f-2'&&a===0)restarted=true;session.parts.push(init.body);session.offset=b+1;if(session.offset<total)return json({nextExpectedRanges:[session.offset+'-']},202);
                 const wire=new Blob(session.parts);objects.set(id,{id,name:session.name,body:wire});return json({id,name:session.name,size:wire.size},201);
               };
-              const session=()=>createSplitTransfer({directory:CLOUD_SPLIT_DIRECTORY,origin:location.origin,passphrase,transfer:createCloudSplitAdapter({provider:'onedrive',folderId,token:'fixture-token'},fetcher)}),opts={target,encrypted:true,persistSession:true};
+              const session=()=>createSplitTransfer({directory:CLOUD_SPLIT_DIRECTORY,origin:location.origin,passphrase,transfer:createCloudSplitAdapter({provider:'onedrive',folderId,token:'fixture-token'},fetcher)}),opts={target,encrypted:true,persistSession:true,...(expired?{confirmExpired:()=>{approvals++;return true;}}:{})};
               try{await first.prepare();let stopped=false;try{await first.resume(session(),{...opts,signal:ac.signal});}catch(e){stopped=e.name==='AbortError';}
                 const job=await first.status(),saved=await splitCheckpointStorage.uploadRecord(job.set,job.target),savedHash=await hashBlob(saved.wire);
                 const result=await fresh().resume(session(),opts),after=await splitCheckpointStorage.uploadRecord(job.set,job.target);
-                return {supported:true,stopped,resumed,exactCiphertext:savedHash===await hashBlob([...objects.values()][0].body),cleared:after===null,uploaded:result.uploaded,creates:serial,manifestLast:[...objects.values()].at(-1).name.endsWith('.munloom-set')};
+                return {supported:true,stopped,resumed,exactCiphertext:savedHash===await hashBlob([...objects.values()][0].body),cleared:after===null,uploaded:result.uploaded,creates:serial,manifestLast:[...objects.values()].at(-1).name.endsWith('.munloom-set'),...(expired?{approvals,restarted}:{})};
               }finally{await first.clear();}
-            }""",base)
+            }"""
+            stage40=page.evaluate(stage40_fixture,{'base':base,'expired':False})
             if stage40['supported']:
                 assert stage40=={'supported':True,'stopped':True,'resumed':True,'exactCiphertext':True,'cleared':True,'uploaded':2,'creates':2,'manifestLast':True},stage40
             print(json.dumps({'phase':'stage40-encrypted-upload-journal','browser':args.browser,**stage40}),flush=True)
+            stage50=page.evaluate(stage40_fixture,{'base':base,'expired':True})
+            if stage50['supported']:
+                assert stage50=={'supported':True,'stopped':True,'resumed':False,'exactCiphertext':True,'cleared':True,'uploaded':2,'creates':3,'manifestLast':True,'approvals':1,'restarted':True},stage50
+            print(json.dumps({'phase':'stage50-expired-upload-session','browser':args.browser,**stage50}),flush=True)
 
             backup_group.locator(':scope > summary').click();backup_group.locator(':scope > summary').click()
             assert backup_group.locator('.standalone-source-panel').count()==9
@@ -713,6 +718,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     # Stage 46: let the canonical scan finish while the provisional
                     # reader remains open, then commit a larger verified prefix.
                     old_early=early_locator.element_handle()
+                    old_early.content_frame().evaluate("window.__stage49BootIdentity=window.TxtReaderRebuild")
+                    # Stage 48: prime the actual common API's prefix parser before
+                    # replacing the iframe. The next reader should expose the
+                    # same chapter result as an explicit fresh scan.
+                    early_child.evaluate('''async ()=>{const app=window.TxtReaderRebuild;return await app.api.request('/api/novels/'+app.state.current.novel.id+'/chapters')}''')
+                    # Stage 47: retain the original cross-frame capability only
+                    # for this assertion; release it immediately after refresh.
+                    page.evaluate('''()=>{const f=document.querySelector('iframe[data-provisional-engine]'),token=new URL(f.contentWindow.location.href).searchParams.get('sourceToken');window.__stage47OldReader=window.__munloomProvisionalSource(f.contentWindow,token).reader}''')
                     page.evaluate('window.__stage21Release()')
                     wait_condition(page, 'document.querySelector(".standalone-text-scan")?.dataset.textScan === "ready"',timeout=45000)
                     wait_condition(page, '!document.querySelector("[data-early-action=refresh]")?.disabled',timeout=10000)
@@ -720,8 +733,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     wait_condition(page, '''id=>{const f=document.querySelector("iframe[data-provisional-engine]");return !!f && !f.inert && !document.querySelector("iframe[data-provisional-pending]") && f.contentWindow.TxtReaderRebuild?.state?.current?.novel?.id!==id}''',arg=evidence['id'],timeout=45000)
                     refreshed=early_locator.element_handle().content_frame().evaluate('''async ()=>{const app=window.TxtReaderRebuild;return (await app.api.book(app.state.current.novel.id)).manifest.totalChunks}''')
                     assert refreshed>evidence['chunks'],refreshed
-                    assert not old_early.evaluate('el=>el.isConnected')
-                    print(json.dumps({'phase':'stage46-transactional-prefix-refresh','before':evidence['chunks'],'after':refreshed,'oldFrameReleased':True}),flush=True)
+                    assert page.evaluate('''()=>{const f=document.querySelector('iframe[data-provisional-engine]'),token=new URL(f.contentWindow.location.href).searchParams.get('sourceToken'),reader=window.__munloomProvisionalSource(f.contentWindow,token).reader,old=window.__stage47OldReader;delete window.__stage47OldReader;return old.extendsPrefix(reader)&&!reader.extendsPrefix(old)}'''), 'cross-frame prefix continuity not established'
+                    # A verified extension reuses the loaded app and iframe.
+                    assert old_early.evaluate('el=>el.isConnected && el===document.querySelector("iframe[data-provisional-engine]")')
+                    assert early_locator.element_handle().content_frame().evaluate('''()=>window.__stage49BootIdentity===window.TxtReaderRebuild''')
+                    chapter_parity=early_locator.element_handle().content_frame().evaluate('''async ()=>{const app=window.TxtReaderRebuild,url='/api/novels/'+app.state.current.novel.id+'/chapters',cached=await app.api.request(url),fresh=await app.api.request(url+'?rebuild=1');return {equal:JSON.stringify(cached)===JSON.stringify(fresh),totalChars:fresh.totalChars,chapters:fresh.chapters.length}}''')
+                    assert chapter_parity['equal'] and chapter_parity['totalChars']>0,chapter_parity
+                    print(json.dumps({'phase':'stage48-provisional-chapter-parity',**chapter_parity}),flush=True)
+                    print(json.dumps({'phase':'stage46-transactional-prefix-refresh','before':evidence['chunks'],'after':refreshed,'oldFrameReleased':False,'sameFrameReused':True}),flush=True)
                     page.locator('[data-early-action=back]').click()
                     early_locator.wait_for(state='detached',timeout=10000)
                     scan_panel.locator('pre').evaluate('el=>el.scrollTop=0')
