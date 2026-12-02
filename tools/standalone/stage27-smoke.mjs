@@ -25,6 +25,7 @@ await assert.rejects(checkpoint.resume(session(),{target,encrypted:true}),/trans
 const persisted=JSON.stringify(await checkpoint.status());assert(!persisted.includes(directory)&&!persisted.includes(passphrase));assert.match((await checkpoint.status()).target,/^[a-f0-9]{64}$/);
 await assert.rejects(create().resume(session(),{target:'other',encrypted:true}),/destination/);await assert.rejects(create().resume(session(),{target,encrypted:false}),/encryption mode/);assert.equal(remote.size,1);
 const reopened=create();const result=await reopened.resume(session(),{target,encrypted:true});assert.equal(result.set,saved.set);assert.equal(result.skipped,1);assert.equal(result.uploaded,2);assert.equal(preparations,3);assert(puts.at(-1).endsWith('.munloom-set'));assert.equal(new Set(puts).size,puts.length);
+assert.equal((await reopened.exportPart(0)).name,saved.set+'.munloom-set');assert.equal((await reopened.exportPart(1)).name,saved.set+'.0000.munloom-part');await assert.rejects(reopened.exportPart(3),/Invalid checkpoint part/);
 const again=await reopened.resume(session(),{target,encrypted:true});assert.equal(again.skipped,3);assert.equal(again.uploaded,0);
 // Prevent conflicting deletion while a checkpoint operation holds the lock.
 locked=true;await assert.rejects(reopened.clear(),/busy/);locked=false;assert.equal(data.parts.size,3);

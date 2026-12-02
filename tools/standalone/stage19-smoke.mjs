@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL,fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';
 const root=path.resolve(process.argv[2]),load=name=>import(pathToFileURL(path.join(root,name)).href);
 const here=path.dirname(fileURLToPath(import.meta.url));
-const audit=JSON.parse(execFileSync('python3',['-B','-c',`import sys,json;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from language_catalog import locale_overlays; e,n,c=locale_overlays(Path(sys.argv[1]).parents[1]/'public');print(json.dumps({'english':e,'native':n,'coverage':c}))`,here],{encoding:'utf8'}));
+const audit=JSON.parse(execFileSync('python3',['-B','-c',`import sys,json;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from language_catalog import locale_overlays; e,n,c=locale_overlays(Path(sys.argv[1]).parents[1]/'public');print(json.dumps({'english':e,'native':n,'coverage':c}))`,here],{encoding:'utf8',maxBuffer:8*1024*1024}));
 const {EN,EN_UI_SLOTS}=await load('scripts/rebuild/features/settings/site-language-en.mjs');
 const {translateMessage}=await load('scripts/rebuild/features/settings/site-language-messages.mjs');
 const {normalizeSiteLanguagePacks}=await load('scripts/rebuild/features/settings/site-language-runtime.mjs');

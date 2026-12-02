@@ -151,6 +151,11 @@ export async function parseRemoteSource(file,token,{signal,onProgress,progressiv
 export async function readerSource(id){
  const url=new URL(location.href),mode=url.searchParams.get('standaloneSource'),token=url.searchParams.get('sourceToken');
  if(!tokenPattern.test(token||'')||id!=='local-'+token)throw Error('Invalid direct source.');
+ if(mode==='provisional'){
+  let snapshot;try{if(parent!==window)snapshot=parent.__munloomProvisionalSource?.(window,token);}catch{}
+  if(!snapshot||snapshot.book?.id!==id||snapshot.book.storageMode!=='standalone-provisional'||typeof snapshot.readTextRange!=='function')throw Error('Provisional reader expired');
+  return snapshot;
+ }
  if(mode==='temporary'){
   // A volatile File is held only by the shelf which owns this iframe. A copied
   // URL or a new tab cannot retrieve it. No persistent payload or shelf entry.

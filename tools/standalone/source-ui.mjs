@@ -1,3 +1,7 @@
+import {createProvisionalEngine} from './provisional-engine-ui.mjs';
+import {installProvisionalInput} from './provisional-input.mjs';
+import {createProvisionalNavigation} from './provisional-reader.mjs';
+import {createProvisionalLayout,validTextBoundary} from './provisional-layout.mjs';
 import {sortSources,sourcePage,SOURCE_PAGE_SIZE} from './shelf-tools.mjs';
 import {textCheckpoint} from './text-checkpoint.mjs';
 import {cacheSetting,enableTextCache,disableTextCache,textCache} from './text-cache.mjs';
@@ -17,6 +21,12 @@ export function labelOption(value,ko,en){return labelText(new Option('',value),k
 export function button(ko,en,fn){const b=document.createElement('button');b.type='button';labelText(b,ko,en);b.onclick=fn;return b;}
 export function filePicker(panel,labelKo,labelEn,callback){const input=document.createElement('input');input.type='file';input.dataset.standalonePicker=labelEn.startsWith('Temporary')?'temporary':'opfs';input.accept='.txt,.text,.epub,.cbz,.zip';input.hidden=true;const b=button(labelKo,labelEn,()=>input.click());input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)void callback(file);};panel.append(b,input);return b;}
 function readerUrl(token,kind,rememberPosition=false){const url=new URL(buildReaderPageUrl('local-'+token,'',{local:true}),location.origin);url.searchParams.set('standaloneSource',kind);url.searchParams.set('sourceToken',token);if(rememberPosition)url.searchParams.set('rememberPosition','1');return url.href;}
+// Capture only a fully opened, remembered reader; failures during page exit
+// are best effort, not a successful-save acknowledgement.
+export function checkpointTemporaryReader(app){
+ if(!app?.state?.current||app.state.standaloneDirectBootPending||typeof app.reader?.flushStandaloneProgress!=='function')return false;
+ try{void Promise.resolve(app.reader.flushStandaloneProgress()).catch(()=>{});return true;}catch{return false;}
+}
 export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
@@ -27,7 +37,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
   if(closing||movingPreview)return;closing=true;close.disabled=true;let timer;
   try{
    const reader=frame.contentWindow?.TxtReaderRebuild;
-   if(rememberPosition&&reader?.state?.current){
+   if(rememberPosition&&!frame.inert&&reader?.state?.current){
     const result=await Promise.race([reader.reader.flushStandaloneProgress(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Save timeout')),5000);})]);
     if(!result?.saved)throw Error('Reading position not confirmed');
    }
@@ -39,7 +49,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  dialog.addEventListener('cancel',e=>{e.preventDefault();void finish();});
  // The preview is deliberately separate from the canonical reader. It never
  // writes reading progress, and is discarded on encoding retry/failure.
- let scanPanel,scanNotify;
+ let scanPanel,scanNotify,disposeScan;
  if(file.kind==='remote-range'&&/\.te?xt$/i.test(file.name)){
   scanPanel=document.createElement('section');scanPanel.className='standalone-text-scan';scanPanel.dataset.textScan='waiting';
   const status=document.createElement('p');status.setAttribute('role','status');labelText(status,'원격 TXT 읽기 준비 중…','Preparing remote TXT…');
@@ -48,20 +58,123 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
   const details=document.createElement('details');details.hidden=true;const summary=document.createElement('summary');labelText(summary,'앞부분 미리 읽기','Preview beginning');
   const note=document.createElement('p');labelText(note,'임시 미리보기입니다. 인코딩이 바뀔 수 있으며 읽은 위치는 저장되지 않습니다. 정식 리더는 전체 인덱싱 후 열립니다.','Temporary preview. Encoding may change; preview position is not saved. The full reader opens after indexing.');
   const preview=document.createElement('pre');preview.setAttribute('data-user-content','');preview.tabIndex=0;details.append(summary,note,preview);
-  const hidePreview=()=>{details.open=false;preview.textContent='';scanPanel.hidden=true;};
+  let early=null,previewStart=0,available=0,readWindow=null,indexedMode=false;const previousStarts=[],indexedNavigation=createProvisionalNavigation();
+  let leafMode=0,layoutBusy=false,layoutFrame=0,layoutSize='',layoutEpoch=0;const pageHistory=[];
+  const getPrefs=()=>{try{return frame.contentWindow?.TxtReaderRebuild?.state?.prefs||window.TxtReaderRebuild?.state?.prefs||{};}catch{return window.TxtReaderRebuild?.state?.prefs||{};}};
+  const layout=createProvisionalLayout(document,getPrefs);
+  const layoutControls=document.createElement('div');layoutControls.className='standalone-provisional-layout-controls';layoutControls.hidden=true;
+  const modeSelect=document.createElement('select');modeSelect.dataset.previewLayout='true';setSiteLanguageAttribute(modeSelect,'aria-label','읽기 방식');
+  for(const [value,key] of [['0','세로 스크롤'],['1','한 페이지'],['2','두 페이지']]){const option=new Option('',value);setSiteLanguageText(option,key);modeSelect.append(option);}layoutControls.append(modeSelect);
+  details.insertBefore(layoutControls,preview);details.append(layout.viewport);
+  function scrollToTextOffset(offset){const node=preview.firstChild;if(node?.nodeType!==3||!validTextBoundary(node.data,offset)||offset>=node.length)return;
+   const range=document.createRange();range.setStart(node,offset);range.setEnd(node,offset+(node.data.codePointAt(offset)>0xffff?2:1));const rect=range.getBoundingClientRect();if(rect.height>0)preview.scrollTop+=rect.top-preview.getBoundingClientRect().top-preview.clientTop;
+  }
+  function restoreScroll(offset=0){const focused=document.activeElement===layout.viewport;leafMode=0;modeSelect.value='0';layout.hide();preview.hidden=false;pageHistory.length=0;const page=indexedNavigation.current;if(page){preview.textContent=page.text;preview.scrollTop=0;scrollToTextOffset(offset);renderIndexed();if(focused)preview.focus({preventScroll:true});}}
+  function showLeaves(page,start=0,limit=page.text.length){const focused=document.activeElement===preview;preview.hidden=true;try{const result=layout.show(page,leafMode,start,limit);if(!result){restoreScroll(start);if(focused)preview.focus({preventScroll:true});return false;}layoutSize=layoutDimensions();renderIndexed();if(focused)layout.viewport.focus({preventScroll:true});return true;}catch{restoreScroll(start);if(focused)preview.focus({preventScroll:true});return false;}}
+  modeSelect.onchange=async()=>{
+   const mode=Number(modeSelect.value),page=indexedNavigation.current,epoch=++layoutEpoch;
+   if(!indexedMode||!page||movingPreview||closing||layoutBusy||![0,1,2].includes(mode)){modeSelect.value=String(leafMode);return;}
+   layoutBusy=true;modeSelect.disabled=true;
+   try{let at=layout.current?.start??0;
+    if(!leafMode){const {visiblePreviewOffset}=await import('./preview-resume.mjs');if(epoch!==layoutEpoch||page!==indexedNavigation.current||!dialog.open||closing||movingPreview)return;const found=visiblePreviewOffset(preview,scanPanel);if(found===null&&preview.scrollTop>0){modeSelect.value='0';return;}at=found??0;}
+    if(epoch!==layoutEpoch||!indexedMode||page!==indexedNavigation.current)return;
+    pageHistory.length=0;leafMode=mode;if(mode)showLeaves(page,at);else restoreScroll(at);(leafMode?layout.viewport:preview).focus({preventScroll:true});
+   }finally{layoutBusy=false;modeSelect.disabled=false;modeSelect.value=String(leafMode);}
+  };
+  function layoutDimensions(){return `${layout.viewport.clientWidth}:${scanPanel.clientHeight}:${Math.round(layout.viewport.getBoundingClientRect().top)}`;}
+  function reflowLeaves(force=false){if(!leafMode||layoutFrame||closing||movingPreview||early?.active)return;const size=layoutDimensions();if(!force&&size===layoutSize)return;
+   layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;const page=indexedNavigation.current,current=layout.current;if(!leafMode||!page||!current||closing||movingPreview||early?.active)return;pageHistory.length=0;showLeaves(page,current.start);});
+  }
+  const resizeLayout=typeof ResizeObserver==='function'?new ResizeObserver(()=>reflowLeaves()):null;resizeLayout?.observe(layout.viewport);resizeLayout?.observe(scanPanel);
+  const fontLayout=()=>reflowLeaves(true);document.fonts?.addEventListener?.('loadingdone',fontLayout);
+  const nav=document.createElement('div');nav.className='standalone-preview-nav';nav.hidden=true;
+  const position=document.createElement('span');position.setAttribute('aria-live','polite');
+  const prev=button('이전 페이지','Previous page',()=>{if(movingPreview||layoutBusy)return;if(indexedMode){moveIndexed(-1);return;}if(!previousStarts.length)return;previewStart=previousStarts.pop();renderWindow(true);});
+  const next=button('다음 페이지','Next page',()=>{if(movingPreview||layoutBusy||next.disabled)return;if(indexedMode){moveIndexed(1);return;}previousStarts.push(previewStart);previewStart+=preview.textContent.length;renderWindow(true);});
+  // The overlay owns input until the canonical reader is actually revealed.
+  // Inert the iframe before focusing the preview, and reset both existing
+  // gamepad engines so held buttons cannot carry across the handoff.
+  function syncPreviewInput(){
+   const owns=dialog.open&&(details.open||early?.active)&&!scanPanel.hidden&&scanPanel.dataset.textScan!=='error';
+   const indexed=owns&&indexedMode&&!early?.active;
+   if(indexed)scanPanel.dataset.indexedReading='true';else delete scanPanel.dataset.indexedReading;
+   if(frame.inert===owns&&(dialog.dataset.previewInput==='true')===indexed)return;
+   frame.inert=owns;if(indexed)dialog.dataset.previewInput='true';else delete dialog.dataset.previewInput;
+   try{frame.contentWindow?.TxtReaderRebuild?.hardwareInput?.refresh();}catch{}
+   window.TxtReaderRebuild?.hardwareInput?.refresh();
+  }
+  function turnScreen(delta){
+   if(early?.active)return false;
+   if(!leafMode){const before=preview.scrollTop,max=Math.max(0,preview.scrollHeight-preview.clientHeight),ratio=Math.max(30,Math.min(100,Number(getPrefs().tapScrollPercent)||90))/100;
+    const target=Math.max(0,Math.min(max,before+delta*Math.max(1,Math.round(preview.clientHeight*ratio))));
+    if(Math.abs(target-before)>1){preview.scrollTop=target;return true;}
+   }
+   const control=delta<0?prev:next;if(control.disabled)return false;const old=indexedNavigation.current;control.click();if(!leafMode&&delta<0&&indexedNavigation.current!==old)preview.scrollTop=preview.scrollHeight-preview.clientHeight;return true;
+  }
+  const inputActive=()=>dialog.open&&details.open&&!scanPanel.hidden&&indexedMode&&frame.inert&&!early?.active&&!movingPreview&&!layoutBusy&&!closing;
+  const inputDisposers=[preview,layout.viewport].map(surface=>installProvisionalInput(surface,{active:()=>inputActive()&&!surface.hidden,prefs:getPrefs,turn:turnScreen,paged:()=>leafMode>0}));
+  prev.dataset.previewPage='previous';next.dataset.previewPage='next';nav.append(prev,position,next);details.insertBefore(nav,preview);
+  const indexedButton=button('분할 본문 읽기','Read in text blocks',async()=>{
+   if(indexedMode||movingPreview||closing||!details.open||!indexedNavigation.count)return;
+   const old=preview.textContent,start=previewStart,ownerRead=readWindow;
+   try{
+    const {visiblePreviewOffset}=await import('./preview-resume.mjs');
+    if(closing||movingPreview||indexedMode||!dialog.open||!details.open||previewStart!==start||readWindow!==ownerRead||!preview.textContent.startsWith(old))return;
+    const offset=visiblePreviewOffset(preview,scanPanel);if(offset===null&&preview.scrollTop>0)return;
+    const at=start+(offset??0);if(!indexedNavigation.open(at))return;
+    indexedMode=true;scanPanel.dataset.indexedReading='true';indexedButton.hidden=true;layoutControls.hidden=false;renderIndexed(true);syncPreviewInput();preview.focus({preventScroll:true});
+    // Preserve the actual glyph rather than a proportional scroll position.
+    const node=preview.firstChild,local=at-previewStart;
+    if(node?.nodeType===3&&local>=0&&local<node.length){const range=document.createRange();range.setStart(node,local);range.setEnd(node,Math.min(node.length,local+1));const rect=range.getBoundingClientRect();preview.scrollTop+=rect.top-preview.getBoundingClientRect().top-preview.clientTop;}
+   }catch{/* An unavailable/revoked chunk cannot be opened. */}
+  });indexedButton.hidden=true;indexedButton.dataset.previewAction='indexed';details.insertBefore(indexedButton,nav);
+  const earlyButton=button('확정 본문을 리더로 읽기','Read downloaded text in reader',async()=>{if(movingPreview||layoutBusy)return;movingPreview=true;earlyButton.disabled=true;try{await early.open();}finally{movingPreview=false;earlyButton.disabled=false;}});earlyButton.hidden=true;earlyButton.dataset.previewAction='early-engine';details.insertBefore(earlyButton,nav);
+  early=createProvisionalEngine({dialog,canonical:frame,file,readerUrl,newToken,button,labelText,rememberPosition,canonicalId:'local-'+token,
+   active:()=>dialog.open&&!closing&&details.open&&!scanPanel.hidden&&['scan','indexed','ready'].includes(scanPanel.dataset.textScan),
+   atPreview:async()=>{const {visiblePreviewOffset}=await import('./preview-resume.mjs');const offset=leafMode?layout.current?.start:visiblePreviewOffset(preview,scanPanel);return Number.isSafeInteger(offset)?previewStart+offset:!leafMode&&preview.scrollTop===0&&preview.textContent?previewStart:null;},
+   restorePreview:at=>{if(Number.isSafeInteger(at)){const page=indexedNavigation.open(at);if(page){indexedMode=true;layoutControls.hidden=false;indexedButton.hidden=true;renderIndexed(true);restoreScroll(at-page.charStart);}}syncPreviewInput();preview.focus({preventScroll:true});},
+   finish:()=>hidePreview(),failed:()=>{labelText(status,'미리 읽던 위치로 이동하지 못했습니다. 기존 위치로 리더를 열 수 있습니다.','Could not move to the preview position. You can continue to the reader at its existing position.');syncPreviewInput();},
+   confirmResume:()=>confirm(tr('기존 독서 위치 대신 미리 읽던 위치로 이동할까요?','Move to the preview position instead of the saved reading position?')),
+   onChange:()=>syncPreviewInput()});
+  function clearPreview(){early?.reset();earlyButton.hidden=true;layoutEpoch++;if(layoutFrame)cancelAnimationFrame(layoutFrame);layoutFrame=0;leafMode=0;modeSelect.value='0';layout.hide();layoutControls.hidden=true;preview.hidden=false;pageHistory.length=0;readWindow=null;available=0;previewStart=0;previousStarts.length=0;indexedNavigation.reset();indexedMode=false;delete scanPanel.dataset.indexedReading;indexedButton.hidden=true;nav.hidden=true;preview.textContent='';syncPreviewInput();}
+  function moveIndexed(delta){try{
+   if(!leafMode){if(indexedNavigation.move(delta))renderIndexed(true);return;}
+   const page=indexedNavigation.current,current=layout.current;if(!page||!current||page.chunk!==current.chunk)return;
+   if(delta===1){if(current.end===page.text.length&&page.chunk>=indexedNavigation.count)return;
+    pageHistory.push({chunk:page.chunk,start:current.start,end:current.end});if(pageHistory.length>256)pageHistory.shift();
+    if(current.end<page.text.length)showLeaves(page,current.end);else{const following=indexedNavigation.move(1);if(following)showLeaves(following);}
+   }else{
+    const prior=pageHistory.pop();if(prior&&(prior.chunk===page.chunk&&prior.end===current.start||prior.chunk===page.chunk-1&&current.start===0)){
+     const target=prior.chunk===page.chunk?page:indexedNavigation.move(-1);if(target)showLeaves(target,prior.start,prior.end);return;
+    }
+    pageHistory.length=0;const target=current.start>0?page:indexedNavigation.move(-1);if(!target)return;const end=target===page?current.start:target.text.length;
+    const result=layout.previous(target,leafMode,end);if(!result){let at=Math.max(0,end-1);if(!validTextBoundary(target.text,at))at--;restoreScroll(at);}else{layoutSize=layoutDimensions();renderIndexed();}
+   }
+  }catch{clearPreview();}}
+  function renderIndexed(reset=false){const page=indexedNavigation.current;if(!page)return;previewStart=page.charStart;if(reset||preview.textContent!==page.text){preview.textContent=page.text;preview.scrollTop=0;}nav.hidden=false;const current=leafMode?layout.current:null;
+   prev.disabled=movingPreview||page.chunk===1&&(!current||current.start===0);next.disabled=movingPreview||page.chunk>=indexedNavigation.count&&(!current||current.end>=page.text.length);
+   position.textContent=`${page.chunk} / ${indexedNavigation.count} · ${page.charStart+(current?.start??0)+1}–${page.charStart+(current?.end??page.text.length)}`;
+  }
+
+  function renderWindow(reset=false){if(!readWindow)return;try{const text=readWindow(previewStart,Math.min(available,previewStart+64*1024)).replace(/[\uD800-\uDBFF]$/,'');const old=preview.textContent;
+   if(reset){preview.textContent=text;preview.scrollTop=0;}else if(text.startsWith(old)&&text.length>old.length){const top=preview.scrollTop,tail=text.slice(old.length);if(preview.firstChild?.nodeType===3)preview.firstChild.appendData(tail);else preview.append(document.createTextNode(tail));preview.scrollTop=top;}
+   const end=previewStart+preview.textContent.length;nav.hidden=available<=64*1024&&!previousStarts.length;prev.disabled=!previousStarts.length||movingPreview;next.disabled=!preview.textContent.length||end>=available||movingPreview||(available-end===1&&preview.textContent.length<64*1024);position.textContent=`${previewStart+1}–${end} / ${available}`;if(text.trim())details.hidden=false;
+  }catch{clearPreview();}}
+  disposeScan=()=>{inputDisposers.forEach(dispose=>dispose());resizeLayout?.disconnect();document.fonts?.removeEventListener?.('loadingdone',fontLayout);clearPreview();};
+  const hidePreview=()=>{details.open=false;clearPreview();scanPanel.hidden=true;syncPreviewInput();try{frame.contentWindow?.focus();}catch{}};
   const dismiss=button('리더로 이동','Continue to reader',hidePreview);dismiss.hidden=true;dismiss.dataset.previewAction='default';
   const resume=button('미리 읽던 위치로 이동','Continue from preview position',async()=>{
-   if(movingPreview||closing||!dialog.open||!details.open||scanPanel.dataset.textScan!=='ready')return;
-   const text=preview.textContent,owner=frame.contentWindow;
+   if(movingPreview||layoutBusy||closing||!dialog.open||!details.open||scanPanel.dataset.textScan!=='ready')return;
+   const text=preview.textContent,start=previewStart,owner=frame.contentWindow,committed=indexedMode?indexedNavigation.current:null,leaf=leafMode?layout.current:null;
    movingPreview=true;close.disabled=dismiss.disabled=resume.disabled=true;
    try{
     const {visiblePreviewOffset,resumePreview}=await import('./preview-resume.mjs');
-    const active=()=>dialog.open&&!closing&&frame.contentWindow===owner&&details.open&&scanPanel.dataset.textScan==='ready'&&preview.textContent===text;
+    const active=()=>dialog.open&&!closing&&frame.contentWindow===owner&&details.open&&scanPanel.dataset.textScan==='ready'&&preview.textContent===text&&previewStart===start&&(!leaf||layout.current===leaf);
     if(!active())return;
-    const offset=visiblePreviewOffset(preview,scanPanel);
+    const offset=leaf?leaf.start:visiblePreviewOffset(preview,scanPanel);
     if(offset===null)throw Error('No visible text anchor');
     if(rememberPosition&&!confirm(tr('기존 독서 위치 대신 미리 읽던 위치로 이동할까요?','Move to the preview position instead of the saved reading position?')))return;
-    const address=await resumePreview(owner.TxtReaderRebuild,'local-'+token,text,offset,active);
+    const address=await resumePreview(owner.TxtReaderRebuild,'local-'+token,text,offset,active,start,committed,leaf?.end??text.length);
     if(!address)throw Error('Preview position not verified');
     hidePreview();
    }catch{if(dialog.open&&!closing&&!scanPanel.hidden)labelText(status,'미리 읽던 위치로 이동하지 못했습니다. 기존 위치로 리더를 열 수 있습니다.','Could not move to the preview position. You can continue to the reader at its existing position.');}
@@ -69,7 +182,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
   });resume.hidden=true;resume.dataset.previewAction='resume';
   scanPanel.append(status,meter,count,dismiss,resume,details);
   summary.addEventListener('click',event=>{if(movingPreview)event.preventDefault();});
-  details.addEventListener('toggle',()=>{if(!details.open&&scanPanel.dataset.textScan==='ready'){preview.textContent='';scanPanel.hidden=true;}});
+  details.addEventListener('toggle',()=>{if(!details.open){if(early.active||early.opening)early.dispose();if(scanPanel.dataset.textScan==='ready'){clearPreview();scanPanel.hidden=true;}}syncPreviewInput();});
   scanNotify=(caller,requested,event)=>{
    if(caller!==frame.contentWindow||requested!==token||closing||!dialog.open||!event)return;
    // The parser finishing is not the same as the canonical reader opening.
@@ -83,9 +196,11 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
    const phase=scanPanel.dataset.textScan;
    if(phase==='ready'||phase==='error'||phase==='indexed'&&!['ready','error'].includes(event.phase))return;
    const previous=scanPanel.dataset.textScan;scanPanel.dataset.textScan=event.phase;
-   if(event.phase==='error'){preview.textContent='';details.open=false;scanPanel.hidden=true;return;}
-   if(event.phase==='retry'){preview.textContent='';details.open=false;details.hidden=true;labelText(status,'문자 인코딩 재검사 중…','Retrying text encoding…');}
-   if(event.phase==='scan'){if(previous!=='scan')labelText(status,'원격 TXT 인덱싱 중…','Indexing remote TXT…');if(typeof event.preview==='string'&&event.preview.length<=64*1024){
+   if(event.phase==='error'){clearPreview();details.open=false;scanPanel.hidden=true;syncPreviewInput();return;}
+   if(event.phase==='retry'){clearPreview();details.open=false;details.hidden=true;syncPreviewInput();labelText(status,'문자 인코딩 재검사 중…','Retrying text encoding…');}
+   if(event.phase==='scan'){if(previous!=='scan')labelText(status,'원격 TXT 인덱싱 중…','Indexing remote TXT…');if(typeof event.previewRead==='function'&&Number.isSafeInteger(event.previewChars)&&event.previewChars>=available&&event.previewChars<=file.size){readWindow=event.previewRead;available=event.previewChars;
+    if(event.committedReader){try{indexedNavigation.update(event.committedReader);early.update(event.committedReader,event.encoding);earlyButton.hidden=!early.available;indexedButton.hidden=indexedMode||!indexedNavigation.count;}catch{clearPreview();return;}}
+    if(!early.active){if(indexedMode)renderIndexed();else renderWindow();}}else if(typeof event.preview==='string'&&event.preview.length<=64*1024){
     // The same encoding pass publishes monotonically growing snapshots.
     // Append without replacing the text node or resetting the user's scroll.
     const old=preview.textContent;if(event.preview.startsWith(old)&&event.preview.length>old.length){
@@ -93,17 +208,19 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
     }
    }}
    const loaded=Number.isSafeInteger(event.loaded)?Math.max(0,Math.min(file.size,event.loaded)):0;meter.value=loaded;count.textContent=`${Math.floor(loaded/file.size*100)}%`;
-   if(event.phase==='indexed')labelText(status,'정식 리더 준비 중…','Preparing full reader…');
-   if(event.phase==='ready'){labelText(status,'본문 인덱싱 완료','Text indexing complete');if(details.open){dismiss.hidden=false;resume.hidden=!preview.textContent;}else{preview.textContent='';scanPanel.hidden=true;}}
+   if(event.phase==='indexed'){earlyButton.hidden=true;labelText(status,'정식 리더 준비 중…','Preparing full reader…');}
+   if(event.phase==='ready'){early.setComplete();earlyButton.hidden=true;labelText(status,'본문 인덱싱 완료','Text indexing complete');if(details.open){dismiss.hidden=false;resume.hidden=!preview.textContent;reflowLeaves(true);}else{clearPreview();scanPanel.hidden=true;}}syncPreviewInput();
   };
   Object.defineProperty(window,'__munloomTemporaryTextProgress',{value:scanNotify,configurable:true});
  }
  const lookup=(caller,requested)=>caller===frame.contentWindow&&requested===token?file:null;
  Object.defineProperty(window,'__munloomTemporarySource',{value:lookup,configurable:true});
- const leave=()=>{release();if(rememberPosition&&dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
- dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;scanPanel?.replaceChildren();release();frame.src='about:blank';dialog.remove();},{once:true});
+ const checkpoint=()=>{try{if(rememberPosition&&dialog.open&&!closing&&!frame.inert)checkpointTemporaryReader(frame.contentWindow?.TxtReaderRebuild);}catch{}};
+ const visibility=()=>{if(document.hidden)checkpoint();};document.addEventListener('visibilitychange',visibility);
+ const leave=()=>{checkpoint();release();if(rememberPosition&&dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
+ dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();release();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
- dialog.append(close,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();frame.src=readerUrl(token,'temporary',rememberPosition);
+ dialog.append(close,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record){
  if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Read permission was not granted.');

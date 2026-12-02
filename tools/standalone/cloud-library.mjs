@@ -1,3 +1,6 @@
+import {cloudRequestOptions,validCloudId as validId,validCloudToken} from './cloud-request-policy.mjs';
+import {createCloudChanges} from './cloud-changes.mjs';
+import {createTraversal} from './remote-traversal.mjs';
 // Read-only cloud folder navigation with an explicitly supplied, memory-only
 // OAuth access token. No file mutation, shortcuts, shared-drive traversal or login.
 import {readBoundedBlob} from './remote-crypto.mjs';
@@ -5,14 +8,13 @@ import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
 import {remoteToken} from './remote-range.mjs';
 import {opaqueUrl} from './cloud-storage.mjs';
 const GOOGLE='https://www.googleapis.com/drive/v3/files',GRAPH='https://graph.microsoft.com/v1.0';
-const validId=v=>typeof v==='string'&&v!=='.'&&v!=='..'&&/^[A-Za-z0-9_!.\-]{1,512}$/.test(v);
 const enc=v=>{if(!validId(v))throw Error('Invalid cloud ID');return encodeURIComponent(v);};
-const options={method:'GET',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'};
+const options={...cloudRequestOptions,method:'GET'};
 const gFields='id,name,mimeType,size,version,parents,trashed,sha256Checksum,capabilities(canDownload)';
 const mFields='id,name,size,eTag,folder,file,parentReference,remoteItem,deleted';
 export function createCloudLibrary({provider,credentials={},identityScope=''},fetcher){
  const google=provider==='google';if(!google&&provider!=='onedrive')throw Error('Invalid cloud provider');let token=credentials.bearer;
- if(typeof token!=='string'||token.length>8192||!/^[A-Za-z0-9._~+/-]+=*$/.test(token)||typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid cloud access token or profile');
+ if(!validCloudToken(token)||typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid cloud access token or profile');
  let closed=false,root='',drive='',trail=[],names=[],current='',cursor='',rows=new Set(),generation=0;
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
  async function request(url,signal,auth=true){check(signal);const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200)throw Error(`Cloud library HTTP ${response.status}`);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
@@ -28,9 +30,9 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   const size=typeof r.size==='string'&&/^\d{1,12}$/.test(r.size)?Number(r.size):r.size,revision=google?r.version:r.eTag;
   return {key:r.id,name:r.name,folder:false,size:Number.isSafeInteger(size)?size:null,revision,readable:Number.isSafeInteger(size)&&size>0&&size<=sourceLimit(r.name)&&typeof revision==='string'&&revision.length<=512&&!!revision&&(google?/^\d+$/.test(revision):/^"[\x21\x23-\x7e]{1,510}"$/.test(revision)),parent};
  }
- async function list({folder=null,next=false,up=false,root:reset=false,signal}={}){
+ async function listInternal({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
   check(signal);const gen=++generation;await init(signal);if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');let target=current,stack=[...trail],labels=[...names],page='';
-  if(reset){stack=[];labels=[];target=root;}else if(folder){if(!rows.has(folder)||!folder.folder)throw Error('Unknown cloud folder');target=folder.key;stack.push(target);labels.push(folder.name);}else if(up){stack.pop();labels.pop();target=stack.at(-1)||root;}else if(next){if(!cursor)throw Error('No further cloud page');page=cursor;}
+  if(reset){stack=[];labels=[];target=root;}else if(folder){const prior=walk?.get(folder);if(!(walk?prior:rows.has(folder))||!folder.folder)throw Error('Unknown cloud folder');if(prior){stack=[...prior.stack];labels=[...prior.labels];}target=folder.key;stack.push(target);labels.push(folder.name);}else if(up){stack.pop();labels.pop();target=stack.at(-1)||root;}else if(next){if(!cursor)throw Error('No further cloud page');page=cursor;}
   const endpoint=google?GOOGLE:itemUrl(target)+'/children';let url;
   if(google){url=query(endpoint,{q:`'${target}' in parents and trashed = false`,fields:`nextPageToken,incompleteSearch,files(${gFields})`,pageSize:'100',...(page?{pageToken:page}:{})});}
   else if(page){const u=new URL(page);if(u.origin!=='https://graph.microsoft.com'||u.pathname!==new URL(endpoint).pathname||u.username||u.password||u.hash||u.href.length>8192)throw Error('Unexpected Graph next page URL');url=u.href;}
@@ -38,8 +40,11 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   const result=await json(url,signal),items=google?result.files:result.value,nextPage=(google?result.nextPageToken:result['@odata.nextLink'])||'';
   if(!Array.isArray(items)||items.length>200||typeof nextPage!=='string'||nextPage.length>8192||nextPage&&nextPage===page)throw Error('Invalid cloud listing');
   const entries=items.map(r=>entry(r,target)).filter(Boolean).map(Object.freeze);if(new Set(entries.map(e=>e.key)).size!==entries.length)throw Error('Duplicate cloud listing item');
-  check(signal);if(gen!==generation)throw Error('Cloud listing superseded');current=target;trail=stack;names=labels;cursor=nextPage;rows=new Set(entries);return {entries,hasNext:!!cursor,canUp:stack.length>0,path:labels.length?'/'+labels.join('/'):'/',trail:[...stack],...(google&&result.incompleteSearch===true?{complete:false}:{})};
+  check(signal);if(gen!==generation)throw Error('Cloud listing superseded');current=target;trail=stack;names=labels;cursor=nextPage;rows=new Set(entries);if(walk)for(const item of entries)if(item.folder)walk.set(item,{stack:[...stack],labels:[...labels]});return {entries,hasNext:!!cursor,canUp:stack.length>0,path:labels.length?'/'+labels.join('/'):'/',trail:[...stack],...(google&&result.incompleteSearch===true?{complete:false}:{})};
  }
+ // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
+ function list(args){return listInternal(args);}
+ function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
  async function readStable(item,{signal}={}){
   check(signal);if(!rows.has(item)||item.folder||!item.readable)throw Error('Cloud file unavailable');const gen=generation,url=itemUrl(item.key),fields=google?gFields:mFields+',@microsoft.graph.downloadUrl';
   const metadata=()=>json(query(url,google?{fields}:{'$select':fields}),signal);
@@ -49,5 +54,6 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   if(google&&before.sha256Checksum&&(before.sha256Checksum!==hash||after.sha256Checksum!==hash))throw Error('Cloud checksum mismatch');check(signal);if(gen!==generation||!rows.has(item))throw Error('Cloud listing superseded');
   const stable=await remoteToken('snapshot',url,hash,file.size,JSON.stringify([identityScope,root,drive]));check(signal);if(gen!==generation)throw Error('Cloud listing superseded');return {file,token:stable};
  }
- return Object.freeze({list,readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){closed=true;generation++;token='';rows.clear();trail=[];cursor='';}});
+ async function changes(signal){check(signal);await init(signal);return createCloudChanges({provider,root,drive,json,signal});}
+ return Object.freeze({list,beginTraversal,async captureChangeMarker(signal){return (await changes(signal)).capture();},async checkChangeMarker(marker,signal){return (await changes(signal)).check(marker);},readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){closed=true;generation++;token='';rows.clear();trail=[];cursor='';}});
 }

@@ -1,20 +1,20 @@
+import {cloudRequestOptions as options,validCloudId as idOK,validCloudToken as tokenOK} from './cloud-request-policy.mjs';
 // Immutable named split objects in a user-selected existing cloud folder.
 // The synthetic directory is an internal addressing convention, never fetched.
 import {opaqueUrl} from './cloud-storage.mjs';
+import {uploadCloudSession} from './cloud-upload.mjs';
+import {createCloudUploadJournal} from './cloud-upload-journal.mjs';
 import {readBoundedBlob,ENCRYPTION_OVERHEAD} from './remote-crypto.mjs';
 export const CLOUD_SPLIT_DIRECTORY='https://munloom-cloud-split.invalid/';
 const G='https://www.googleapis.com',M='https://graph.microsoft.com/v1.0';
-const idOK=x=>typeof x==='string'&&x!=='.'&&x!=='..'&&/^[A-Za-z0-9_!.\-]{1,512}$(?![\s\S])/.test(x);
-const tokenOK=x=>typeof x==='string'&&x.length<=8192&&/^[A-Za-z0-9._~+/-]+=*$(?![\s\S])/.test(x);
 const nameOK=x=>/^[a-f0-9]{64}(?:\.munloom-set|\.[0-9]{4}\.munloom-part)$(?![\s\S])/.test(x);
 const maxSize=name=>(name.endsWith('.munloom-set')?2:128)*1024**2+ENCRYPTION_OVERHEAD;
-const options={mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'};
 const close=async r=>{await r.body?.cancel().catch(()=>{});};
 const httpError=status=>Object.assign(Error(`Cloud split storage HTTP ${status}`),{status});
 const enc=encodeURIComponent;
 export function createCloudSplitAdapter({provider,folderId,token},fetcher){
  if(!['google','onedrive'].includes(provider)||!idOK(folderId)||folderId==='root'||!tokenOK(token)||typeof fetcher!=='function')throw Error('Invalid cloud split credentials or folder ID');
- const auth={Authorization:'Bearer '+token},allocated=new Map();let verifiedFolder=false,busy=false;
+ const auth={Authorization:'Bearer '+token},allocated=new Map();let verifiedFolder=false,busy=false,journal=null;
  const req=(url,init,signal)=>{signal?.throwIfAborted();return fetcher(url,{...options,...init,signal});};
  async function expect(response,allowed){if(!allowed.includes(response.status)){await close(response);throw httpError(response.status);}return response;}
  async function json(r,signal){return JSON.parse(await (await readBoundedBlob(r,1024**2,signal)).text());}
@@ -39,21 +39,26 @@ export function createCloudSplitAdapter({provider,folderId,token},fetcher){
    if(typeof r.nextPageToken!=='string'||r.nextPageToken.length>8192||seen.has(r.nextPageToken))throw Error('Invalid Google split file pagination');seen.add(r.nextPageToken);query.set('pageToken',r.nextPageToken);
   }throw Error('Google split file lookup exceeds page limit');
  }
- async function create(name,body,signal){
+ async function create(name,body,signal,rawHash){
+  if(journal?.current){
+   const old=journal.current;if(old.name!==name||old.rawHash!==rawHash||old.wire!==body)throw Error('An unfinished encrypted upload checkpoint must be resolved first');
+   const sent=await uploadCloudSession({provider,upload:old.upload,body,auth,request:req,signal,resume:true});
+   if(sent.conflict)return 412;const result=sent.result;
+   if(provider==='google'?result.id!==old.id:!idOK(result?.id)||result.name!==name||result.size!==body.size)throw Error('Unexpected resumed cloud file metadata');return 201;
+  }
   if(provider==='google'){
    let id=allocated.get(name);if(!id){if(allocated.size>=2049)throw Error('Cloud split allocation limit reached');const result=await getJson(`${G}/drive/v3/files/generateIds?count=1&space=drive&type=files`,signal);if(!Array.isArray(result?.ids)||result.ids.length!==1||!idOK(result.ids[0]))throw Error('Invalid Google generated file ID');id=result.ids[0];allocated.set(name,id);}
    const start=await req(`${G}/upload/drive/v3/files?uploadType=resumable&fields=id`,{method:'POST',headers:{...auth,'Content-Type':'application/json','X-Upload-Content-Type':'application/octet-stream','X-Upload-Content-Length':String(body.size)},body:JSON.stringify({id,name,parents:[folderId],mimeType:'application/octet-stream'})},signal);
    if(start.status===409||start.status===412){await close(start);return 412;}await expect(start,[200,201]);let upload;try{upload=opaqueUrl(start.headers.get('location'),'google');}finally{await close(start);}
-   const r=await req(upload,{method:'PUT',headers:{...auth,'Content-Type':'application/octet-stream','Content-Range':`bytes 0-${body.size-1}/${body.size}`},body},signal);
-   if(r.status===409||r.status===412){await close(r);return 412;}const result=await json(await expect(r,[200,201]),signal);if(result.id!==id)throw Error('Unexpected Google created file ID');return 201;
+   if(journal)await journal.save({name,id,upload,wire:body,rawHash});
+   const sent=await uploadCloudSession({provider,upload,body,auth,request:req,signal});if(sent.conflict)return 412;if(sent.result.id!==id)throw Error('Unexpected Google created file ID');return 201;
   }
   const start=await req(`${M}/me/drive/items/${enc(folderId)}:/${enc(name)}:/createUploadSession`,{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'fail',name}})},signal);
-  if([409,412].includes(start.status)){await close(start);return 412;}const session=await json(await expect(start,[200,201]),signal);const upload=opaqueUrl(session.uploadUrl,'onedrive'),chunk=10*1024**2;
-  for(let offset=0;offset<body.size;offset+=chunk){const end=Math.min(offset+chunk,body.size),last=end===body.size;const r=await req(upload,{method:'PUT',headers:{'Content-Type':'application/octet-stream','Content-Range':`bytes ${offset}-${end-1}/${body.size}`},body:body.slice(offset,end)},signal);
-   if([409,412].includes(r.status)){await close(r);return 412;}const result=await json(await expect(r,last?[200,201]:[202]),signal);if(last){if(!idOK(result.id)||result.name!==name||result.size!==body.size)throw Error('Invalid OneDrive created file metadata');return 201;}if(!Array.isArray(result.nextExpectedRanges)||result.nextExpectedRanges.length!==1||result.nextExpectedRanges[0]!==`${end}-`)throw Error('Unexpected OneDrive upload range');
-  }throw Error('Incomplete OneDrive split upload');
+  if([409,412].includes(start.status)){await close(start);return 412;}const session=await json(await expect(start,[200,201]),signal);const upload=opaqueUrl(session.uploadUrl,'onedrive');
+  if(journal)await journal.save({name,upload,wire:body,rawHash});
+  const sent=await uploadCloudSession({provider,upload,body,auth,request:req,signal});if(sent.conflict)return 412;const result=sent.result;if(!idOK(result?.id)||result.name!==name||result.size!==body.size)throw Error('Invalid OneDrive created file metadata');return 201;
  }
- return async function transfer({url,method,body,signal}){
+ async function transfer({url,method,body,signal,rawHash}){
   const name=typeof url==='string'&&url.startsWith(CLOUD_SPLIT_DIRECTORY)?url.slice(CLOUD_SPLIT_DIRECTORY.length):'';
   if(!nameOK(name)||!['GET','PUT'].includes(method)||(method==='GET'?body!=null:!(body instanceof Blob)||body.size<1||body.size>maxSize(name)))throw Error('Invalid cloud split request');
   if(busy)throw Error('Cloud split request already active');busy=true;try{
@@ -65,7 +70,16 @@ export function createCloudSplitAdapter({provider,folderId,token},fetcher){
    // absent name. Fail rather than automatically creating on a stale lookup.
    return expect(result,[200]);
   }
-  if(row)return new Response(null,{status:412});const status=await create(name,body,signal);return new Response(null,{status});
+  if(row)return new Response(null,{status:412});const status=await create(name,body,signal,rawHash);return new Response(null,{status});
   }finally{busy=false;}
+ }
+ transfer.identity=async signal=>{await folder(signal);const row=await getJson(provider==='google'?`${G}/drive/v3/about?fields=user(permissionId)`:`${M}/me/drive?$select=id`,signal);const id=provider==='google'?row?.user?.permissionId:row?.id;if(!idOK(id))throw Error('Cloud backup account identity unavailable');return id;};
+ transfer.attachUploadJournal=async({storage,set,target,passphrase,expected,signal})=>{
+  if(busy||journal)throw Error('Cloud upload journal already attached');
+  journal=await createCloudUploadJournal({storage,set,target,passphrase,provider,expected,signal});
+  if(journal.current&&provider==='google')allocated.set(journal.current.name,journal.current.id);
  };
+ transfer.resumeBody=(name,rawHash)=>journal?.body(name,rawHash)||null;
+ transfer.confirmUploaded=name=>journal?.verified(name);
+ return transfer;
 }

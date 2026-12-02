@@ -255,3 +255,365 @@ For the uncached, revision-pinned remote TXT reader, the first request is now up
 The remote TXT preview keeps the default **Continue to reader** action, preserving the canonical reader's ordinary resume path. Once the reader is ready, **Continue from preview position** explicitly requests a navigation from the first visible preview glyph. The browser caret hit test must resolve inside the preview's text node. The normalized preview prefix is compared to the already indexed canonical text, and its UTF-16 position is translated using the real chunk/block manifest; paragraph gaps advance only to a readable block within the prefix. The action checks identity, content hash, session, user-input version and the dialog owner before navigation. For remembered remote reading, the user confirms replacing the current resume position. There is no separate progress write from the preview; normal reader saves apply after explicit navigation. A missing caret, changed source or failed validation leaves the default reader action available. The visible glyph may land within the same block or a nearby page boundary according to the canonical reader's layout. This is not an early canonical reader before complete indexing.
 
 `stage30-smoke.mjs` covers real manifest mapping across chunks, surrogate pairs, paragraph gaps, prefix/identity mismatches, stale session/input/cancel guards and mocked caret hit tests. Browser CI exercises the visible preview handoff with the canonical navigation path. No live provider is used.
+
+### Backup concurrency and resume identity
+
+Standalone backup/restore entry points and active sync ticks use a shared
+maintenance lock. With Web Locks, the lock covers tabs on the same origin;
+without it the fallback only coordinates operations in the same page. Save
+pending shelf reading edits before starting a backup. This is not a lock on
+all ordinary reading or file import activity. Temporary remembered readers
+attempt a progress checkpoint on visibility loss; browser termination can
+still interrupt persistence.
+
+Resumable split backups now bind to the destination and account identity:
+Google Drive permission ID, OneDrive drive ID, Basic username, S3 access-key
+identifier and region, or an explicit account label for Bearer HTTPS. Only
+the destination digest is stored. The Bearer label is not server-verified;
+S3 key rotation can require a new checkpoint. Previously bound checkpoints
+cannot silently switch to the stronger identity. To recover such a checkpoint,
+use **Download local checkpoint part** (0 for manifest, 1 onward for parts),
+then select all the exported files for the existing manual split upload flow.
+These downloaded files are plaintext. Keep them safe and do not discard the
+checkpoint until the backup is verified. Close older app tabs before updating.
+
+Remote catalog traversal reuses folder objects issued by one authenticated
+scan, including across listing pages. Saved route strings remain hints:
+opening a search result still re-resolves its ancestors from a fresh root.
+Change discovery checks the root first page again before publishing; listings
+are not atomic snapshots and intermediate moves may not be detected. The
+existing request, depth, result and size limits remain in place. Saved index
+search results are paginated in groups of 100 without another network request.
+Index eviction now uses compact timestamp metadata in the same IndexedDB
+transaction; older records are read individually on the first mutation to
+rebuild the metadata. Close older app tabs before updating.
+
+
+Backup and device sync tools are grouped by purpose (Backup, Restore, Device
+sync, Job management). The existing nine tools retain their underlying formats
+and transport boundaries; Backup and Restore share settings and show relevant
+actions. Ordinary-library backup opens the existing import dialog's backup view.
+A shelf-level monitor shows the active operation and available progress, offers
+cancel and a shortcut to its controls, and retains a neutral ended state until
+reviewed or dismissed. Closing the outer backup menu no longer cancels a prepared
+local split set; explicitly close that tool or cancel the job to clean up. A
+scheduled sync remains visible between ticks. The monitor is per page, not a
+cross-tab dashboard, and does not report byte percentages for operations without
+progress callbacks. Do not close the browser expecting a direct job to continue.
+Remote browsing separates credential entry from the authenticated file listing;
+profile and index administration remain accessible in collapsible sections.
+
+Unified search includes saved remote metadata indexes as a separate filter,
+with freshness and partial-index indicators. Search never fetches file contents
+or opens a remote session. An indexed result opens the saved connection's
+credential form, then locates the file through fresh authenticated listings.
+The user chooses how to read from the verified folder. Recent revision entries
+remain a separate search type. Index changes in the current page invalidate the
+search snapshot; other tabs refresh on focus, manual refresh or the next search
+following the snapshot TTL. A removed or changed route is rejected on reconnect.
+
+For split backup transfer, all selected parts are checked before network transfer
+and again at transfer time. A third redundant local hash is no longer computed.
+The exporter records a digest for the exact newly created owned File; direct
+transfer and checkpoint preparation can reuse that digest without hashing the
+same bytes again. Picker files, new File objects and checkpoint reloads do not
+inherit the proof. Remote byte verification and manifest-last publication remain
+unchanged. No new persistent digest cache or data migration is required.
+
+### Stage 36 — additional locale coverage
+
+The standalone locale inventory contains 312 bilingual source keys. The new
+keyed overlay adds 988 authored translations: Japanese, Simplified Chinese
+and Traditional Chinese gain 56 each and cover the full tracked inventory;
+other 20 offline packs gain 41 each (including current job controls, backup
+account labels, unencrypted local backup warnings and resume limitations).
+A total of 3,062 English fallbacks remain in those 20 packs. The translations
+are drafts, not native-speaker reviewed. The inventory does not cover all
+composed errors, provider messages, or all shared reader text. The generator
+rejects changed English source, existing native translation replacement,
+changed technical identifiers, numeric limits and placeholders. Stage 36
+smoke checks the emitted packs and previous overlays; browser CI additionally
+checks offline job label switching. Server language packs are unchanged.
+
+### Stage 36 continuation — additional complete tracked locales
+
+The second Standalone-only locale overlay adds 1,226 translations across German,
+French, Spanish, Italian, Dutch, Polish, Brazilian Portuguese and Russian.
+These eight packs now cover all 312 inventoried source keys, alongside Japanese,
+Simplified Chinese and Traditional Chinese. The other 12 packs retain 153
+English fallbacks each (1,836 in total). Existing native translations are
+preserved. The new overlay is checked against the exact source wording and
+technical identifiers, numeric limits and placeholders; `stage36b-smoke.mjs`
+checks the generated dictionaries, actual lookup and integrity manifest. The
+translations are authored drafts without native-speaker review; dynamic text
+and shared UI outside the inventory are not included in these counts.
+
+### Stage 36c — additional tracked locales
+
+The third Standalone-only locale overlay adds 1,836 translations across ar, cs, el, hi, id, ms, ro, sv, th, tr, uk, vi. Each now covers all 312 inventoried source keys. 0 English fallbacks remain across the other 0 incomplete packs. Existing native translations are preserved. The overlay and emitted dictionaries are checked by the generator and `stage36c-smoke.mjs`; historical smoke checks still validate the earlier overlays. Translations are authored drafts without native-speaker review. Counts exclude dynamic text and shared UI outside the tracked inventory.
+
+### Stage 37 — P2 incremental reading and cloud transfer improvements
+
+The provisional remote TXT reader now permits navigation through all text
+already decoded during the scan, in windows of at most 65,536 UTF-16 code
+units. It reuses the existing in-memory parser segments; only the displayed
+window is rendered. A surrogate pair is never intentionally split across
+windows. Encoding retry revokes the previous pass's range reader; error and
+close discard provisional state. A selected window is compared against the
+canonical content before translating its absolute position to a normal reader
+address. No provisional reading position is persisted. Canonical page/TOC
+navigation still requires the complete hash and manifest; this is not a
+fully progressive canonical reader.
+
+When an explicitly saved cloud search index is built or completely refreshed,
+Munloom attempts to record a read-only Google Drive Changes or Microsoft Graph
+Delta checkpoint, bound to the authenticated account/root and deployment's
+profile. Only a complete, empty change response and matching fresh root
+listing allow reuse. The checkpoint is discarded on selective folder refresh,
+partial index, invalid response or account mismatch. Expired/unavailable
+checkpoints and any observed changes require the existing complete bounded
+listing comparison; a full sweep is also required at least every 24 hours
+when change checking is requested. The local cursor is metadata, not an OAuth
+token or access capability. Provider requests for the checkpoint are in
+addition to the listing-request limit. Changed-item delta merging, shared-drive
+traversal and a snapshot guarantee are not implemented. The existing fresh
+authenticated file-opening validation remains mandatory.
+
+Single-file and split cloud backups share an in-memory upload session engine.
+Google uses 10 MiB fragments (a multiple of 256 KiB) and checks the Range
+header; OneDrive uses 10 MiB fragments (a multiple of 320 KiB) and validates
+nextExpectedRanges. When a nonfinal request fails transiently, a status query
+can resume at the provider-confirmed, aligned offset, with at most three
+recovery attempts. Large transfers can also query a failed final fragment.
+Ambiguous small final responses retain the prior error/remote-object lookup
+behavior. Unknown, missing, backwards or unaligned offsets stop rather than
+blindly replay. No OAuth token is sent to OneDrive data hosts. Session URLs
+remain memory-only; after a page reload the existing split checkpoint resumes
+at the verified part boundary, not inside a cloud session. All split object
+and manifest integrity checks remain in force.
+
+The shared upload engine and shared provider traversal lifecycle remove
+parallel implementations without changing the provider's capability checks.
+`stage37-smoke.mjs` exercises interrupted uploads, offset and abort checks,
+empty/changed/expired cloud feeds, account/endpoint binding, periodic full
+sweeps, provisional windows and final canonical coordinate parity. Browser
+CI also exercises provisional page switching and handoff in the existing
+blocked-tail fixture. These tests do not establish live cloud CORS behavior
+or actual mobile compatibility.
+
+### Stage 38 — bounded changed-file refresh and upload probe recovery
+
+A complete Google Changes or Graph Drive Delta feed containing only classifiable
+file changes can now select the old and new parent folders for authenticated
+re-listing. No index row is created from feed metadata alone. The existing
+folder refresh validates every ancestor and fully enumerates its entries.
+Renamed, added, moved and deleted files under known parent routes can be merged
+without scanning unrelated folders. An incomplete response, duplicate ID,
+unsupported cursor shape, unknown parent, folder mutation, ambiguous alias,
+partial folder enumeration or root mismatch falls back to the bounded full
+sweep. If that sweep fails, no updated index is returned. Only completed
+refreshes advance the saved cursor through the existing conditional-write
+path. The previous full-sweep timestamp is retained (24-hour reconciliation
+on the next requested change check). Up to eight feed pages, 32 distinct
+changes, 16 affected folders and 64 targeted listing attempts are allowed;
+failed targeted listing attempts count toward the 256-listing full-sweep
+budget. Feed and account requests are separate. This is not a general
+subtree delta algorithm; empty or unseen parent folders still require a full
+scan. No new durable credentials or access capabilities are stored.
+
+The shared cloud upload engine now retries transient status-query failures
+within the existing three-recovery budget, without starting a replacement
+session or retransmitting an unconfirmed fragment. Invalid offsets, expired
+sessions, nontransient errors and cancellation still stop. After reload the
+existing part-boundary checkpoint remains the supported recovery mechanism;
+preauthenticated session URLs and ciphertext are not persisted for byte-level
+resume. The provisional TXT reader is unchanged in this stage; early canonical
+reader activation remains unimplemented. `stage38-smoke.mjs` verifies targeted
+refresh parity with a full scan on a mock 12-folder tree for both providers,
+multi-page feeds, fallback and failure isolation, and bounded upload status
+probe recovery. Live account/CORS and browser validation remain outstanding.
+
+### Stage 39 — committed-chunk provisional reader
+
+The range parser exposes a bounded, read-only capability for chunks whose
+canonical boundaries and block counts have already been committed. The
+existing 64 KiB preview remains available; its “Read in text blocks” action
+opens an expanded reading viewport for committed chunks with previous/next
+controls and arrow-key navigation. As more chunks commit, the available count
+increases without replacing the displayed text or moving its scroll position.
+No additional remote requests are needed to navigate those chunks. Each
+published capability is restricted to its published chunk count and is
+revoked on encoding retry, scan failure, abort or source closure. Only one
+chunk's text is retained by the navigation controller. The final partial
+chunk becomes available after the parser finishes. Explicit handoff to the
+canonical reader additionally validates the chunk's boundaries, block
+counts and exact text against the finished manifest and the existing
+content-hash/session checks; it still requires confirmation before replacing
+a remembered reading position. No provisional book, hash or progress record
+is created. This is a separate provisional reading surface, not early
+activation of the full canonical reader; bookmarks, illustrations, reader
+preferences and normal pagination are not available there. Stage39 tests
+compare provisional chunk coordinates with the canonical manifest and test
+revocation, bounds, navigation and explicit handoff. CI exercises chunk-mode
+navigation while the mock tail download is blocked. Live browser validation
+remains outstanding.
+
+### Stage 40 — opt-in encrypted cloud session recovery after reload
+
+For a sealed local split checkpoint uploaded to Google Drive or OneDrive with
+an encryption passphrase, a separate confirmation enables byte-level recovery
+across browser restarts. The existing local snapshot is still plaintext and
+subject to its 2 GiB limit. The optional upload record retains at most one
+additional encrypted part (128 MiB plus envelope overhead), and at most 32 KiB
+of encrypted metadata in the same IndexedDB transaction domain. It is written
+before sending any fragment. The metadata uses the existing PBKDF2-SHA256
+600,000-iteration / AES-256-GCM envelope, authenticated against the set,
+destination hash, provider, object name and raw/wire SHA-256. No OAuth token,
+plaintext session URL or passphrase is stored. A strong passphrase is necessary;
+this does not protect against hostile same-origin code while unlocked.
+
+On reopening the same checkpoint, the user must reenter the same encryption
+passphrase and a currently valid access token for the same verified account
+and folder, and confirm session persistence again. The saved session endpoint
+is validated against the same provider allowlist; the exact original encrypted
+wire body is reused, not re-encrypted with new randomness. The engine queries
+the server's actual aligned offset before sending any bytes. The existing
+remote object is read and verified first (including reserved Google file ID);
+only after remote plaintext/hash verification is the upload record cleared.
+The final manifest is still published last. Quota failure stops before sending
+fragments; the empty provider session may remain until its normal expiration.
+An expired/unavailable session or missing/ambiguous Google Range header fails
+closed: no automatic replacement session or replay is attempted. The existing
+local snapshot may be exported, then deleted explicitly to abandon the journal;
+remote objects are not removed. Plaintext, selected-file, direct, and single
+file backups still use the earlier in-memory/part-boundary behavior.
+
+The extra confirmation is translated into all 25 supported languages, bringing
+the tracked inventory to 313 keys. `stage40-smoke.mjs` uses mock providers and
+a transactional IndexedDB model to verify partial receipt, a fresh checkpoint
+and adapter, exact ciphertext, server-confirmed offset, invalid bindings,
+wrong passphrase, altered bytes, expired session, quota failure and clearing
+only after the remote bytes match. Browser CI also exercises actual IndexedDB,
+Web Locks and encryption with a mock OneDrive session. Live account and CORS
+compatibility remain unqualified. No change to canonical reader activation or
+folder-level delta coverage is made here.
+
+### Stage 41: bounded cloud folder delta reconciliation
+
+Complete folder-only change batches from Google Drive or OneDrive can now
+refresh the affected subtree instead of re-listing the whole library. The
+previous index identifies known parent routes; a fresh authenticated listing
+must issue each folder capability. Rename, move, creation and deletion are
+reconciled without synthesizing file rows from the change feed. For a move or
+deletion the old parent is fully enumerated to confirm the former folder is
+absent. Newly scanned rows use the actual current folder names and paths.
+The previous full-sweep timestamp is preserved. Index publication retains
+conditional revision checks and the existing 4 MiB/5,000 row limit.
+
+Mixed file/folder batches, overlapping subtree changes, ambiguous identities,
+unknown parent routes, missing targets, and exhausted scan limits fall back to
+complete reconciliation. Targeted attempts are bounded by 64 listing requests
+and share the existing overall 256-request budget; no partial targeted result
+is returned. A failed full reconciliation retains the previous index. The
+periodic full sweep remains enabled. Stage 41 tests both provider adapters
+with nested folder rename/move/create/delete, full result parity and fallback.
+Live provider API and browser compatibility remain unqualified. This stage
+does not activate the canonical reader with an unfinished text index.
+
+### Measured provisional TXT reading (stage 42)
+
+Committed-chunk reading now offers vertical scroll, a measured single leaf,
+and a measured two-leaf spread. The provisional display uses the shared
+reader typography function and browser layout measurements, with a bounded
+single-chunk text window. Forward and reverse navigation retain exact UTF-16
+slices; resize and font loading remeasure from the current first-leaf anchor.
+If the available viewport cannot fit even one character, scrolling remains
+available. The explicit canonical handoff verifies the complete chunk and
+restricts the resulting address to the displayed leaf range. These controls do
+not write preferences, bookmarks or reading progress. The common canonical
+reader still waits for the verified complete manifest; provisional leaf
+boundaries and canonical page boundaries are not asserted to be identical.
+`stage42-smoke.mjs` verifies contiguous coverage, Unicode boundaries, reverse
+navigation and the handoff range; the browser suite also measures real leaves.
+
+### Provisional input ownership (stage 43)
+
+The committed-chunk display uses the shared tap-zone and swipe-direction rules
+and configured reader keyboard page shortcuts. Paged leaves accept left/right
+edge taps and horizontal swipes; the center remains available for selection.
+Selection mode, disabled gestures, vertical motion, cancellation and long
+presses cannot accidentally turn a page. In scroll mode the page shortcuts
+move one configured screen distance before crossing a chunk boundary.
+
+The existing Standalone gamepad poller routes the four reader page actions to
+the focused provisional surface using the saved per-device mappings and chord
+resolver. Ordinary modal controls retain their UI mappings. No second polling
+loop is created; the underlying iframe is inert while the preview is expanded,
+and canonical automatic progress writes are deferred until it is revealed.
+Closing the provisional view without accepting a canonical position does not
+flush an unviewed canonical position. The handoff still validates the final
+manifest and visible range, and subsequent reading uses normal reader saves.
+The provisional layout is still separate from the canonical page engine.
+
+Cloud ID/token syntax and isolated CORS request options are shared across
+cloud reading, single/split backup, change tracking and upload journal modules.
+Change cursors remain distinct from credentials, and provider-specific
+endpoint restrictions remain unchanged. `stage43-smoke.mjs` exercises input
+cancellation, configurable keyboard and per-device gamepad page routing, modal
+isolation, visibility, disposal and validation. The real browser suite checks
+the actual preview DOM and canonical ownership handoff.
+
+### Shared line-edge measurement (stage 44)
+
+The provisional forward leaf measures the intact committed chunk suffix and
+uses the canonical `resolveReaderPageBoundary` line-edge calculation. It
+resolves the resulting edge to UTF-16 code-point boundaries using DOM Ranges
+and checks the painted leaf for overflow. Trailing newlines or line-box
+rounding may require backing off by a full line; if no safe leaf can be
+measured the existing scroll view remains available. Reverse navigation
+keeps the existing measured history/fallback. This shares the geometry rule,
+not the entire canonical virtual-row engine, and does not publish a temporary
+book ID or progress record. `stage44-smoke.mjs` checks the geometry and adapter
+edge contract; the isolated layout browser test exercises measured leaves.
+
+### Existing reader engine on a fixed prefix (stage 45, experimental)
+
+While a remote TXT is scanning, the optional “Read downloaded text in reader”
+control opens the common local-reader engine in a second iframe on a bounded,
+immutable view of the committed chunks. The original download continues once
+in the canonical iframe. A distinct ephemeral ID and digest identify the
+prefix, not the full book. Refreshing downloaded text explicitly reopens the
+reader with a larger verified prefix and the last validated viewport address;
+this is not an automatically growing live index. The final handoff checks the
+canonical manifest and text using the existing preview address resolver.
+The snapshot is revoked on close, scan error, encoding retry, or replacement.
+
+The provisional reader suppresses application progress, recent-reading,
+bookmark and preference writes and uses an iframe-local Storage overlay and
+IndexedDB transaction guard as defense in depth (not a separate origin or
+security sandbox). Existing database reads are available; an initial empty
+schema may be created. Mutation API requests are rejected. Some actions are
+hidden or restricted in this mode. Closing the snapshot does not accept its
+position as canonical. Opening a second reader may temporarily increase memory
+and initialization cost. The existing lightweight preview is still available.
+The Node fixture checks the actual local reader API on an incomplete prefix,
+manual refresh validation, canonical address handoff and mocked storage guards;
+the browser suite separately exercises common reader startup and write isolation.
+
+### Transactional prefix refresh (stage 46)
+
+A manual refresh is ignored when no additional committed chunks exist. A
+replacement prefix is verified against the current reader's actual viewport
+and the old text. Frozen block metadata from a verified prefix is reused;
+its full new content digest is still calculated. The previous iframe and
+lease remain valid until the replacement reports successful initialization.
+On boot failure, invalid prefix or timeout, the candidate is removed and
+input returns to the previous reader. The Back button also cancels a pending
+replacement. Only one staging iframe can exist; after commit the old iframe
+and capability are released. The original canonical iframe still owns the
+single download; there can briefly be three frames during a refresh. The
+underlying lightweight preview skips rendering and layout work while the
+common prefix reader is visible. The user still initiates refresh explicitly;
+this is not a continuously expanding in-place index.
+`stage46-smoke.mjs` covers the parent lifecycle and verified metadata reuse;
+the browser smoke also checks a larger prefix boot and old-frame disposal.

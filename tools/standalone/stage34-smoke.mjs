@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
+const root=path.resolve(process.argv[2]);const load=n=>import(pathToFileURL(path.join(root,n)).href),source=n=>fs.readFileSync(path.join(root,n),'utf8');
+const {acquireBackupJob,beginBackupJob,backupJobState,watchBackupJobs,registerBackupSync,dismissBackupJob}=await load('backup-jobs.mjs');
+const snapshots=[],unsubscribe=watchBackupJobs(s=>snapshots.push(s));assert.equal(snapshots.length,1);assert.equal(backupJobState().job,null);
+const controller=new AbortController(),owner={closest:()=>({dataset:{backupPurpose:'restore'}})};let cancels=0;
+const release=await acquireBackupJob(controller.signal,{}, {owner,cancel:()=>{cancels++;controller.abort();}});const active=backupJobState().job;assert.equal(active.purpose,'restore');assert.equal(active.owner,owner);
+await assert.rejects(acquireBackupJob(undefined,{}),{code:'BACKUP_BUSY'});assert.equal(backupJobState().job,active);
+active.cancel();assert.equal(cancels,1);assert(controller.signal.aborted);assert.equal(backupJobState().job,active);release();release();assert.equal(backupJobState().job,null);assert.deepEqual(backupJobState().last,{owner,purpose:'restore'});assert(!('signal' in backupJobState().last));
+dismissBackupJob();assert.equal(backupJobState().last,null);
+let stops=0;const stopOld=registerBackupSync({owner,stop:()=>stops++}),stopNew=registerBackupSync({owner:{},stop:()=>stops++});stopOld();assert(backupJobState().sync);backupJobState().sync.stop();assert.equal(stops,1);stopNew();assert.equal(backupJobState().sync,null);
+await assert.rejects(beginBackupJob({localPendingBookEdits:[{}]}),/Save pending/);assert.equal(backupJobState().job,null);dismissBackupJob();
+const before=snapshots.length;unsubscribe();const second=await acquireBackupJob(undefined,{});second();assert.equal(snapshots.length,before);
+const shelf=source('standalone-library.mjs');assert(shelf.includes("libraries,jobs,backup"));assert(!shelf.includes("dispatchEvent(new Event('munloom:backup-group-close'))"));assert(shelf.includes("jobProgress.removeAttribute('value')"));assert(shelf.includes("standaloneOpenLocalBackup"));assert(shelf.includes("['jobs','작업 관리'"));
+for(const n of ['portable-backup','split-backup','remote-backup','cloud-ui','remote-split','portable-sync'])assert(source(n+'.mjs').includes('owner:section,status,cancel:'),n);
+assert(source('split-backup.mjs').includes('cancel:()=>cancel.click()'));assert(source('scripts/rebuild/local/import-dialog.mjs').includes('status:backupStatus,cancel:job.abort.bind(job)'));
+const remote=source('remote-library-ui.mjs');assert(remote.includes('connection.hidden=!!session;browsing.hidden=!session'));assert(remote.includes('createSession=config=>window.__munloomRemoteLibrary(config)'));assert(remote.includes('form.append(connect);connection.append'));assert(remote.includes('browseNav.append(rootButton,back,refresh,more,disconnect)'));assert(remote.includes('indexTools.append(indexHeading,indexNote,buildIndex,refreshIndexFolder,detectChanges,cachedSearch)'));
+console.log(JSON.stringify({pass:'standalone-stage34-backup-ui',jobLifecycle:true,cancelDoesNotReleaseBeforeCleanup:true,conflictPreserved:true,syncSession:true,unsubscribe:true,purposeMarkers:true,remoteViewWiring:true,actualBrowser:false}));

@@ -1,6 +1,7 @@
 // Bounded read-ahead with ordered decode/index builds the exact local UTF-16 index.
 // No complete raw Blob or joined decoded document is retained. A range reader
 // still needs all text bytes before the canonical manifest can be published.
+import {committedChunkReader} from './provisional-reader.mjs';
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
 import {LocalChunkIndex,LOCAL_SEGMENT_CHARS} from './scripts/rebuild/local/segment-index.mjs';
 const BLOCK=256*1024,SEG=LOCAL_SEGMENT_CHARS;
@@ -33,7 +34,8 @@ export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,p
  const detected=encoding==='auto'?(header[0]===255&&header[1]===254?'utf-16le':header[0]===254&&header[1]===255?'utf-16be':'utf-8'):encoding;
  async function pass(kind){
   const decoder=new TextDecoder(kind,{fatal:true}),encoder=new TextEncoder(),digest=new SHA256Stream(),index=new LocalChunkIndex(),segments=[];
-  let buffer='',first=true,pendingCR=false,hasContent=false,chars=0,preview='',previewSent=0;
+  let buffer='',first=true,pendingCR=false,hasContent=false,chars=0,preview='',previewSent=0,previewActive=true,publishedChars=0;
+  function previewRead(start,end){check();if(!previewActive||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>publishedChars||end-start>TEXT_PROGRESSIVE_PREVIEW_CHARS)throw Error('Invalid provisional text range');const out=[];for(let pos=start;pos<end;){const i=Math.floor(pos/SEG),stop=Math.min(end,(i+1)*SEG);out.push((segments[i]??buffer).slice(pos-i*SEG,stop-i*SEG));pos=stop;}return out.join('');}
   const previewLimit=progressive?TEXT_PROGRESSIVE_PREVIEW_CHARS:TEXT_PREVIEW_CHARS;
   emit({phase:'scan',loaded:0,encoding:kind});
   function decode(data,stream){try{return decoder.decode(data,{stream});}catch(e){if(e instanceof TypeError)throw new InvalidEncoding('Invalid text encoding');throw e;}}
@@ -41,18 +43,20 @@ export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,p
    while(buffer.length>=SEG){const segment=buffer.slice(0,SEG);segments.push(segment);index.add(segment);buffer=buffer.slice(SEG);}
   }
   function accept(part){if(first&&part){part=part.replace(/^\uFEFF/,'');first=false;}if(pendingCR){part='\n'+(part.startsWith('\n')?part.slice(1):part);pendingCR=false;}if(part.endsWith('\r')){pendingCR=true;part=part.slice(0,-1);}append(part.replace(/\r\n?/g,'\n'));}
-  function progress(loaded){const event={phase:'scan',loaded,encoding:kind};
+  function progress(loaded,complete=false){const event={phase:'scan',loaded,encoding:kind};if(progressive){publishedChars=chars;event.previewChars=chars;event.previewRead=previewRead;event.committedReader=committedChunkReader(index.chunks,previewRead,()=>previewActive&&!signal?.aborted&&!file.closed,complete);}
    if((progressive||!previewSent)&&preview.length>previewSent&&preview.trim()){
     const safe=preview.replace(/[\uD800-\uDBFF]$/,'');
     if(safe.length>previewSent){event.preview=safe;previewSent=safe.length;if(!progressive)preview='';}
    }emit(event);
   }
-  await orderedScan((data,loaded)=>{accept(decode(data,true));progress(loaded);});
+  try{await orderedScan((data,loaded)=>{accept(decode(data,true));progress(loaded);});
   accept(decode(undefined,false));if(pendingCR)append('\n');check();if(!hasContent)throw Error('Empty TXT');
-  if(progressive&&preview.length>previewSent)progress(file.size);
+  if(progressive&&(preview.length>previewSent||publishedChars!==chars))progress(file.size);
   if(buffer){segments.push(buffer);index.add(buffer);}const hash=digest.digestHex(),manifest=index.finish(id,hash);
+  if(progressive)progress(file.size,true);
   function readTextRange(start,end){signal?.throwIfAborted();if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>chars)throw Error('Invalid UTF-16 range');const out=[];for(let pos=start;pos<end;){const i=Math.floor(pos/SEG),stop=Math.min(end,(i+1)*SEG);out.push(segments[i].slice(pos-i*SEG,stop-i*SEG));pos=stop;}return out.join('');}
   return {hash,encoding:kind,manifest,readTextRange,chars,segments};
+  }catch(e){previewActive=false;throw e;}
  }
  try{let result;try{result=await pass(detected);}catch(e){if(encoding==='auto'&&detected==='utf-8'&&e instanceof InvalidEncoding){check();emit({phase:'retry',loaded:0,encoding:'euc-kr'});result=await pass('euc-kr');}else throw e;}check();return result;}
  catch(e){emit({phase:'error',loaded:0});throw e;}

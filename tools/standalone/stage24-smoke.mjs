@@ -6,6 +6,9 @@ const {EN,EN_UI_SLOTS}=await load('scripts/rebuild/features/settings/site-langua
 const {translateMessage}=await load('scripts/rebuild/features/settings/site-language-messages.mjs');
 const {normalizeSiteLanguagePacks}=await load('scripts/rebuild/features/settings/site-language-runtime.mjs');
 const authored=JSON.parse(fs.readFileSync(path.join(here,'stage24-labels.json'),'utf8'));
+const later=JSON.parse(fs.readFileSync(path.join(here,'stage36-labels.json'),'utf8'));
+const continuation=JSON.parse(fs.readFileSync(path.join(here,'stage36b-labels.json'),'utf8'));
+const finalOverlay=JSON.parse(fs.readFileSync(path.join(here,'stage36c-labels.json'),'utf8'));
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));
 const complete=new Set(['ja','zh-cn','zh-tw']);const expectedFull=175,expectedPriority=37;let checked=0;
 const tokens=['OAuth','If-None-Match','S3','OPFS','TXT','EPUB','CBZ','ZIP','.munloom-reading','HTTPS','CORS','URL','URI','CSS','MiB','Google','Microsoft','OneDrive'];
@@ -21,7 +24,7 @@ for(const [locale,rows] of Object.entries(authored.locales)){
   for(const token of tokens)if(english.includes(token))assert(value.includes(token),`${locale}: missing ${token}: ${ko}`);
   assert.equal(translateMessage(ko,merged,EN_UI_SLOTS),value,locale+':'+ko);checked++;
  }
- for(const [ko,en] of Object.entries(authored.source))if(!Object.hasOwn(rows,ko))assert.equal(translateMessage(ko,merged,EN_UI_SLOTS),en,locale+': fallback '+ko);
+ for(const [ko,en] of Object.entries(authored.source))if(!Object.hasOwn(rows,ko))assert.equal(translateMessage(ko,merged,EN_UI_SLOTS),finalOverlay.locales[locale][ko]??continuation.locales[locale][ko]??later.locales[locale][ko]??en,locale+': fallback or later translation '+ko);
 }
 assert.equal(checked,1265);
-console.log(JSON.stringify({pass:'standalone-stage24-locale-completion',localePacks:23,newCells:checked,fullInventoryLocales:[...complete],priorityLocales:20,priorityKeys:expectedPriority,remainingFallbackPerPartialLocale:138,technicalMarkers:true,offlineManifest:true,browserSwitch:false}));
+console.log(JSON.stringify({pass:'standalone-stage24-locale-completion',localePacks:23,newCells:checked,fullInventoryLocales:[...complete],priorityLocales:20,priorityKeys:expectedPriority,stage24BaselineFallbackPerPartialLocale:138,technicalMarkers:true,offlineManifest:true,browserSwitch:false}));

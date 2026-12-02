@@ -1,0 +1,76 @@
+{
+  "source": {
+    "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Save the encrypted upload session and current part in this browser to resume after restart? Extra storage and the same backup passphrase are required."
+  },
+  "locales": {
+    "ja": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "再起動後に再開できるよう、暗号化された転送セッションと現在の分割ファイルをこのブラウザーに保存しますか？追加の保存容量と同じバックアップ用パスフレーズが必要です。"
+    },
+    "zh-cn": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "是否在此浏览器中保存加密的上传会话和当前分片，以便重启后继续上传？需要额外存储空间和相同的备份密码。"
+    },
+    "zh-tw": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "是否在此瀏覽器中儲存加密的上傳工作階段與目前分割檔，以便重新啟動後繼續上傳？需要額外儲存空間及相同的備份密碼。"
+    },
+    "de": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Die verschlüsselte Upload-Sitzung und den aktuellen Teil in diesem Browser speichern, um nach einem Neustart fortzufahren? Zusätzlicher Speicherplatz und dieselbe Sicherungspassphrase sind erforderlich."
+    },
+    "fr": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Enregistrer la session de téléversement chiffrée et la partie en cours dans ce navigateur pour reprendre après un redémarrage ? Un espace de stockage supplémentaire et la même phrase secrète de sauvegarde sont nécessaires."
+    },
+    "es": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "¿Guardar la sesión de carga cifrada y la parte actual en este navegador para reanudar después de reiniciar? Se requiere espacio adicional y la misma frase de contraseña de la copia de seguridad."
+    },
+    "it": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Salvare la sessione di caricamento cifrata e la parte corrente in questo browser per riprendere dopo un riavvio? Sono necessari spazio aggiuntivo e la stessa passphrase del backup."
+    },
+    "nl": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "De versleutelde uploadsessie en het huidige deel in deze browser opslaan om na een herstart verder te gaan? Extra opslagruimte en dezelfde back-upwachtzin zijn vereist."
+    },
+    "pt-br": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Salvar a sessão de upload criptografada e a parte atual neste navegador para retomar após reiniciar? São necessários espaço adicional e a mesma frase secreta do backup."
+    },
+    "sv": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Spara den krypterade uppladdningssessionen och den aktuella delen i den här webbläsaren för att fortsätta efter omstart? Extra lagringsutrymme och samma lösenfras för säkerhetskopian krävs."
+    },
+    "cs": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Uložit šifrovanou relaci nahrávání a aktuální část v tomto prohlížeči, aby bylo možné pokračovat po restartu? Je potřeba další úložný prostor a stejná přístupová fráze zálohy."
+    },
+    "pl": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Zapisać zaszyfrowaną sesję przesyłania i bieżącą część w tej przeglądarce, aby wznowić po ponownym uruchomieniu? Wymagane jest dodatkowe miejsce i to samo hasło kopii zapasowej."
+    },
+    "ro": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Salvați sesiunea de încărcare criptată și partea curentă în acest browser pentru a relua după repornire? Sunt necesare spațiu suplimentar și aceeași frază de acces a copiei de rezervă."
+    },
+    "el": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Να αποθηκευτούν η κρυπτογραφημένη συνεδρία μεταφόρτωσης και το τρέχον τμήμα σε αυτό το πρόγραμμα περιήγησης για συνέχιση μετά από επανεκκίνηση; Απαιτούνται επιπλέον χώρος και η ίδια φράση πρόσβασης του αντιγράφου ασφαλείας."
+    },
+    "ru": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Сохранить зашифрованный сеанс загрузки и текущую часть в этом браузере для продолжения после перезапуска? Потребуются дополнительное место и та же парольная фраза резервной копии."
+    },
+    "uk": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Зберегти зашифрований сеанс завантаження та поточну частину в цьому браузері для продовження після перезапуску? Потрібні додатковий простір і та сама парольна фраза резервної копії."
+    },
+    "tr": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Yeniden başlattıktan sonra devam etmek için şifreli yükleme oturumu ve geçerli parça bu tarayıcıda saklansın mı? Ek depolama alanı ve aynı yedekleme parolası gerekir."
+    },
+    "ar": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "هل تريد حفظ جلسة الرفع المشفّرة والجزء الحالي في هذا المتصفح لاستئناف الرفع بعد إعادة التشغيل؟ يلزم توفر مساحة تخزين إضافية وعبارة مرور النسخة الاحتياطية نفسها."
+    },
+    "hi": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "पुनः शुरू करने के बाद अपलोड जारी रखने के लिए एन्क्रिप्ट किया गया अपलोड सत्र और वर्तमान खंड इस ब्राउज़र में सहेजें? अतिरिक्त संग्रहण और वही बैकअप पासफ़्रेज़ आवश्यक हैं।"
+    },
+    "th": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "บันทึกเซสชันการอัปโหลดที่เข้ารหัสและส่วนปัจจุบันไว้ในเบราว์เซอร์นี้เพื่อดำเนินการต่อหลังเริ่มใหม่หรือไม่ ต้องมีพื้นที่จัดเก็บเพิ่มเติมและวลีรหัสผ่านสำรองข้อมูลเดิม"
+    },
+    "vi": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Lưu phiên tải lên đã mã hóa và phần hiện tại trong trình duyệt này để tiếp tục sau khi khởi động lại? Cần thêm dung lượng lưu trữ và đúng cụm mật khẩu sao lưu ban đầu."
+    },
+    "id": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Simpan sesi unggahan terenkripsi dan bagian saat ini di peramban ini agar dapat dilanjutkan setelah dimulai ulang? Diperlukan ruang penyimpanan tambahan dan frasa sandi cadangan yang sama."
+    },
+    "ms": {
+      "암호화된 전송 세션과 현재 조각을 이 브라우저에 저장하여 재시작 후 이어 보낼까요? 추가 저장 공간이 필요하며 동일한 백업 암호가 필요합니다.": "Simpan sesi muat naik yang disulitkan dan bahagian semasa dalam pelayar ini untuk menyambung selepas dimulakan semula? Ruang storan tambahan dan frasa laluan sandaran yang sama diperlukan."
+    }
+  }
+}

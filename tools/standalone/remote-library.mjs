@@ -1,3 +1,4 @@
+import {createTraversal} from './remote-traversal.mjs';
 // Read-only remote catalog. No durable credentials, writes, or background requests.
 import {s3BucketUrl,s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
 import {readBoundedBlob} from './remote-crypto.mjs';
@@ -84,18 +85,21 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
  async function request(url,init,signal){check(signal);const response=await fetcher(url,{...options,...init,signal});try{check(signal);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function requireStatus(response,status){if(response.status!==status){await response.body?.cancel().catch(()=>{});throw Error(`Remote library HTTP ${response.status}`);}return response;}
- async function list({folder=null,next=false,up=false,root:reset=false,signal}={}){
+ async function listInternal({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
   check(signal);if(range)throw Error('Close remote reader before navigation');const gen=++generation;let trail=[...folders],target=current,pageCursor='';
   if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');
-  if(reset){trail=[rootKey];target=rootKey;}else if(folder){if(!entries.has(folder)||!folder.folder)throw Error('Unknown remote folder');target=folder.key;trail.push(target);}
+  if(reset){trail=[rootKey];target=rootKey;}else if(folder){const prior=walk?.get(folder);if(!(walk?prior:entries.has(folder))||!folder.folder)throw Error('Unknown remote folder');if(prior)trail=[...prior];target=folder.key;trail.push(target);}
   else if(up){if(trail.length>1)trail.pop();target=trail.at(-1);}
   else if(next){if(!cursor)throw Error('No further remote page');pageCursor=cursor;}
   let result;
   if(s3){const signed=await signS3List({bucket:base.href,prefix:target,cursor:pageCursor,credentials:auth,origin,signal});const r=await requireStatus(await request(signed.url,{method:'GET',headers:signed.headers},signal),200);result=parseS3List(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,parseXml);if(result.next&&result.next===pageCursor)throw Error('Repeated S3 page token');}
   else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';const r=await requireStatus(await request(target,{method:'PROPFIND',headers,body},signal),207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
-  check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);
+  check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);if(walk)for(const item of rows)if(item.folder)walk.set(item,[...trail]);
   return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1),...(result.complete===false?{complete:false}:{})};
  }
+ // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
+ function list(args){return listInternal(args);}
+ function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
  async function read(entry,{signal}={}){
   check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;
   const url=objectUrl(entry);let headers=new Headers({'If-Match':entry.etag});
@@ -116,5 +120,5 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
    return request(url,{method:'GET',headers},signal);
   }});return range;
  }
- return Object.freeze({list,read,readStable,openRange,close,supportsRange:true});
+ return Object.freeze({list,beginTraversal,read,readStable,openRange,close,supportsRange:true});
 }

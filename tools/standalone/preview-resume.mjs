@@ -30,10 +30,11 @@ export function visiblePreviewOffset(pre,panel){
  }
  return null;
 }
-export function previewAddress(snapshot,id,hash,text,offset){
+export function previewAddress(snapshot,id,hash,text,offset,start=0,committed=null){
  const {book,manifest,readTextRange}=snapshot||{};
- if(typeof id!=='string'||!/^local-[a-f0-9]{64}$/.test(id)||!HEX.test(hash||'')||book?.id!==id||book.contentHash!==hash||book.isComic||manifest?.novelId!==id||manifest.contentHash!==hash||!Number.isSafeInteger(manifest.totalChars)||manifest.totalChars!==book.chars||typeof readTextRange!=='function'||typeof text!=='string'||!text.length||text.length>LIMIT||text.length>manifest.totalChars)return null;
- const at=safeOffset(text,offset);if(at===null||readTextRange(0,text.length)!==text)return null;
+ if(typeof id!=='string'||!/^local-[a-f0-9]{64}$/.test(id)||!HEX.test(hash||'')||book?.id!==id||book.contentHash!==hash||book.isComic||manifest?.novelId!==id||manifest.contentHash!==hash||!Number.isSafeInteger(manifest.totalChars)||manifest.totalChars!==book.chars||typeof readTextRange!=='function'||typeof text!=='string'||!text.length||text.length>LIMIT||!Number.isSafeInteger(start)||start<0||start+text.length>manifest.totalChars)return null;
+ if(committed){const c=manifest.chunks?.[committed.chunk-1];if(!c||committed.text!==text||committed.charStart!==start||committed.charEnd!==start+text.length||['chunk','charStart','charEnd','blockStart','blockCount'].some(k=>c[k]!==committed[k]))return null;}
+ const local=safeOffset(text,offset);if(local===null||readTextRange(start,start+text.length)!==text)return null;const at=start+local;
  // Paragraph separators have no renderable block. Move to the next actual
  // block only when it is still inside the verified preview.
  for(const chunk of manifest.chunks||[]){
@@ -41,18 +42,18 @@ export function previewAddress(snapshot,id,hash,text,offset){
   for(const block of chunk.blocks||[]){
    if(block.charEnd<=at||block.charEnd<=block.charStart)continue;
    const pos=Math.max(at,block.charStart);
-   if(pos>=text.length||!Number.isSafeInteger(chunk.chunk)||chunk.chunk<1||!Number.isSafeInteger(chunk.charStart)||!Number.isSafeInteger(chunk.blockStart)||!Number.isSafeInteger(block.index)||block.index<0||pos<chunk.charStart||pos>=chunk.charEnd||block.charEnd>chunk.charEnd)return null;
+   if(pos>=start+text.length||!Number.isSafeInteger(chunk.chunk)||chunk.chunk<1||!Number.isSafeInteger(chunk.charStart)||!Number.isSafeInteger(chunk.blockStart)||!Number.isSafeInteger(block.index)||block.index<0||pos<chunk.charStart||pos>=chunk.charEnd||block.charEnd>chunk.charEnd)return null;
    return {chunk:chunk.chunk,blockIndex:block.index,globalBlockIndex:chunk.blockStart+block.index,charIndex:pos-chunk.charStart,fileCharIndex:pos,align:'start',source:'standalone-preview-resume'};
   }
  }
  return null;
 }
-export async function resumePreview(app,id,text,offset,active=()=>true){
+export async function resumePreview(app,id,text,offset,active=()=>true,start=0,committed=null,visibleEnd=text.length){
  const current=app?.state?.current,hash=current?.contentHash,input=Number(app?.state?.readerPositionInputVersion||0),session=app?.state?.readerSessionId;
  const valid=()=>active()&&app.state.current===current&&current?.novel?.id===id&&current.contentHash===hash&&app.state.readerSessionId===session&&Number(app.state.readerPositionInputVersion||0)===input&&!app.state.standaloneDirectBootPending;
  if(!current||!valid()||typeof app.api?.book!=='function'||typeof app.reader?.goPosition!=='function')return null;
  const snapshot=await app.api.book(id);if(!valid())return null;
- const address=previewAddress(snapshot,id,hash,text,offset);if(!address||!valid())return null;
+ const address=previewAddress(snapshot,id,hash,text,offset,start,committed);if(!address||!Number.isSafeInteger(visibleEnd)||visibleEnd<=offset||visibleEnd>text.length||address.fileCharIndex>=start+visibleEnd||!valid())return null;
  await app.reader.goPosition(address);
  // The common reader owns rendering and subsequent saves. A failed or
  // superseded navigation must not dismiss the user's preview.

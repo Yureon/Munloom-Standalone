@@ -69,3 +69,53 @@
 .standalone-remote-split progress {width:100%;height:.8rem;accent-color:currentColor}
 .standalone-remote-split label {font-size:.85rem}
 .standalone-remote-split button {min-height:40px}
+
+/* Stage 34: purpose navigation and an operation monitor outside collapsible tools. */
+.standalone-backup-group [hidden],.standalone-job-monitor[hidden],.standalone-job-monitor [hidden],.standalone-remote-library [hidden]{display:none!important}
+.standalone-backup-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:.35rem 0}
+.standalone-backup-nav button{min-height:44px;overflow-wrap:anywhere}
+.standalone-backup-nav button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
+.standalone-backup-group[data-backup-purpose=backup] [data-backup-purpose=restore],.standalone-backup-group[data-backup-purpose=restore] [data-backup-purpose=backup]{display:none!important}
+.standalone-backup-help{font-size:.85rem;margin:.3rem 0;overflow-wrap:anywhere}
+.standalone-job-monitor{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.65rem;border:1px solid var(--border,#8885);border-radius:8px;background:var(--bg,#fff);min-width:0}
+.standalone-job-monitor [role=status]{flex-basis:100%}.standalone-job-monitor progress{width:100%;height:.8rem;accent-color:currentColor}.standalone-job-monitor button{min-height:40px}
+.standalone-remote-library [data-remote-view]{min-width:0}.standalone-remote-library [data-remote-view] > details,.standalone-remote-search details{border:1px solid var(--border,#8885);border-radius:8px;padding:.45rem;margin:.4rem 0}
+.standalone-remote-library summary{cursor:pointer;font-weight:600;padding:.3rem;overflow-wrap:anywhere}
+.standalone-remote-nav,.standalone-remote-actions{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}
+.standalone-remote-library button{min-height:40px;max-width:100%;overflow-wrap:anywhere}.standalone-remote-library [data-remote-view=browse] .standalone-folder-list{max-height:54dvh;overscroll-behavior:contain}
+.standalone-remote-library [data-remote-view=browse] > p{overflow-wrap:anywhere;margin:.3rem 0}
+.standalone-remote-actions{position:sticky;bottom:0;background:var(--bg,#fff);padding:.3rem 0;justify-content:flex-end}
+@media(max-width:520px){.standalone-backup-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.standalone-remote-nav button{flex:1 1 6rem}.standalone-remote-library [data-remote-view=browse] .standalone-folder-list{max-height:48dvh}}
+
+.standalone-preview-nav {display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;font-variant-numeric:tabular-nums}
+.standalone-preview-nav span {font-size:.8rem;overflow-wrap:anywhere}
+/* Read committed chunks in an expanded, bounded provisional viewport. The
+   outer close button remains available; no provisional reader state is saved. */
+.standalone-text-scan[data-indexed-reading=true] {top:3.4rem;max-height:none;display:flex;flex-direction:column}
+.standalone-text-scan[data-indexed-reading=true] details[open] {display:flex;flex:1;flex-direction:column;min-height:0}
+.standalone-text-scan[data-indexed-reading=true] details[open] pre {flex:1;min-height:0;max-height:none;line-height:1.7}
+/* Provisional committed-chunk reading uses measured leaves; the original
+   scrolling pre remains available and the canonical reader is unchanged. */
+.standalone-provisional-layout-controls {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.standalone-provisional-layout-controls select {min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--bg,#fff)}
+.standalone-provisional-pages {position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:none;min-height:0;min-width:0;gap:.6rem;overflow:hidden;direction:ltr}
+.standalone-provisional-pages[data-pages="2"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+.standalone-provisional-leaf {box-sizing:border-box;min-width:0;min-height:0;padding:.5rem;border:1px solid var(--border,#8885);border-radius:.3rem;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;unicode-bidi:plaintext;text-align:start;overflow:hidden;}
+.standalone-provisional-measure {position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;overflow:auto;scrollbar-width:none;}
+.standalone-provisional-measure::-webkit-scrollbar {display:none}
+
+/* Measured leaf gestures leave vertical browser scrolling and pinch zoom intact. */
+.standalone-provisional-pages {touch-action:pan-y pinch-zoom;}
+/* Stage 45: the common reader opens on a fixed prefix in a separate realm. */
+.standalone-early-engine {position:absolute;inset:3.4rem 0 0;z-index:3;background:var(--bg,#fff);color:var(--text,#222);display:flex;flex-direction:column;min-height:0;padding:0;gap:.25rem}
+.standalone-early-engine p {margin:.25rem .5rem;overflow-wrap:anywhere;font-size:.85rem}
+.standalone-early-engine-controls {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;padding-inline:.5rem}
+.standalone-early-engine-controls span {font-variant-numeric:tabular-nums;margin-inline-start:auto}
+.standalone-early-engine-controls [hidden] {display:none!important}
+.standalone-early-engine iframe {flex:1;min-height:0}
+/* The preview uses the real engine but is not a normal library/book editor. */
+html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn,#settings-btn,#reader-shortcut-quick-btn,#theme-toggle-btn,#empty-library-open) {display:none!important}
+/* Stage 46: candidate has real layout dimensions, but no input or visible paint. */
+.standalone-early-engine-frames {position:relative;flex:1;min-height:0;overflow:hidden}
+.standalone-early-engine-frames iframe {position:absolute;inset:0;width:100%;height:100%}
+.standalone-early-engine-frames iframe[data-provisional-pending] {opacity:0;pointer-events:none}

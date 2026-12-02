@@ -1,3 +1,4 @@
+import {beginBackupJob} from './backup-jobs.mjs';
 import {registeredRemoteIds} from './remote-profiles.mjs';
 import {reconcileReading,validateReadingLedger} from './reading-sync.mjs';
 import {updateLocalState} from './scripts/rebuild/local/library-store.mjs';
@@ -59,9 +60,11 @@ export async function restorePortable(blob,{signal,syncReading=false,remoteIds=[
 export function installPortableBackup(panel,app){
  const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');labelText(summary,'통합 백업 및 복원','Portable backup & restore');const note=document.createElement('p');labelText(note,'일반 서재와 접근 가능한 연결·OPFS 원본을 포함합니다. 총 256 MiB, 일반 서재 128 MiB 이하. 폴더 권한은 제외되며 신규 원본은 OPFS로 복원됩니다. 기존 항목을 덮어쓰지 않습니다.','Includes ordinary library and accessible linked/OPFS originals. Total 256 MiB; ordinary library 128 MiB. Folder permissions are excluded; new originals restore to OPFS. Existing entries are not overwritten.');
  const status=document.createElement('p');status.setAttribute('role','status');const input=document.createElement('input');input.type='file';input.accept='.munloom-portable';input.hidden=true;let controller;
- async function run(fn){if(controller)return;controller=new AbortController();const signal=controller.signal;exportButton.disabled=restoreButton.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');try{await fn(signal);}catch(e){status.textContent=String(e.message||e);}finally{controller=null;exportButton.disabled=restoreButton.disabled=false;cancel.disabled=true;}}
+ async function run(fn){if(controller)return;controller=new AbortController();const signal=controller.signal;exportButton.disabled=restoreButton.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');let release;try{release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller)});await fn(signal);}catch(e){status.textContent=String(e.message||e);}finally{release?.();controller=null;exportButton.disabled=restoreButton.disabled=false;cancel.disabled=true;}}
  const exportButton=button('통합 백업 저장','Export portable backup',()=>void run(async signal=>{if(!confirm(tr('연결 원본을 포함한 백업을 만들까요?','Create a backup containing linked originals?')))return;const blob=await createPortable({signal});downloadFile(new File([blob],'munloom-portable.munloom-portable'));labelText(status,'백업 완료','Backup complete');}));
  const restoreButton=button('통합 백업 복원','Restore portable backup',()=>input.click()),cancel=button('취소','Cancel',()=>controller?.abort());cancel.disabled=true;
  input.onchange=()=>{const file=input.files?.[0];input.value='';if(file&&confirm(tr('누락 항목만 추가하고 기존 항목은 유지할까요?','Add missing items and preserve existing items?')))void run(async signal=>{const r=await restorePortable(file,{signal});status.textContent=`${tr('복원 완료','Restore complete')} · ${r.added} / ${r.skipped} · ${r.ordinary.count} books`;await app.standaloneRefreshSources?.();location.reload();});};
+ window.addEventListener('pagehide',()=>controller?.abort());
+ exportButton.dataset.backupPurpose='backup';restoreButton.dataset.backupPurpose='restore';
  section.append(summary,note,exportButton,restoreButton,cancel,input,status);panel.append(section);
 }

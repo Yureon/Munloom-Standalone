@@ -54,7 +54,16 @@ def build(output,base):
                     text=patch(text,'const resume = () => { paused=false;refresh(); };','const resume = () => { paused=false;retries=0;refresh(); };')
                     text=patch(text,'  refresh();\n  return () => {','  refresh();\n  workers.ready?.then(()=>{if(!disposed&&!pending&&!retryTimer)refresh();}).catch(()=>{});\n  return () => {')
                 if name=='scripts/rebuild/features/hardware-input.mjs':
-                    text=patch(text,'const active=()=>!disposed && pageActive',"const active=()=>!doc.querySelector?.('.standalone-temporary[open]') && !disposed && pageActive")
+                    # The preview uses the existing parent gamepad engine and its
+                    # per-device reader mappings. The inert child never polls.
+                    text=patch(text,'const active=()=>!disposed && pageActive',"const active=()=>!win.frameElement?.inert && !doc.querySelector?.('.standalone-temporary[open]:not([data-preview-input=\"true\"])') && !disposed && pageActive")
+                    text=patch(text,'  const shouldPoll=()=>{if(!active())return false;if(capture)return true;mappings();return',"  const previewSurface=root=>root?.matches?.('.standalone-temporary[open][data-preview-input=\"true\"]') && root.contains(doc.activeElement) && doc.activeElement?.matches?.('[data-provisional-input]:not([hidden])') ? doc.activeElement : null;\n  const shouldPoll=()=>{if(!active())return false;if(capture)return true;mappings();if(doc.activeElement?.matches?.('[data-provisional-input]:not([hidden])')&&previewSurface(gamepadNavigationRoot(doc))&&readerMapped&&!hardwareNavigationBlocked(app))return true;return")
+                    text=patch(text,'inputContext={root,current:app.state.current,session:', 'inputContext={root,current:previewSurface(root)||app.state.current,preview:previewSurface(root),session:')
+                    text=patch(text,'if(root!==lastNavigationRoot){held.clear();lastNavigationRoot=root;}', 'const contextRoot=inputContext.preview||root;if(contextRoot!==lastNavigationRoot){held.clear();lastNavigationRoot=contextRoot;}')
+                    text=patch(text,"const map=mapForPad(pad),plan=gamepadChordPlan(map,modalContext?'ui':'reader');", "const preview=!capture&&inputContext.preview,map=preview?(normalizedPrefs.deviceProfiles[gamepadDeviceKey(pad)]||normalizedPrefs).mappings:mapForPad(pad),plan=gamepadChordPlan(map,modalContext&&!preview?'ui':'reader');")
+                    text=patch(text,"const modalAction=modalContext?mappedUiAction(input,map):'';", "const modalAction=modalContext&&!preview?mappedUiAction(input,map):'';")
+                    text=patch(text, '            : modalContext\n', "            : preview ? (!hardwareNavigationBlocked(app)?['readerNext','readerPageNext','readerPrev','readerPagePrev'].find(id=>map[id]?.includes(input)):'')\n            : modalContext\n")
+                    text=patch(text,'Promise.resolve(dispatch(action,{deviceKey:gamepadDeviceKey(pad),mapping:pad.mapping,steps})).catch(()=>{});', "if(preview){if(preview===previewSurface(gamepadNavigationRoot(doc)))preview.dispatchEvent(new env.CustomEvent('munloom:preview-page-action',{cancelable:true,detail:{action}}));}else Promise.resolve(dispatch(action,{deviceKey:gamepadDeviceKey(pad),mapping:pad.mapping,steps})).catch(()=>{});")
                 if name=='scripts/rebuild/local/library-backup.mjs':
                     text=patch(text,'async function joinVolumes(', 'export async function joinVolumes(')
                     text=patch(text,'restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress}={})','restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress,directIds=[],preserveExisting=false,readingLedger=null}={})')
@@ -117,17 +126,19 @@ export async function readLocalSearchHeaders({signal}={}){
 
                 if name=='scripts/rebuild/main.mjs':
                     text=patch(text,"  const state = createState({ profile });", """  const directUrl=new URL(location.href),directMode=directUrl.searchParams.get('standaloneSource');
-  const directBoot=isLocalLibrary&&profile!=='library'&&['temporary','linked','opfs'].includes(directMode);
-  const initialDirectResume=directBoot?await import('../../direct-resume.mjs').then(m=>m.captureDirectResume(directUrl.searchParams.get('novelId'))):null;
+  const provisionalBoot=isLocalLibrary&&profile!=='library'&&directMode==='provisional';
+  const directBoot=isLocalLibrary&&profile!=='library'&&['temporary','linked','opfs','provisional'].includes(directMode);
+  const initialDirectResume=directBoot&&!provisionalBoot?await import('../../direct-resume.mjs').then(m=>m.captureDirectResume(directUrl.searchParams.get('novelId'))):null;
   const state = createState({ profile });
-  if(directBoot){state.standaloneDirectBootPending=true;state.standaloneInitialResume=initialDirectResume;}""")
+  if(directBoot){state.standaloneDirectBootPending=true;state.standaloneInitialResume=initialDirectResume;}
+  if(provisionalBoot){state.standaloneProvisional=true;state.prefs.readerCache=false;}""")
                     text=patch(text,"        await openReaderTarget(app, target);\n      } catch (error) {", """        await openReaderTarget(app, target);
       } catch (error) {
         if(directBoot)state.standaloneReaderOpenError={name:String(error?.name||'Error').slice(0,80),message:String(error?.message||error).slice(0,300)};""")
                     text=patch(text,"    } else await restoreLastRead(app);", """    } else await restoreLastRead(app);
     if(directBoot){state.standaloneDirectBootPending=false;delete state.standaloneInitialResume;}""")
                     text=patch(text,"const snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));", """let snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));
-  const direct=app.isLocalLibrary && !explicit && new URL(location.href).searchParams.has('standaloneSource');
+  const direct=app.isLocalLibrary && !explicit && !app.state.standaloneProvisional && new URL(location.href).searchParams.has('standaloneSource');
   const directModule=direct?await import('../../direct-resume.mjs'):null;
   if(directModule){
     const hydratedBlock=snap?.globalBlockIndex??null;
@@ -136,6 +147,7 @@ export async function readLocalSearchHeaders({signal}={}){
     if(snap?.novelId===novel.id)app.state.progress.byNovel[novel.id]=snap;
   }""")
                     text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
+  if(app.state.standaloneProvisional){const snapshot=await app.api.book(novel.id);openOptions={...openOptions,...snapshot.entry,source:'standalone-provisional-resume'};}
   if(directModule){
     openOptions=directModule.directResumeOptions(novel,snap,openOptions);
     app.state.standaloneDirectResume={...app.state.standaloneResumeEvidence,savedBlock:snap?.globalBlockIndex??null,optionBlock:openOptions.globalBlockIndex??null,optionChunk:openOptions.chunk,optionChar:openOptions.charIndex??null,exact:openOptions.source==='standalone-direct-resume'};
@@ -146,6 +158,19 @@ export async function readLocalSearchHeaders({signal}={}){
     try{app.state.standaloneDirectResume.correction=await directModule.settleDirectResume(app,novel,openOptions,opened,inputVersion);}
     catch{app.state.standaloneDirectResume.correction='failed';}
   }""")
+                    text=patch(text,"if(isLocalLibrary){const localBookData=await import('./local/book-data.mjs');app.localBookEdit=localBookData.persistLocalBookEdit;state.localBookDataBaseline=localBookData.localBookSnapshot(state);await localBookData.recoverLocalBookEdits(app);}","if(isLocalLibrary&&!provisionalBoot){const localBookData=await import('./local/book-data.mjs');app.localBookEdit=localBookData.persistLocalBookEdit;state.localBookDataBaseline=localBookData.localBookSnapshot(state);await localBookData.recoverLocalBookEdits(app);}")
+                    text=patch(text,"await import('./features/sync/server-state-hydration.mjs').then(module => module.hydrateServerState(app, { serverStateRequest, deferPendingWrites:!isLocalLibrary }));","await import('./features/sync/server-state-hydration.mjs').then(module => module.hydrateServerState(app, { serverStateRequest, deferPendingWrites:!isLocalLibrary||provisionalBoot }));")
+                if name=='scripts/rebuild/state/app-state.mjs':
+                    text=patch(text,'export function persistPrefs(state) {','export function persistPrefs(state) {\n  if(state.standaloneProvisional)return;')
+                    text=patch(text,'export function persistBookData(state, fields=null) {','export function persistBookData(state, fields=null) {\n  if(state.standaloneProvisional)return;')
+                    text=patch(text,'export function persistLibraryUi(state) {','export function persistLibraryUi(state) {\n  if(state.standaloneProvisional)return false;')
+                    text=patch(text,'export function persistProgress(state, options = {}) {','export function persistProgress(state, options = {}) {\n  if(state.standaloneProvisional)return {pending:false,localSaved:false,persistencePromise:Promise.resolve({localSaved:false,idbResult:{ok:false}})};')
+                if name=='scripts/rebuild/core/progress-storage.mjs':
+                    text=patch(text,'export function isProgressIndexedDbAvailable() {','export function isProgressIndexedDbAvailable() {\n  if(typeof location!=="undefined"&&new URL(location.href).searchParams.get("standaloneSource")==="provisional")return false;')
+                if name=='scripts/rebuild/features/bookmarks/model.mjs':
+                    text=patch(text,"  try{if(!app.isLocalLibrary)stageBookDataChanges(app.state,fields,{}, { removeFavoriteIds });}","  if(app.state.standaloneProvisional)return {synced:false,reason:'standalone-provisional-read-only'};\n  try{if(!app.isLocalLibrary)stageBookDataChanges(app.state,fields,{}, { removeFavoriteIds });}")
+                if name=='scripts/rebuild/features/hardware-actions.mjs':
+                    text=patch(text,'  return async (action,input={})=>{','  return async (action,input={})=>{\n    if(app.state.standaloneProvisional&&!isUiAction(action)&&!["readerNext","readerPrev","readerPageNext","readerPagePrev","fullscreen","readerChromeToggle","readerChapterNext","readerChapterPrev","searchOpen","searchNext","searchPrev"].includes(action))return false;')
                 if name=='scripts/rebuild/features/reader/internal-chapters.mjs':
                     text=patch(text,'  const saved=opts.chapterAnchor?opts:findWorkReadingSnapshot(app.state.progress,novel);',"""  if(opts.source==='standalone-direct-resume'){
     // Resolve the chapter before the first virtual rows commit, so a late
@@ -156,11 +181,17 @@ export async function readLocalSearchHeaders({signal}={}){
   }
   const saved=opts.chapterAnchor?opts:findWorkReadingSnapshot(app.state.progress,novel);""")
                 if name=='scripts/rebuild/features/reader.mjs':
+                    text="import {readerTapZone,readerSwipeDirection} from '../../../reader-page-input.mjs';\n"+text
+                    text=patch(text,"  if (yRatio < 1 / 3) return 'top';\n  if (yRatio > 2 / 3) return 'bottom';\n  return 'middle';",'  return readerTapZone(yRatio);')
+                    text=patch(text,"  const absX = Math.abs(dx);\n  const absY = Math.abs(dy);\n  const threshold = clamp(readerControlPrefs(app).swipeThreshold ?? 50, 24, 100);\n  const quickEnough = !duration || duration < 900;\n  if (!quickEnough) return false;\n  if (absX >= threshold && absX >= absY * 1.35) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,dx < 0 ? 1 : -1),", "  const direction=readerSwipeDirection({dx,dy,duration,threshold:readerControlPrefs(app).swipeThreshold ?? 50});\n  if(direction) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,direction),")
                     text=patch(text,'  warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));',"  if(opts.source!=='standalone-direct-resume'||!chapterOpen.index)warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));")
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: () => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true}); },')
                 if name=='scripts/rebuild/features/reader/progress.mjs':
                     text=patch(text,'export async function saveProgress(app, options = {}) {',"""export async function saveProgress(app, options = {}) {
-  if(app.state.standaloneDirectBootPending)return {synced:false,reason:'standalone-direct-restore-pending'};""")
+  if(app.state.standaloneProvisional)return {synced:false,reason:'standalone-provisional-read-only'};
+  if(app.state.standaloneDirectBootPending)return {synced:false,reason:'standalone-direct-restore-pending'};
+  if(globalThis.frameElement?.inert)return {synced:false,reason:'standalone-preview-owns-input'};""")
+                    text=patch(text,'export function rememberRecent(app) {','export function rememberRecent(app) {\n  if(app.state.standaloneProvisional)return;')
                     text=patch(text,'if (!options.conflictBase && pending?.scope','if (!options.standaloneClose && !options.conflictBase && pending?.scope')
                     text=patch(text,'if (!options.conflictBase && successful?.scope','if (!options.standaloneClose && !options.conflictBase && successful?.scope')
                     text=patch(text,'return syncProgressState(app, { ...options, snapshot:snap, signature });',"""if(app.isLocalLibrary){
@@ -209,7 +240,15 @@ export async function readLocalSearchHeaders({signal}={}){
                     text=patch(text,'sliceAt(file,start,start+packed)','sliceAt(file,start,start+packed,readSignal)')
                 if name=='scripts/rebuild/local/illustrated-import.mjs':
                     text=patch(text,'async function prepareIllustratedZip(', 'export async function prepareIllustratedZip(')
+                if name=='scripts/rebuild/features/reader/control-prefs.mjs':
+                    # Preview typography uses locally available fonts only; do not
+                    # attempt a new external stylesheet under the standalone CSP.
+                    text=patch(text,'export function applyReaderTypography(app){','export function applyReaderTypography(app,{loadFont=true}={}){')
+                    text=patch(text,' ensureFontStylesheetForFamily(family);',' if(loadFont)ensureFontStylesheetForFamily(family);')
                 if name=='scripts/rebuild/local/reader-api.mjs':
+                    text=patch(text,"  if(url.origin!==location.origin)throw failure('로컬 리더에서는 외부 요청을 지원하지 않습니다.');","  if(url.origin!==location.origin)throw failure('로컬 리더에서는 외부 요청을 지원하지 않습니다.');\n  if(new URL(location.href).searchParams.get('standaloneSource')==='provisional'&&method!=='GET')throw failure('Provisional reader is read-only');")
+                    text=patch(text,"   if(!rebuild){\n    const stored=await loadLocalState(LOCAL_CHAPTER_INDEX_STATE)","   if(!rebuild&&book.storageMode!=='standalone-provisional'){\n    const stored=await loadLocalState(LOCAL_CHAPTER_INDEX_STATE)")
+                    text=patch(text,'   await updateLocalState(LOCAL_CHAPTER_INDEX_STATE,state=>','   if(book.storageMode!=="standalone-provisional")await updateLocalState(LOCAL_CHAPTER_INDEX_STATE,state=>')
                     text=patch(text,"if(url.pathname.startsWith('/api/user-state/progress/')&&method==='GET')return{shared:{progress:{}},sharedVersion:0};", """if(url.pathname.startsWith('/api/user-state/progress/')&&method==='GET'){
    const id=decodeURIComponent(url.pathname.slice('/api/user-state/progress/'.length));if(!/^local-[a-f0-9]{64}$/.test(id))return {shared:{progress:{}},sharedVersion:0};
    const {selectReadingProgress}=await import('../../../reading-sync.mjs'),value=await loadLocalState('reader-state')||{};
@@ -235,10 +274,14 @@ export async function readLocalSearchHeaders({signal}={}){
                 if name=='scripts/rebuild/local/reader-entry.mjs':
                     text=patch(text,'async function startLocalReader(){', """function notifyStandaloneReader(app){
  try{const params=new URL(location.href).searchParams,token=params.get('sourceToken');
-  if(params.get('standaloneSource')==='temporary'&&parent!==window&&/^[a-f0-9]{64}$/.test(token||''))parent.__munloomTemporaryTextProgress?.(window,token,{phase:app?.state?.current?.novel?.id==='local-'+token?'reader-ready':'reader-error'});
+  if(parent!==window&&/^[a-f0-9]{64}$/.test(token||'')){
+   if(params.get('standaloneSource')==='provisional')parent.__munloomProvisionalReady?.(window,token,app?.state?.standaloneProvisional===true&&app?.state?.current?.novel?.id==='local-'+token);
+   else if(params.get('standaloneSource')==='temporary')parent.__munloomTemporaryTextProgress?.(window,token,{phase:app?.state?.current?.novel?.id==='local-'+token?'reader-ready':'reader-error'});
+  }
  }catch{}
 }
 async function startLocalReader(){""")
+                    text=patch(text,"try{\n await mountAppShell('site');","try{\n if(new URL(location.href).searchParams.get('standaloneSource')==='provisional'){const m=await import('../../../provisional-session.mjs');m.installProvisionalWriteBarrier();document.documentElement.dataset.standaloneProvisional='true';}\n await mountAppShell('site');")
                     text=patch(text,"window.__TXT_READER_ENTRY_READY__?.();", "window.__TXT_READER_ENTRY_READY__?.();notifyStandaloneReader(app);")
                     text=patch(text,"}catch(error){window.__TXT_READER_REBUILD_BOOT_ERROR__", "}catch(error){notifyStandaloneReader(null);window.__TXT_READER_REBUILD_BOOT_ERROR__")
                 if name=='scripts/rebuild/local/read-data-cleanup.mjs':
@@ -285,7 +328,11 @@ async function startLocalReader(){""")
                     text=patch(text,"'data-panel':{ title:'데이터 · 계정', description:'기기, 백업과 계정 기능을 관리합니다.', scope:'계정 데이터' }", "'data-panel':{ title:'데이터', description:'독서 데이터와 설정을 관리합니다.', scope:'이 브라우저' }")
                     text=patch(text,"앱 모양, 읽기 화면, 조작과 표시, 데이터 및 계정 설정을 조정합니다.","앱 모양, 읽기 화면, 조작과 표시, 데이터 설정을 조정합니다.")
                 if name=='scripts/rebuild/local/import-dialog.mjs':
-                    text="import {buildReaderPageUrl} from '../features/library-navigation-actions.mjs';\n"+text
+                    text=patch(text,'createLocalImportDialog({refresh,isDisposed,readBooks=', 'createLocalImportDialog({app,refresh,isDisposed,readBooks=')
+                    text="import {beginBackupJob} from '../../../backup-jobs.mjs';\nimport {buildReaderPageUrl} from '../features/library-navigation-actions.mjs';\n"+text
+                    text=patch(text,'   const job=maintenance=new AbortController();syncControls();cancelBackup.hidden=false;let lastProgress=0,completedParts=0;', '   const job=maintenance=new AbortController();syncControls();cancelBackup.hidden=false;let lastProgress=0,completedParts=0,release;')
+                    text=patch(text,"    const {prepareStagedLocalBackup,restoreLocalLibraryBackup,writeStagedLocalLibraryBackup}=await import('./library-backup.mjs');","    release=await beginBackupJob(app,job.signal,{status:backupStatus,cancel:job.abort.bind(job)});\n    const {prepareStagedLocalBackup,restoreLocalLibraryBackup,writeStagedLocalLibraryBackup}=await import('./library-backup.mjs');")
+                    text=patch(text,'   finally{cancelBackup.hidden=true;', '   finally{release?.();cancelBackup.hidden=true;')
                     text=patch(text," function open(trigger,droppedFiles){", " function open(trigger,droppedFiles,{view:initialView='import'}={}){")
                     text=patch(text,"   if(droppedFiles?.length&&current.showImport())void current.batch.ingest(droppedFiles);", "   if(droppedFiles?.length){if(current.showImport())void current.batch.ingest(droppedFiles);}else current.showView(initialView);")
                     text=patch(text,"  const stopMaintenance=()=>{maintenance?.abort();downloadAbort?.abort();};", "  let quickJob=null;\n  const stopMaintenance=()=>{maintenance?.abort();downloadAbort?.abort();quickJob?.abort();};")
@@ -311,9 +358,10 @@ async function startLocalReader(){""")
                     text=patch(text,"showImport:()=>showView('import'),stopMaintenance:", "showImport:()=>showView('import'),showView,stopMaintenance:")
                     text=patch(text,"  fileButton.focus();\n  syncControls();", "  if(!droppedFiles?.length&&Object.hasOwn(panels,initialView))showView(initialView);\n  (view==='import'?fileButton:navButtons[view]).focus();\n  syncControls();")
                 if name=='scripts/rebuild/local/library-tools.mjs':
+                    text=patch(text,'createLocalImportDialog({refresh,isDisposed:', 'createLocalImportDialog({app,refresh,isDisposed:')
                     text=patch(text,"byId('library-server-page-link').hidden=false;","byId('library-server-page-link').hidden=true;\n byId('library-server-page-link').setAttribute('data-local-unavailable','true');")
                     text=patch(text,"on(meter,'click',()=>importer.open(meter));","on(meter,'click',()=>importer.open(meter,undefined,{view:'storage'}));")
-                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n async function download(ids,book){')
+                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n app.standaloneOpenLocalBackup=trigger=>importer.open(trigger,undefined,{view:\'backup\'});\n async function download(ids,book){')
                 if name=='scripts/rebuild/features/library-navigation-context.mjs':
                     # No server return routes even with crafted server-library query or referrer.
                     start=text.index('  if(globalThis.navigator?.onLine===false)return localLibraryUrl;',text.index('export function buildLocalReaderLibraryUrl'))
@@ -348,7 +396,7 @@ async function startLocalReader(){""")
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','shelf-tools.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())

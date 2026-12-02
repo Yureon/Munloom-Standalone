@@ -1,0 +1,124 @@
+{
+  "source": {
+    "확정 본문을 리더로 읽기": "Read downloaded text in reader",
+    "받은 본문 갱신": "Refresh downloaded text",
+    "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Temporary reader. Reading position and settings are not saved."
+  },
+  "locales": {
+    "ja": {
+      "확정 본문을 리더로 읽기": "取得済み本文をリーダーで読む",
+      "받은 본문 갱신": "取得済み本文を更新",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "一時リーダーです。読書位置と設定は保存されません。"
+    },
+    "zh-cn": {
+      "확정 본문을 리더로 읽기": "在阅读器中阅读已下载正文",
+      "받은 본문 갱신": "刷新已下载正文",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "这是临时阅读器。阅读位置和设置不会保存。"
+    },
+    "zh-tw": {
+      "확정 본문을 리더로 읽기": "在閱讀器中閱讀已下載正文",
+      "받은 본문 갱신": "重新整理已下載正文",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "這是暫時閱讀器。閱讀位置和設定不會儲存。"
+    },
+    "de": {
+      "확정 본문을 리더로 읽기": "Heruntergeladenen Text im Reader lesen",
+      "받은 본문 갱신": "Heruntergeladenen Text aktualisieren",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Temporärer Reader. Leseposition und Einstellungen werden nicht gespeichert."
+    },
+    "fr": {
+      "확정 본문을 리더로 읽기": "Lire le texte téléchargé dans la liseuse",
+      "받은 본문 갱신": "Actualiser le texte téléchargé",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Liseuse temporaire. La position de lecture et les paramètres ne sont pas enregistrés."
+    },
+    "es": {
+      "확정 본문을 리더로 읽기": "Leer el texto descargado en el lector",
+      "받은 본문 갱신": "Actualizar el texto descargado",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Lector temporal. No se guardan la posición de lectura ni los ajustes."
+    },
+    "it": {
+      "확정 본문을 리더로 읽기": "Leggi il testo scaricato nel lettore",
+      "받은 본문 갱신": "Aggiorna il testo scaricato",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Lettore temporaneo. La posizione di lettura e le impostazioni non vengono salvate."
+    },
+    "nl": {
+      "확정 본문을 리더로 읽기": "Gedownloade tekst in de lezer lezen",
+      "받은 본문 갱신": "Gedownloade tekst vernieuwen",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Tijdelijke lezer. Leespositie en instellingen worden niet opgeslagen."
+    },
+    "pt-br": {
+      "확정 본문을 리더로 읽기": "Ler o texto baixado no leitor",
+      "받은 본문 갱신": "Atualizar o texto baixado",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Leitor temporário. A posição de leitura e as configurações não são salvas."
+    },
+    "sv": {
+      "확정 본문을 리더로 읽기": "Läs nedladdad text i läsaren",
+      "받은 본문 갱신": "Uppdatera nedladdad text",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Tillfällig läsare. Läsposition och inställningar sparas inte."
+    },
+    "cs": {
+      "확정 본문을 리더로 읽기": "Číst stažený text ve čtečce",
+      "받은 본문 갱신": "Aktualizovat stažený text",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Dočasná čtečka. Pozice čtení ani nastavení se neukládají."
+    },
+    "pl": {
+      "확정 본문을 리더로 읽기": "Czytaj pobrany tekst w czytniku",
+      "받은 본문 갱신": "Odśwież pobrany tekst",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Czytnik tymczasowy. Pozycja czytania i ustawienia nie są zapisywane."
+    },
+    "ro": {
+      "확정 본문을 리더로 읽기": "Citește textul descărcat în cititor",
+      "받은 본문 갱신": "Actualizează textul descărcat",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Cititor temporar. Poziția de lectură și setările nu sunt salvate."
+    },
+    "el": {
+      "확정 본문을 리더로 읽기": "Ανάγνωση ληφθέντος κειμένου στον αναγνώστη",
+      "받은 본문 갱신": "Ανανέωση ληφθέντος κειμένου",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Προσωρινός αναγνώστης. Η θέση ανάγνωσης και οι ρυθμίσεις δεν αποθηκεύονται."
+    },
+    "ru": {
+      "확정 본문을 리더로 읽기": "Читать загруженный текст в читалке",
+      "받은 본문 갱신": "Обновить загруженный текст",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Временная читалка. Позиция чтения и настройки не сохраняются."
+    },
+    "uk": {
+      "확정 본문을 리더로 읽기": "Читати завантажений текст у читачі",
+      "받은 본문 갱신": "Оновити завантажений текст",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Тимчасовий читач. Позиція читання та налаштування не зберігаються."
+    },
+    "tr": {
+      "확정 본문을 리더로 읽기": "İndirilen metni okuyucuda oku",
+      "받은 본문 갱신": "İndirilen metni yenile",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Geçici okuyucu. Okuma konumu ve ayarlar kaydedilmez."
+    },
+    "ar": {
+      "확정 본문을 리더로 읽기": "قراءة النص المنزّل في القارئ",
+      "받은 본문 갱신": "تحديث النص المنزّل",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "قارئ مؤقت. لا يُحفظ موضع القراءة أو الإعدادات."
+    },
+    "hi": {
+      "확정 본문을 리더로 읽기": "डाउनलोड किया गया पाठ रीडर में पढ़ें",
+      "받은 본문 갱신": "डाउनलोड किए गए पाठ को रीफ़्रेश करें",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "अस्थायी रीडर। पढ़ने की स्थिति और सेटिंग सहेजी नहीं जाती हैं।"
+    },
+    "th": {
+      "확정 본문을 리더로 읽기": "อ่านเนื้อหาที่ดาวน์โหลดในตัวอ่าน",
+      "받은 본문 갱신": "รีเฟรชเนื้อหาที่ดาวน์โหลด",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "ตัวอ่านชั่วคราว จะไม่บันทึกตำแหน่งการอ่านและการตั้งค่า"
+    },
+    "vi": {
+      "확정 본문을 리더로 읽기": "Đọc văn bản đã tải trong trình đọc",
+      "받은 본문 갱신": "Làm mới văn bản đã tải",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Trình đọc tạm thời. Vị trí đọc và cài đặt không được lưu."
+    },
+    "id": {
+      "확정 본문을 리더로 읽기": "Baca teks yang diunduh di pembaca",
+      "받은 본문 갱신": "Muat ulang teks yang diunduh",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Pembaca sementara. Posisi baca dan pengaturan tidak disimpan."
+    },
+    "ms": {
+      "확정 본문을 리더로 읽기": "Baca teks yang dimuat turun dalam pembaca",
+      "받은 본문 갱신": "Muat semula teks yang dimuat turun",
+      "임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.": "Pembaca sementara. Kedudukan bacaan dan tetapan tidak disimpan."
+    }
+  }
+}

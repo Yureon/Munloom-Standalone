@@ -1,3 +1,4 @@
+import {beginBackupJob} from './backup-jobs.mjs';
 // One ordinary staged export plus one raw source per part. No entire portable
 // archive is assembled. Manifest is emitted last; incomplete sets are rejected.
 import {listSources,getSource,sourceFile,registerOpfs,parseDirect,hashBlob,newToken,sourceLimit,isDirectSource,snapshotBackupFile} from './source-store.mjs';
@@ -6,6 +7,10 @@ import {button,tr,downloadFile,labelText} from './source-ui.mjs';
 const HEX=/^[a-f0-9]{64}$/;
 export const MAX_PARTS=2048,MAX_MANIFEST=2*1024**2,MAX_TOTAL=64*1024**3,MAX_SPLIT_PART=LOCAL_BACKUP_MAX_BYTES;
 const invalid=()=>Error('Invalid or incomplete split backup set');
+// Only files constructed from owned, immutable snapshot bytes in prepareSplit
+// can carry this proof. It never applies to picker files or IndexedDB reads.
+const preparedHashes=new WeakMap();
+export const preparedSplitHash=file=>preparedHashes.get(file);
 const validName=name=>typeof name==='string'&&name.length<=512&&!/[\\/\x00-\x1f\x7f]/.test(name)&&isDirectSource(name);
 export async function prepareSplit({signal,prepare=prepareStagedLocalBackup,sources=listSources,read=sourceFile}={}){
  const ordinary=await prepare({signal});try{
@@ -16,7 +21,7 @@ export async function prepareSplit({signal,prepare=prepareStagedLocalBackup,sour
  let blob,descriptor;
  if(next<ordinary.count){const stream=ordinary.stream(next,{signal});blob=await new Response(stream).blob();if(!ordinary.isComplete(stream)||blob.size>LOCAL_BACKUP_MAX_BYTES)throw invalid();descriptor={kind:'ordinary',index:next};}
  else{const record=rows[next-ordinary.count];blob=await read(record);if(!HEX.test(record.token)||!HEX.test(record.hash)||!validName(blob.name)||blob.size>sourceLimit(blob.name))throw invalid();blob=await snapshotBackupFile(blob,signal);await parseDirect(blob,record.token,{expectedHash:record.hash,signal});descriptor={kind:'source',token:record.token,hash:record.hash,name:blob.name};}
- const name=`${set}.${String(next).padStart(4,'0')}.munloom-part`;total+=blob.size;if(total>MAX_TOTAL)throw invalid();parts.push({...descriptor,file:name,size:blob.size,rawHash:await hashBlob(blob,signal)});next++;return new File([blob],name);
+ const name=`${set}.${String(next).padStart(4,'0')}.munloom-part`;total+=blob.size;if(total>MAX_TOTAL)throw invalid();const rawHash=await hashBlob(blob,signal);parts.push({...descriptor,file:name,size:blob.size,rawHash});next++;const file=new File([blob],name);preparedHashes.set(file,rawHash);return file;
  }finally{busy=false;}},async cleanup(){if(!closed){closed=true;await ordinary.cleanup();}}};
  }catch(e){await ordinary.cleanup();throw e;}
 }
@@ -57,12 +62,13 @@ export async function restoreSplit(files,{signal}={}){
  }catch(e){throw Error(`Restore stopped after ${added} source additions; retry the same set. ${e.message}`,{cause:e});}
 }
 export function installSplitBackup(panel,app){
- const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');labelText(summary,'분할 통합 백업','Split portable backup');const note=document.createElement('p');labelText(note,'각 파일을 순서대로 저장하고 마지막 목록 파일까지 보관하세요. 복원 시 동일 세트의 모든 파일을 선택하세요.','Save each part and the final manifest. Select every file from the same set when restoring.');const status=document.createElement('p');status.setAttribute('role','status');let prepared,controller,busy=false,index=0;
+ const section=document.createElement('details');section.className='standalone-source-panel';section.dataset.standaloneLocalSplit='true';const summary=document.createElement('summary');labelText(summary,'분할 통합 백업','Split portable backup');const note=document.createElement('p');labelText(note,'각 파일을 순서대로 저장하고 마지막 목록 파일까지 보관하세요. 복원 시 동일 세트의 모든 파일을 선택하세요.','Save each part and the final manifest. Select every file from the same set when restoring.');const status=document.createElement('p');status.setAttribute('role','status');let prepared,controller,release,closing,busy=false,index=0;
  const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.munloom-set,.munloom-part';input.hidden=true;
- async function close(){const old=prepared;prepared=null;controller=null;await old?.cleanup();next.disabled=true;start.disabled=restore.disabled=false;cancel.disabled=true;}
- const start=button('분할 백업 준비','Prepare split backup',async()=>{if(busy||prepared)return;busy=true;controller=new AbortController();start.disabled=restore.disabled=true;cancel.disabled=false;try{prepared=await prepareSplit({signal:controller.signal});index=0;next.disabled=false;status.textContent=`0 / ${prepared.count+1}`;}catch(e){status.textContent=e.message;await close();}finally{busy=false;}});
- const next=button('다음 파일 저장','Save next part',async()=>{if(busy||!prepared)return;busy=true;next.disabled=true;try{const file=await prepared.nextPart();downloadFile(file);status.textContent=`${++index} / ${prepared.count+1}`;if(index>prepared.count)await close();else next.disabled=false;}catch(e){status.textContent=e.message;await close();}finally{busy=false;}});next.disabled=true;
- const restore=button('분할 백업 복원','Restore split backup',()=>input.click());const cancel=button('취소','Cancel',()=>{controller?.abort();if(!busy)void close();});cancel.disabled=true;
- input.onchange=async()=>{const files=[...input.files];input.value='';if(!files.length||busy||prepared||!confirm(tr('기존 항목을 유지하고 복원할까요?','Restore while preserving existing items?')))return;busy=true;controller=new AbortController();start.disabled=restore.disabled=true;cancel.disabled=false;try{const r=await restoreSplit(files,{signal:controller.signal});status.textContent=`${tr('복원 완료','Restore complete')} · ${r.added} / ${r.ordinary.count}`;await app.standaloneRefreshSources?.();location.reload();}catch(e){status.textContent=e.message;}finally{busy=false;await close();}};
- window.addEventListener('pagehide',()=>{controller?.abort();if(!busy)void close();});section.append(summary,note,start,next,restore,cancel,input,status);panel.append(section);
+ function close(){if(closing)return closing;const old=prepared,unlock=release;prepared=null;release=null;controller=null;closing=Promise.resolve().then(()=>old?.cleanup()).catch(e=>{status.textContent=String(e.message||e);}).finally(()=>{unlock?.();next.disabled=true;start.disabled=restore.disabled=false;cancel.disabled=true;closing=null;});return closing;}
+ const start=button('분할 백업 준비','Prepare split backup',async()=>{if(busy||prepared||closing)return;busy=true;controller=new AbortController();start.disabled=restore.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');try{release=await beginBackupJob(app,controller.signal,{owner:section,status,cancel:()=>cancel.click()});prepared=await prepareSplit({signal:controller.signal});controller.signal.throwIfAborted();index=0;next.disabled=false;status.textContent=`0 / ${prepared.count+1}`;}catch(e){status.textContent=e.message;await close();}finally{busy=false;}});
+ const next=button('다음 파일 저장','Save next part',async()=>{if(busy||!prepared)return;busy=true;next.disabled=true;try{const file=await prepared.nextPart();controller.signal.throwIfAborted();downloadFile(file);status.textContent=`${++index} / ${prepared.count+1}`;if(index>prepared.count)await close();else next.disabled=false;}catch(e){status.textContent=e.message;await close();}finally{busy=false;}});next.disabled=true;
+ const restore=button('분할 백업 복원','Restore split backup',()=>input.click());const cancel=button('취소','Cancel',()=>{controller?.abort();if(!busy&&controller)void close();});cancel.disabled=true;
+ input.onchange=async()=>{const files=[...input.files];input.value='';if(!files.length||busy||prepared||closing||!confirm(tr('기존 항목을 유지하고 복원할까요?','Restore while preserving existing items?')))return;busy=true;controller=new AbortController();start.disabled=restore.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');try{release=await beginBackupJob(app,controller.signal,{owner:section,status,cancel:()=>cancel.click()});const r=await restoreSplit(files,{signal:controller.signal});status.textContent=`${tr('복원 완료','Restore complete')} · ${r.added} / ${r.ordinary.count}`;await app.standaloneRefreshSources?.();location.reload();}catch(e){status.textContent=e.message;}finally{busy=false;await close();}};
+ start.dataset.backupPurpose='backup';next.dataset.backupPurpose='backup';restore.dataset.backupPurpose='restore';
+ const stop=()=>{controller?.abort();if(!busy&&controller)void close();};window.addEventListener('pagehide',stop);section.addEventListener('toggle',()=>{if(!section.open)stop();});section.addEventListener('munloom:backup-group-close',stop);section.append(summary,note,start,next,restore,cancel,input,status);panel.append(section);
 }

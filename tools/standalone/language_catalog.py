@@ -6,7 +6,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 PAIR=re.compile(r'''(?=('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")\s*,\s*('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"))''')
 HANGUL=re.compile('[가-힣]')
-UI_FILES=('source-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
+UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',
@@ -52,7 +52,21 @@ def inventory():
    result.setdefault(ko,en)
  return dict(sorted(result.items()))
 
-def locale_overlays(public):
+# Stage 36 authoring uses exact source keys, not positional translations. Keep
+# literal protocol identifiers, numeric limits and placeholders intact.
+TECHNICAL=re.compile(r'(?<![A-Za-z0-9])(?:OAuth|Google|OneDrive|Drive|Microsoft|ID|GiB|MiB|OPFS|TXT|EPUB|CBZ|ZIP|HTTPS|CORS|URL|URI|CSS|S3)(?![A-Za-z0-9])')
+NUMBERS=re.compile(r'(?<![A-Za-z0-9])\d+(?![A-Za-z0-9])')
+PLACEHOLDERS=re.compile(r'\$?\{[^{}]+\}|%[sd]')
+def check_stage36_value(code,ko,en,value):
+ if not isinstance(value,str) or not value.strip() or value in (ko,en):raise ValueError('invalid stage36 translation '+code+': '+ko)
+ for pattern in (TECHNICAL,NUMBERS,PLACEHOLDERS):
+  # Technical identifiers can be adjacent to translated script or suffixes.
+  # Compare exact substrings for identifiers, multisets for numbers/placeholders.
+  if pattern is TECHNICAL:
+   if any(value.count(t)<en.count(t) for t in set(pattern.findall(en))):raise ValueError('stage36 technical identifier drift '+code+': '+ko)
+  elif sorted(pattern.findall(en))!=sorted(pattern.findall(value)):raise ValueError('stage36 number/placeholder drift '+code+': '+ko)
+
+def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_stage36c=True):
  english=inventory();legacy=legacy_maps();authored=json.loads((HERE/'stage19-labels.json').read_text());keys=authored['keys'];rows=authored['rows'];native={};coverage={}
  if len(set(keys))!=len(keys) or set(rows)!=set(legacy):raise ValueError('locale coverage mismatch')
  if not set(keys)<=set(english):raise ValueError('missing English source key')
@@ -63,17 +77,71 @@ def locale_overlays(public):
  if set(additions)!=set(legacy):raise ValueError('supplement locale coverage mismatch')
  if any(english.get(k)!=v for k,v in source_words.items()):raise ValueError('stage24 source wording changed')
  if set(source_words)!=set().union(*(set(v) for v in additions.values())):raise ValueError('supplement source coverage mismatch')
+ completion=json.loads((HERE/'stage36-labels.json').read_text()) if include_stage36 else {'source':{},'locales':{c:{} for c in legacy}}
+ newer_source=completion['source'];newer=completion['locales']
+ if set(newer)!=set(legacy):raise ValueError('stage36 locale coverage mismatch')
+ if any(english.get(k)!=v for k,v in newer_source.items()):raise ValueError('stage36 source wording changed')
+ if set(newer_source)!=set().union(*(set(v) for v in newer.values())):raise ValueError('stage36 source coverage mismatch')
+ # Additional complete locale drafts, separate from the first stage36 overlay.
+ continuation=json.loads((HERE/'stage36b-labels.json').read_text()) if include_stage36 and include_stage36b else {'source':{},'locales':{c:{} for c in legacy}}
+ continued_source=continuation['source'];continued=continuation['locales']
+ if set(continued)!=set(legacy):raise ValueError('stage36b locale coverage mismatch')
+ if any(english.get(k)!=v for k,v in continued_source.items()):raise ValueError('stage36b source wording changed')
+ if set(continued_source)!=set().union(*(set(v) for v in continued.values())):raise ValueError('stage36b source coverage mismatch')
+ final_overlay=json.loads((HERE/'stage36c-labels.json').read_text()) if include_stage36 and include_stage36b and include_stage36c else {'source':{},'locales':{c:{} for c in legacy}}
+ final_source=final_overlay['source'];final_rows=final_overlay['locales']
+ if set(final_rows)!=set(legacy):raise ValueError('stage36c locale coverage mismatch')
+ if any(english.get(k)!=v for k,v in final_source.items()):raise ValueError('stage36c source wording changed')
+ if set(final_source)!=set().union(*(set(v) for v in final_rows.values())):raise ValueError('stage36c source coverage mismatch')
+ consent=json.loads((HERE/'stage40-labels.json').read_text())
+ if set(consent['locales'])!=set(legacy) or len(consent['source'])!=1 or any(set(rows)!=set(consent['source']) for rows in consent['locales'].values()):raise ValueError('stage40 consent coverage mismatch')
+ early=json.loads((HERE/'stage45-labels.json').read_text())
+ if set(early['locales'])!=set(legacy) or any(set(row)!=set(early['source']) for row in early['locales'].values()):raise ValueError('stage45 reader label coverage mismatch')
+ if any(english.get(k)!=v for k,v in early['source'].items()):raise ValueError('stage45 reader wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in early['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage45 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in consent['locales'][code].items():
+   if english.get(ko)!=consent['source'][ko]:raise ValueError('stage40 consent wording changed')
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage40 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,alias in ALIASES.items():
    if ko not in extra and ko not in common and alias in common:extra[ko]=common[alias]
   for ko,value in additions[code].items():
    if ko not in source_words or not isinstance(value,str) or not value.strip() or value in (ko,english[ko]):raise ValueError('invalid supplement '+code+': '+ko)
    if ko in extra or (common.get(ko) and common[ko]!=english[ko]):raise ValueError('supplement would replace existing translation '+code+': '+ko)
    # Keep the legacy maps and existing common dictionary intact.
+   extra[ko]=value
+  for ko,value in newer[code].items():
+   if ko not in newer_source:raise ValueError('unknown stage36 label '+ko)
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage36 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in continued[code].items():
+   if ko not in continued_source:raise ValueError('unknown stage36b label '+ko)
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage36b would replace existing translation '+code+': '+ko)
+   for token in ('.munloom-reading','R2','SPA','JavaScript','ETag','API'):
+    if token in english[ko] and token not in value:raise ValueError('stage36b technical identifier drift '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in final_rows[code].items():
+   if ko not in final_source:raise ValueError('unknown stage36c label '+ko)
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage36c would replace existing translation '+code+': '+ko)
+   for token in ('.munloom-reading','R2','SPA','JavaScript','ETag','API','If-None-Match'):
+    if token in english[ko] and token not in value:raise ValueError('stage36c technical identifier drift '+code+': '+ko)
    extra[ko]=value
   # Existing exact source translation is authoritative unless it is an explicit Standalone overlay.
   translated={k for k in english if (extra.get(k) or common.get(k)) and (extra.get(k) or common.get(k))!=english[k]}

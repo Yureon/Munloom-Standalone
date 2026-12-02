@@ -1,3 +1,4 @@
+import {normalizeChangeMarker} from './cloud-changes.mjs';
 // Opt-in metadata-only persistent index. Stored routes are hints, never read capabilities.
 import {normalizeProfile} from './remote-profiles.mjs';
 import {searchRemote} from './remote-search.mjs';
@@ -10,17 +11,18 @@ const size=v=>new TextEncoder().encode(JSON.stringify(v)).length;
 const identity=p=>JSON.stringify([p.id,p.provider,p.endpoint,p.prefix,p.region,p.scope]);
 export function indexIdentity(profile,origin){const p=normalizeProfile(profile,origin);if(!p.scope.trim())throw Error('Set a distinct reading profile before saving an index');return identity(p);}
 function route(key,p){if(!clean(key,4096))throw Error('Invalid index route');if(p.provider.startsWith('dav-')){const u=new URL(key),base=new URL(p.endpoint);if(u.origin!==base.origin||u.username||u.password||u.search||u.hash||!u.pathname.startsWith(base.pathname))throw Error('Invalid index route');}else if(p.provider==='s3'){if(!key.startsWith(p.prefix)||key.split('/').some(s=>s==='.'||s==='..'))throw Error('Invalid index route');}else if(!/^[A-Za-z0-9_!.\-]{1,512}$/.test(key)||key==='.'||key==='..')throw Error('Invalid cloud route');return key;}
-export function normalizeIndex(value,profile,origin){const p=normalizeProfile(profile,origin),id=indexIdentity(p,origin);if(!value||value.schema!==1||value.identity!==id||!Number.isSafeInteger(value.at)||value.at<0||typeof value.truncated!=='boolean'||!Array.isArray(value.rows)||value.rows.length>MAX_ROWS||!Number.isSafeInteger(value.pages)||value.pages<1||value.pages>INDEX_LIMITS.pages)throw Error('Invalid or outdated remote index');const seen=new Set();const rows=value.rows.map(r=>{if(!r||!clean(r.name,512)||!isDirectSource(r.name)||!Array.isArray(r.trail)||r.trail.length>INDEX_LIMITS.depth||typeof r.path!=='string'||r.path.length>8192||/[\x00-\x1f\x7f]/.test(r.path)||typeof r.readable!=='boolean'||!(r.size===null||Number.isSafeInteger(r.size)&&r.size>=0))throw Error('Invalid index entry');const key=route(r.key,p),trail=r.trail.map(k=>route(k,p)),unique=JSON.stringify([trail,key]);if(seen.has(unique))throw Error('Duplicate index entry');seen.add(unique);return {key,name:r.name,trail,path:r.path,readable:r.readable,size:r.size};});const result={schema:1,identity:id,at:value.at,truncated:value.truncated,pages:value.pages,rows};if(value.folderRefreshAt!==undefined){if(!Number.isSafeInteger(value.folderRefreshAt)||value.folderRefreshAt<value.at)throw Error('Invalid folder refresh time');result.folderRefreshAt=value.folderRefreshAt;}if(size(result)>MAX_BYTES)throw Error('Remote index exceeds 4 MiB');return result;}
-export async function buildRemoteIndex(session,profile,{origin,signal,onProgress}={}){const id=indexIdentity(profile,origin),result=await searchRemote(session,'',{signal,limits:INDEX_LIMITS,onProgress,collectAll:true,maxBytes:MAX_BYTES-16384});signal?.throwIfAborted();return normalizeIndex({schema:1,identity:id,at:Date.now(),truncated:result.truncated,pages:result.pages,rows:result.results},profile,origin);}
+export function normalizeIndex(value,profile,origin){const p=normalizeProfile(profile,origin),id=indexIdentity(p,origin);if(!value||value.schema!==1||value.identity!==id||!Number.isSafeInteger(value.at)||value.at<0||typeof value.truncated!=='boolean'||!Array.isArray(value.rows)||value.rows.length>MAX_ROWS||!Number.isSafeInteger(value.pages)||value.pages<1||value.pages>INDEX_LIMITS.pages)throw Error('Invalid or outdated remote index');const seen=new Set();const rows=value.rows.map(r=>{if(!r||!clean(r.name,512)||!isDirectSource(r.name)||!Array.isArray(r.trail)||r.trail.length>INDEX_LIMITS.depth||typeof r.path!=='string'||r.path.length>8192||/[\x00-\x1f\x7f]/.test(r.path)||typeof r.readable!=='boolean'||!(r.size===null||Number.isSafeInteger(r.size)&&r.size>=0))throw Error('Invalid index entry');const key=route(r.key,p),trail=r.trail.map(k=>route(k,p)),unique=JSON.stringify([trail,key]);if(seen.has(unique))throw Error('Duplicate index entry');seen.add(unique);return {key,name:r.name,trail,path:r.path,readable:r.readable,size:r.size};});const result={schema:1,identity:id,at:value.at,truncated:value.truncated,pages:value.pages,rows};if(value.folderRefreshAt!==undefined){if(!Number.isSafeInteger(value.folderRefreshAt)||value.folderRefreshAt<value.at)throw Error('Invalid folder refresh time');result.folderRefreshAt=value.folderRefreshAt;}if(value.changeMarker!==undefined&&!result.truncated&&result.folderRefreshAt===undefined&&Number.isSafeInteger(value.changeScanAt)&&value.changeScanAt>=0&&value.changeScanAt<=result.at){try{result.changeMarker=normalizeChangeMarker(value.changeMarker,p.provider);result.changeScanAt=value.changeScanAt;}catch{/* optional malformed cursor cannot invalidate a saved index */}}if(size(result)>MAX_BYTES)throw Error('Remote index exceeds 4 MiB');return result;}
+async function captureMarker(session,signal,enabled){if(!enabled||!session.captureChangeMarker)return undefined;try{return await session.captureChangeMarker(signal);}catch{signal?.throwIfAborted();return undefined;}}
+export async function buildRemoteIndex(session,profile,{origin,signal,onProgress,cloudChanges=false}={}){const id=indexIdentity(profile,origin),changeMarker=await captureMarker(session,signal,cloudChanges),result=await searchRemote(session,'',{signal,limits:INDEX_LIMITS,onProgress,collectAll:true,maxBytes:MAX_BYTES-16384});signal?.throwIfAborted();const at=Date.now();return normalizeIndex({schema:1,identity:id,at,truncated:result.truncated,pages:result.pages,rows:result.results,...(changeMarker&&!result.truncated?{changeMarker,changeScanAt:at}:{})},profile,origin);}
 // Explicit, bounded folder refresh. Saved route strings are never passed as
 // request capabilities: each ancestor must be found in a fresh listing.
 const sameTrail=(a,b)=>a.length===b.length&&a.every((key,i)=>key===b[i]);
 const under=(a,b)=>a.length>=b.length&&b.every((key,i)=>key===a[i]);
-export async function refreshRemoteIndexFolder(session,profile,previous,trail,{origin,signal,onProgress=()=>{},now=Date.now}={}){
+export async function refreshRemoteIndexFolder(session,profile,previous,trail,{origin,signal,onProgress=()=>{},now=Date.now,maxPages=INDEX_LIMITS.pages}={}){
  const p=normalizeProfile(profile,origin),old=normalizeIndex(previous,p,origin);
  if(!Array.isArray(trail)||trail.length>INDEX_LIMITS.depth)throw Error('Invalid index folder');
  trail=trail.map(key=>route(key,p));let pages=0,view;const rows=[],children=new Set(),seen=new Set();let bytes=0;
- const list=async args=>{signal?.throwIfAborted();if(pages>=INDEX_LIMITS.pages)throw Error('Folder refresh listing limit; previous index retained');pages++;const v=await session.list({...args,signal});signal?.throwIfAborted();onProgress({pages,folders:1,matches:rows.length});return v;};
+ const list=async args=>{signal?.throwIfAborted();if(pages>=maxPages)throw Error('Folder refresh listing limit; previous index retained');pages++;const v=await session.list({...args,signal});signal?.throwIfAborted();onProgress({pages,folders:1,matches:rows.length});return v;};
  function verify(v,expected){if(!Array.isArray(v?.trail)||!sameTrail(v.trail,expected)||!Array.isArray(v.entries)||typeof v.hasNext!=='boolean'||v.complete===false)throw Error('Remote folder changed during refresh');}
  view=await list({root:true});
  for(let i=0;i<trail.length;i++){
@@ -61,19 +63,111 @@ export async function refreshRemoteIndexFolder(session,profile,previous,trail,{o
 // Foreground, provider-neutral change discovery. This is a complete bounded
 // metadata sweep, NOT a provider delta feed. Never publish a partial sweep.
 // Re-resolve each queued route using fresh capabilities from the active session.
-export async function detectRemoteIndexChanges(session,profile,previous,{origin,signal,onProgress=()=>{},now=Date.now}={}){
- const p=normalizeProfile(profile,origin),old=normalizeIndex(previous,p,origin);
- const queue=[[]],queued=new Set(['[]']),rows=new Map();let pages=0,folders=0,bytes=0,initialRoot;
+function matchesRoot(view,old){const direct=new Map(old.rows.filter(r=>!r.trail.length).map(r=>[r.key,r]));const folders=new Set(old.rows.filter(r=>r.trail.length).map(r=>r.trail[0]));for(const item of view.entries){if(item.folder){folders.delete(item.key);continue;}if(!isDirectSource(item.name))continue;const row=direct.get(item.key);if(!row||row.name!==item.name||row.size!==item.size||row.readable!==item.readable)return false;direct.delete(item.key);}return view.hasNext||!direct.size&&!folders.size;}
+// Targeted delta refresh is deliberately conservative: all affected parent
+// routes must be known from the complete index. Re-list each through fresh
+// capabilities and merge only fully enumerated folders. Unknown subtrees,
+// aliases and ambiguous feed entries fall back to the normal complete sweep.
+async function refreshChangedFiles(session,p,old,batch,{origin,signal,onProgress,now}){
+ const trails=new Map([[batch.root,[]]]),files=new Map(),ambiguous=new Set();
+ for(const row of old.rows){
+  if(files.has(row.key))ambiguous.add(row.key);files.set(row.key,row);
+  for(let i=0;i<row.trail.length;i++){const id=row.trail[i],trail=row.trail.slice(0,i+1);if(trails.has(id)&&!sameTrail(trails.get(id),trail))ambiguous.add(id);trails.set(id,trail);}
+ }
+ const affected=new Map();const add=trail=>affected.set(JSON.stringify(trail),trail);
+ for(const h of batch.changes){
+  if(trails.has(h.id)||ambiguous.has(h.id))return null;const prior=files.get(h.id);
+  if(prior)add(prior.trail);
+  if(h.removed){if(!prior)return null;continue;}
+  if(!trails.has(h.parent)||ambiguous.has(h.parent))return null;add(trails.get(h.parent));
+ }
+ if(!affected.size||affected.size>16)return null;
+ let index=old,pages=0,folders=0;
+ for(const trail of affected.values()){
+  const result=await refreshRemoteIndexFolder(session,p,index,trail,{origin,signal,now,maxPages:INDEX_LIMITS.pages-pages-1,onProgress:e=>onProgress({...e,pages:pages+e.pages,folders:folders+1})});
+  pages+=result.pages;folders++;index=result.index;if(index.truncated)return null;
+ }
+ // A disappeared indexed file must be absent; a changed visible file must
+ // be in its reported parent (or no longer be a supported/readable entry).
+ for(const h of batch.changes){const matches=index.rows.filter(r=>r.key===h.id);if(h.removed?matches.length:matches.some(r=>!sameTrail(r.trail,trails.get(h.parent)))||matches.length>1)return null;}
+ const view=await session.list({root:true,signal});pages++;signal?.throwIfAborted();if(view.complete===false||!Array.isArray(view.trail)||view.trail.length||!Array.isArray(view.entries)||typeof view.hasNext!=='boolean'||!matchesRoot(view,index))return null;
+ const rowId=r=>JSON.stringify([r.trail,r.key]),fresh=new Map(index.rows.map(r=>[rowId(r),r]));let added=0,changed=0,removed=0;const merged=[];
+ for(const prior of old.rows){const id=rowId(prior),next=fresh.get(id);if(!next){removed++;continue;}if(JSON.stringify(prior)!==JSON.stringify(next))changed++;merged.push(next);fresh.delete(id);}
+ added=fresh.size;merged.push(...fresh.values());
+ // Preserve the previous full-sweep timestamp. A successful targeted update
+ // does not postpone the periodic full reconciliation.
+ const next=normalizeIndex({schema:1,identity:old.identity,at:Math.max(old.at,now()),truncated:false,pages,rows:merged,changeMarker:batch.marker,changeScanAt:old.changeScanAt},p,origin);
+ onProgress({pages,folders,matches:next.rows.length});return {index:next,view,pages,folders,added,changed,removed,usedChangeFeed:true,targeted:true};
+}
+// Folder-only batches can be reconciled by replacing the affected subtrees.
+// Do not guess ancestry for mixed/nested changes or unknown deleted IDs.
+async function refreshChangedFolders(session,p,old,batch,{origin,signal,onProgress,now}){
+ const trails=new Map([[batch.root,[]]]),files=new Set(),ambiguous=new Set();
+ for(const row of old.rows){files.add(row.key);for(let i=0;i<row.trail.length;i++){const id=row.trail[i],trail=row.trail.slice(0,i+1);if(trails.has(id)&&!sameTrail(trails.get(id),trail))ambiguous.add(id);trails.set(id,trail);}}
+ const plans=[];
+ for(const h of batch.changes){
+  if(h.id===batch.root||files.has(h.id)||ambiguous.has(h.id))return null;
+  const before=trails.get(h.id);
+  if(h.removed){if(!before)return null;plans.push({id:h.id,before});continue;}
+  if(!h.folder||!trails.has(h.parent)||ambiguous.has(h.parent))return null;
+  const parent=trails.get(h.parent),after=[...parent,h.id];if(parent.includes(h.id)||after.length>INDEX_LIMITS.depth)return null;
+  plans.push({id:h.id,before,after});
+ }
+ if(!plans.length||plans.length>16)return null;
+ // Parent/child batches can have order-dependent effects. Use full sweep.
+ for(let i=0;i<plans.length;i++)for(let j=i+1;j<plans.length;j++)for(const a of [plans[i].before,plans[i].after].filter(Boolean))for(const b of [plans[j].before,plans[j].after].filter(Boolean))if(under(a,b)||under(b,a))return null;
+ let pages=0,folders=0,bytes=0;const fresh=new Map(),rowId=r=>JSON.stringify([r.trail,r.key]);
+ const retained=old.rows.filter(r=>!plans.some(plan=>plan.before&&under(r.trail,plan.before)||plan.after&&under(r.trail,plan.after)));
+ const retainedIDs=new Set(retained.flatMap(r=>[r.key,...r.trail])),scannedIDs=new Set();
+ for(const row of retained){fresh.set(rowId(row),row);bytes+=size(row)+1;}
+ const list=async(reader,args,trail)=>{signal?.throwIfAborted();if(pages>=64)throw Error('Targeted folder listing limit');pages++;const v=await reader.list({...args,signal});signal?.throwIfAborted();if(v?.complete===false||!Array.isArray(v?.trail)||!sameTrail(v.trail,trail)||!Array.isArray(v.entries)||typeof v.hasNext!=='boolean'||typeof v.path!=='string')throw Error('Incomplete targeted folder listing');onProgress({pages,folders,matches:fresh.size});return v;};
+ // Enumerate an entire folder before treating absence as authoritative.
+ async function entries(reader,view,trail){const found=new Map();for(;;){for(const item of view.entries){const key=route(item.key,p);if(found.has(key))throw Error('Repeated remote entry');found.set(key,item);}if(!view.hasNext)return {found,path:view.path};view=await list(reader,{next:true},trail);}}
+ async function resolveParent(reader,trail){let view=await list(reader,{root:true},[]);for(let i=0;i<trail.length;i++){let folder;const seen=new Set();for(;;){for(const item of view.entries){const key=route(item.key,p);if(seen.has(key))throw Error('Repeated remote entry');seen.add(key);if(item.folder&&key===trail[i])folder=item;}if(folder)break;if(!view.hasNext)throw Error('Changed parent folder');view=await list(reader,{next:true},trail.slice(0,i));}view=await list(reader,{folder},trail.slice(0,i+1));}return view;}
+ for(const plan of plans){
+  if(plan.before&&(!plan.after||!sameTrail(plan.before,plan.after))){const parent=plan.before.slice(0,-1);const listing=await entries(session,await resolveParent(session,parent),parent);if(listing.found.has(plan.id))return null;}
+  if(!plan.after)continue;
+  const traversal=session.beginTraversal?.();if(!traversal)return null;
+  try{
+   const parent=plan.after.slice(0,-1),view=await resolveParent(traversal,parent),listing=await entries(traversal,view,parent),cap=listing.found.get(plan.id);if(!cap?.folder)return null;
+   if(retainedIDs.has(plan.id)||scannedIDs.has(plan.id))return null;scannedIDs.add(plan.id);
+   const queue=[{trail:plan.after,cap}],seenFolders=new Set([plan.id]);
+   for(let i=0;i<queue.length;i++){
+    const node=queue[i];if(++folders>INDEX_LIMITS.folders)throw Error('Targeted folder count limit');const data=await entries(traversal,await list(traversal,{folder:node.cap},node.trail),node.trail);
+    for(const item of data.found.values()){
+     if(retainedIDs.has(item.key)||scannedIDs.has(item.key))throw Error('Ambiguous targeted entry');scannedIDs.add(item.key);
+     if(item.folder){if(seenFolders.has(item.key)||node.trail.includes(item.key)||node.trail.length>=INDEX_LIMITS.depth||queue.length>=INDEX_LIMITS.folders)throw Error('Ambiguous targeted subtree');seenFolders.add(item.key);queue.push({trail:[...node.trail,item.key],cap:item});continue;}
+     if(!isDirectSource(item.name))continue;const row={key:item.key,name:item.name,trail:[...node.trail],path:data.path,readable:item.readable,size:item.size},id=rowId(row);bytes+=size(row)+1;if(fresh.has(id)||fresh.size>=MAX_ROWS||bytes>MAX_BYTES-16384)throw Error('Targeted subtree size limit');fresh.set(id,row);
+    }
+   }
+  }finally{traversal.close();}
+ }
+ const view=await list(session,{root:true},[]);if(!matchesRoot(view,{rows:[...fresh.values()]}))return null;
+ let added=0,changed=0,removed=0;const merged=[];
+ for(const prior of old.rows){const id=rowId(prior),next=fresh.get(id);if(!next){removed++;continue;}if(JSON.stringify(prior)!==JSON.stringify(next))changed++;merged.push(next);fresh.delete(id);}added=fresh.size;merged.push(...fresh.values());
+ const index=normalizeIndex({schema:1,identity:old.identity,at:Math.max(old.at,now()),truncated:false,pages,rows:merged,changeMarker:batch.marker,changeScanAt:old.changeScanAt},p,origin);
+ onProgress({pages,folders,matches:index.rows.length});return {index,view,pages,folders,added,changed,removed,usedChangeFeed:true,targeted:true,folderTargeted:true};
+}
+export async function detectRemoteIndexChanges(session,profile,previous,{origin,signal,onProgress=()=>{},now=Date.now,cloudChanges=false}={}){
+ const p=normalizeProfile(profile,origin),old=normalizeIndex(previous,p,origin);let attemptedPages=0;
+ // Reuse a complete index for an empty feed, or refresh known affected
+ // folders for a complete file-only feed. Any ambiguity triggers a sweep.
+ if(cloudChanges&&old.changeMarker&&session.checkChangeMarker&&now()>=old.changeScanAt&&now()-old.changeScanAt<24*60*60*1000){let marker;try{marker=await session.checkChangeMarker(old.changeMarker,signal);}catch{signal?.throwIfAborted();}
+  if(marker?.changes){try{const count=()=>{if(attemptedPages>=64)throw Error('Targeted refresh listing limit');attemptedPages++;};const bounded={list(args){count();return session.list(args);},...(session.beginTraversal?{beginTraversal(){const walk=session.beginTraversal();return {list(args){count();return walk.list(args);},close(){walk.close();}};}}:{})};const folderBatch=marker.changes.some(h=>h.folder||h.removed&&old.rows.some(r=>r.trail.includes(h.id)));const updated=await (folderBatch?refreshChangedFolders:refreshChangedFiles)(bounded,p,old,marker,{origin,signal,onProgress,now});if(updated)return updated;}catch{signal?.throwIfAborted();}}
+  else if(marker){const view=await session.list({root:true,signal});signal?.throwIfAborted();if(view.complete!==false&&Array.isArray(view.trail)&&!view.trail.length&&Array.isArray(view.entries)&&typeof view.hasNext==='boolean'&&matchesRoot(view,old)){const index=normalizeIndex({...old,at:Math.max(old.at,now()),pages:1,changeMarker:marker},p,origin);onProgress({pages:1,folders:1,matches:index.rows.length});return {index,view,pages:1,folders:1,added:0,changed:0,removed:0,usedChangeFeed:true};}}
+ }
+ const changeMarker=await captureMarker(session,signal,cloudChanges);
+ const traversal=session.beginTraversal?.();const queue=[{trail:[],folder:null}],queued=new Set(['[]']),rows=new Map();let pages=attemptedPages,folders=0,bytes=0,initialRoot;
  const rowId=row=>JSON.stringify([row.trail,row.key]);
  const verify=(v,trail)=>{if(!Array.isArray(v?.trail)||!sameTrail(v.trail,trail)||!Array.isArray(v.entries)||typeof v.hasNext!=='boolean'||typeof v.path!=='string'||v.complete===false)throw Error('Incomplete remote listing; previous index retained');};
- const list=async(args,trail)=>{signal?.throwIfAborted();if(pages>=INDEX_LIMITS.pages)throw Error('Change check listing limit; previous index retained');pages++;const view=await session.list({...args,signal});signal?.throwIfAborted();verify(view,trail);onProgress({pages,folders,matches:rows.size});return view;};
+ const list=async(args,trail,reader=traversal||session)=>{signal?.throwIfAborted();if(pages>=INDEX_LIMITS.pages)throw Error('Change check listing limit; previous index retained');pages++;const view=await reader.list({...args,signal});signal?.throwIfAborted();verify(view,trail);onProgress({pages,folders,matches:rows.size});return view;};
  // No ETag/revision or credentials are persisted. The signature is just
  // a transient first-page drift check, not a snapshot guarantee.
  const rootSignature=v=>JSON.stringify([v.path,v.hasNext,v.entries.map(e=>JSON.stringify([e.key,e.name,e.folder,e.size,e.readable])).sort()]);
- for(let i=0;i<queue.length;i++){
-  const trail=queue[i];let view=await list({root:true},[]);
-  if(initialRoot===undefined)initialRoot=rootSignature(view);else if(rootSignature(view)!==initialRoot)throw Error('Remote root changed during check; previous index retained');
-  for(let depth=0;depth<trail.length;depth++){
+ try{for(let i=0;i<queue.length;i++){
+  const {trail,folder:cap}=queue[i];let view=await list(traversal&&cap?{folder:cap}:{root:true},traversal?trail:[]);
+  if(initialRoot===undefined)initialRoot=rootSignature(view);else if(!traversal&&rootSignature(view)!==initialRoot)throw Error('Remote root changed during check; previous index retained');
+  if(!traversal)for(let depth=0;depth<trail.length;depth++){
    const parent=trail.slice(0,depth);let folder;const seenParent=new Set();
    for(;;){for(const item of view.entries){const k=route(item.key,p);if(seenParent.has(k))throw Error('Repeated remote entry; previous index retained');seenParent.add(k);if(item.folder&&k===trail[depth])folder=item;}
     if(folder)break;if(!view.hasNext)throw Error('Remote folder changed during check; previous index retained');view=await list({next:true},parent);
@@ -82,23 +176,48 @@ export async function detectRemoteIndexChanges(session,profile,previous,{origin,
   }
   const seen=new Set();folders++;
   for(;;){for(const item of view.entries){signal?.throwIfAborted();const key=route(item.key,p);if(seen.has(key))throw Error('Repeated remote entry; previous index retained');seen.add(key);
-   if(item.folder){const child=[...trail,key],id=JSON.stringify(child);if(trail.includes(key)||queued.has(id))throw Error('Repeated remote folder; previous index retained');if(child.length>INDEX_LIMITS.depth||queued.size-1>=INDEX_LIMITS.folders)throw Error('Change check folder limit; previous index retained');queued.add(id);queue.push(child);continue;}
+   if(item.folder){const child=[...trail,key],id=JSON.stringify(child);if(trail.includes(key)||queued.has(id))throw Error('Repeated remote folder; previous index retained');if(child.length>INDEX_LIMITS.depth||queued.size-1>=INDEX_LIMITS.folders)throw Error('Change check folder limit; previous index retained');queued.add(id);queue.push({trail:child,folder:item});continue;}
    if(!isDirectSource(item.name))continue;
    const row={key,name:item.name,trail:[...trail],path:view.path,readable:item.readable,size:item.size};bytes+=size(row)+1;
    if(rows.size>=MAX_ROWS||bytes>MAX_BYTES-16384)throw Error('Change check size limit; previous index retained');rows.set(rowId(row),row);
   }if(!view.hasNext)break;view=await list({next:true},trail);}
- }
+ }}finally{traversal?.close();}
  // Return a fresh root capability set, not any cached browse entry.
- const view=await list({root:true},[]);if(rootSignature(view)!==initialRoot)throw Error('Remote root changed during check; previous index retained');
+ const view=await list({root:true},[],session);if(rootSignature(view)!==initialRoot)throw Error('Remote root changed during check; previous index retained');
  let added=0,changed=0,removed=0;const merged=[];
  for(const prior of old.rows){const id=rowId(prior),next=rows.get(id);if(!next){removed++;continue;}if(JSON.stringify(prior)!==JSON.stringify(next)){changed++;merged.push(next);}else merged.push(prior);rows.delete(id);}
  added=rows.size;merged.push(...rows.values());
- const index=normalizeIndex({schema:1,identity:old.identity,at:Math.max(old.at,old.folderRefreshAt||0,now()),truncated:false,pages,rows:merged},p,origin);
+ const at=Math.max(old.at,old.folderRefreshAt||0,now());const index=normalizeIndex({schema:1,identity:old.identity,at,truncated:false,pages,rows:merged,...(changeMarker?{changeMarker,changeScanAt:at}:{})},p,origin);
  signal?.throwIfAborted();return {index,view,pages,folders,added,changed,removed};
 }
-export function searchIndex(index,query){if(typeof query!=='string'||query.length>256)throw Error('Enter a search term (1–256 characters)');const terms=norm(query).trim().split(/\s+/).filter(Boolean);if(!terms.length)throw Error('Enter a search term (1–256 characters)');const matches=index.rows.filter(r=>terms.every(t=>norm(r.name).includes(t)));return {results:matches.slice(0,100),total:matches.length,truncated:index.truncated||matches.length>100};}
+export function createIndexSearch(index,query){if(typeof query!=='string'||query.length>256)throw Error('Enter a search term (1–256 characters)');const terms=norm(query).trim().split(/\s+/).filter(Boolean);if(!terms.length)throw Error('Enter a search term (1–256 characters)');const matches=index.rows.filter(r=>{const name=norm(r.name);return terms.every(t=>name.includes(t));});return (offset=0)=>{if(!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid search offset');return {results:matches.slice(offset,offset+100),total:matches.length,truncated:index.truncated,offset,hasNext:offset+100<matches.length};};}
+export function searchIndex(index,query){return createIndexSearch(index,query)();}
 let opening;
 function db(){if(!opening)opening=new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('indexes',{keyPath:'key'});r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Remote index database blocked'));r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};}).catch(e=>{opening=null;throw e;});return opening;}
 async function tx(mode,fn,signal){signal?.throwIfAborted();const database=await db();signal?.throwIfAborted();return new Promise((resolve,reject)=>{const t=database.transaction('indexes',mode),s=t.objectStore('indexes');let result,error;const cleanup=()=>signal?.removeEventListener('abort',cancel);const cancel=()=>{error=signal.reason;try{t.abort();}catch{}};t.oncomplete=()=>{cleanup();resolve(result);};t.onabort=t.onerror=()=>{cleanup();reject(error||t.error||Error('Remote index transaction failed'));};const fail=e=>{error=e;try{t.abort();}catch{cleanup();reject(e);}};signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted){cancel();return;}try{fn(s,v=>result=v,fail);}catch(e){fail(e);}});}
 // Key uses deployment path + profile ID. Profile changes invalidate identity.
-export function createRemoteIndexStore({origin=location.origin,base=new URL('.',location.href).pathname}={}){const key=p=>JSON.stringify([base,p.id]);return {async get(p){const row=await tx('readonly',(s,set)=>{const r=s.get(key(p));r.onsuccess=()=>set(r.result);});if(!row)return null;try{return normalizeIndex(row.index,p,origin);}catch{return null;}},async put(p,index){const clean=normalizeIndex(index,p,origin),k=key(p);return tx('readwrite',(s,_set,fail)=>{const r=s.getAll();r.onsuccess=()=>{try{const rows=r.result.filter(v=>v.key!==k).sort((a,b)=>b.at-a.at);for(const old of rows.slice(MAX_INDEXES-1))s.delete(old.key);s.put({key:k,base,at:clean.at,index:clean});}catch(e){fail(e);}};});},async replace(p,previous,index,{signal}={}){const expected=JSON.stringify(normalizeIndex(previous,p,origin)),updated=normalizeIndex(index,p,origin),k=key(p);return tx('readwrite',(s,set,fail)=>{const r=s.get(k);r.onsuccess=()=>{try{signal?.throwIfAborted();if(!r.result||JSON.stringify(normalizeIndex(r.result.index,p,origin))!==expected)throw Error('Search index changed; reload before refreshing');s.put({key:k,base,at:updated.folderRefreshAt??updated.at,index:updated});set(updated);}catch(e){fail(e);}};},signal);},async remove(p){return tx('readwrite',s=>{s.delete(key(p));});},async clear(){return tx('readwrite',(s,_set,fail)=>{const r=s.getAllKeys();r.onsuccess=()=>{try{for(const k of r.result){if(JSON.parse(k)[0]===base)s.delete(k);}}catch(e){fail(e);}};});}};}
+const REVISION_KEY=JSON.stringify(['__munloom_index_revision__']),META_KEY=JSON.stringify(['__munloom_index_metadata__']);
+const isIndexKey=k=>k!==REVISION_KEY&&k!==META_KEY;
+function readMetadata(s,done,fail){const keys=s.getAllKeys(),rev=s.get(REVISION_KEY),meta=s.get(META_KEY);meta.onsuccess=()=>{try{const known=new Map((meta.result?.revision===revisionOf(rev.result)&&Array.isArray(meta.result?.rows)?meta.result.rows:[]).filter(r=>r&&typeof r.key==='string'&&Number.isSafeInteger(r.at)).map(r=>[r.key,r.at])),rows=[],missing=[];for(const key of keys.result.filter(isIndexKey)){if(known.has(key))rows.push({key,at:known.get(key)});else missing.push(key);}function step(){if(!missing.length){try{done(rows);}catch(e){fail(e);}return;}const key=missing.shift(),r=s.get(key);r.onsuccess=()=>{try{if(r.result)rows.push({key,at:Number.isSafeInteger(r.result.at)?r.result.at:0});step();}catch(e){fail(e);}};}step();}catch(e){fail(e);}};}
+
+// Local notifications contain no filenames, credentials or routes.
+export const REMOTE_INDEX_CHANGE='munloom-remote-index-change';
+async function published(operation){const result=await operation;try{if(typeof window!=='undefined')window.dispatchEvent(new Event(REMOTE_INDEX_CHANGE));}catch{}return result;}
+const revisionOf=row=>row?.revision||'';
+function bump(s,rows){const revision=crypto.randomUUID();s.put({key:REVISION_KEY,revision});s.put({key:META_KEY,revision,rows});}
+export async function resolveIndexedHit(store,profiles,hit){const profile=profiles.find(p=>p.id===hit?.profileId);if(!profile)throw Error('Indexed connection changed or removed');const index=await store.get(profile);if(!index||index.identity!==hit.identity)throw Error('Saved search index changed or removed');const row=index.rows.find(r=>r.key===hit.key&&r.name===hit.name&&sameTrail(r.trail,hit.trail));if(!row)throw Error('Indexed file changed or removed');return {profile,row};}
+export function createRemoteIndexStore({origin=location.origin,base=new URL('.',location.href).pathname}={}){
+ const key=p=>JSON.stringify([base,p.id]);
+ return {
+  async revision(){return tx('readonly',(s,set)=>{const r=s.get(REVISION_KEY);r.onsuccess=()=>set(revisionOf(r.result));});},
+  async get(p){const row=await tx('readonly',(s,set)=>{const r=s.get(key(p));r.onsuccess=()=>set(r.result);});if(!row)return null;try{return normalizeIndex(row.index,p,origin);}catch{return null;}},
+  async listForProfiles(profiles,{signal}={}){const wanted=new Map();for(const p of profiles){try{const normalized=normalizeProfile(p,origin);if(normalized.scope.trim())wanted.set(key(normalized),normalized);}catch{}}
+   if(!wanted.size)return [];
+   return tx('readonly',(s,set,fail)=>{const r=s.getAllKeys();r.onsuccess=()=>{try{const keys=r.result.filter(k=>wanted.has(k)).slice(0,MAX_INDEXES),result=[];function next(){signal?.throwIfAborted();if(!keys.length){set(result);return;}const k=keys.shift(),record=s.get(k);record.onsuccess=()=>{try{signal?.throwIfAborted();const profile=wanted.get(k);let index;try{index=normalizeIndex(record.result?.index,profile,origin);}catch{}if(index)result.push({profileId:profile.id,identity:index.identity,at:index.folderRefreshAt??index.at,truncated:index.truncated,rows:index.rows});next();}catch(e){fail(e);}};}next();}catch(e){fail(e);}};},signal);},
+  async put(p,index,{expectedRevision,signal,validate}={}){const clean=normalizeIndex(index,p,origin),k=key(p);return published(tx('readwrite',(s,set,fail)=>{const rev=s.get(REVISION_KEY);rev.onsuccess=()=>{try{signal?.throwIfAborted();if(expectedRevision!==undefined&&revisionOf(rev.result)!==expectedRevision)throw Error('Search index changed; rebuild again');readMetadata(s,metadata=>{signal?.throwIfAborted();validate?.();const rows=metadata.filter(v=>v.key!==k).sort((a,b)=>b.at-a.at);for(const old of rows.slice(MAX_INDEXES-1))s.delete(old.key);const at=clean.folderRefreshAt??clean.at;s.put({key:k,base,at,index:clean});bump(s,[...rows.slice(0,MAX_INDEXES-1),{key:k,at}]);set(clean);},fail);}catch(e){fail(e);}};},signal));},
+  async replace(p,previous,index,{signal,expectedRevision,validate}={}){const expected=JSON.stringify(normalizeIndex(previous,p,origin)),updated=normalizeIndex(index,p,origin),k=key(p);return published(tx('readwrite',(s,set,fail)=>{const r=s.get(k),rev=s.get(REVISION_KEY);rev.onsuccess=()=>{try{signal?.throwIfAborted();if(expectedRevision!==undefined&&revisionOf(rev.result)!==expectedRevision)throw Error('Search index changed; reload before refreshing');if(!r.result||JSON.stringify(normalizeIndex(r.result.index,p,origin))!==expected)throw Error('Search index changed; reload before refreshing');readMetadata(s,metadata=>{signal?.throwIfAborted();validate?.();const at=updated.folderRefreshAt??updated.at;s.put({key:k,base,at,index:updated});bump(s,[...metadata.filter(v=>v.key!==k),{key:k,at}]);set(updated);},fail);}catch(e){fail(e);}};},signal));},
+  async remove(p){return published(tx('readwrite',(s,_set,fail)=>{readMetadata(s,rows=>{s.delete(key(p));bump(s,rows.filter(r=>r.key!==key(p)));},fail);}));},
+  async clear(){return published(tx('readwrite',(s,_set,fail)=>{readMetadata(s,rows=>{const keep=[];for(const r of rows){if(JSON.parse(r.key)[0]===base)s.delete(r.key);else keep.push(r);}bump(s,keep);},fail);}));}
+
+ };
+}
