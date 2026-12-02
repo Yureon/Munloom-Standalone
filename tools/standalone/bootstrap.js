@@ -69,6 +69,13 @@
   if ('serviceWorker' in navigator && isSecureContext) {
     const dataset=document.documentElement.dataset;
     dataset.standaloneWorkerState='registering';
+    navigator.serviceWorker.addEventListener('message',event=>{
+      const value=event.data;if(value?.type!=='MUNLOOM_STATIC_INSTALL')return;
+      if(event.source?.scriptURL!==new URL(base+'sw.js',location.origin).href)return;
+      dataset.standaloneInstallPhase=String(value.phase||'').slice(0,40);
+      dataset.standaloneInstallReason=String(value.reason||'').slice(0,200);
+      dataset.standaloneInstallPath=String(value.path||'').slice(0,200);
+    });
     navigator.serviceWorker.register(base+'sw.js',{scope:base,updateViaCache:'none'}).then(reg => {
       const notify = () => dataset.standaloneUpdate = 'ready';
       const observe=worker=>{

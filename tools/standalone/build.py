@@ -47,7 +47,7 @@ def build(output,base):
         lastWorker=undefined;
         if(retries<3){document.documentElement.dataset.standaloneStatusError='retrying';retries++;retryTimer=setTimeout(refresh,2000);}
         else document.documentElement.dataset.standaloneStatusError='true';
-      }else{retries=0;delete document.documentElement.dataset.standaloneStatusError;delete document.documentElement.dataset.standaloneStatusMissing;delete document.documentElement.dataset.standaloneStatusReason;}''')
+      }else{retries=0;document.documentElement.dataset.standaloneCacheBackend=String(value.backend||'unknown');delete document.documentElement.dataset.standaloneStatusError;delete document.documentElement.dataset.standaloneStatusMissing;delete document.documentElement.dataset.standaloneStatusReason;}''')
                     text=patch(text,'if (pending) { cancel();lastWorker=undefined; }','if (pending||retryTimer) { cancel();lastWorker=undefined; }')
                     text=patch(text,'const resume = () => { paused=false;refresh(); };','const resume = () => { paused=false;retries=0;refresh(); };')
                     text=patch(text,'  refresh();\n  return () => {','  refresh();\n  workers.ready?.then(()=>{if(!disposed&&!pending&&!retryTimer)refresh();}).catch(()=>{});\n  return () => {')
@@ -74,12 +74,35 @@ def build(output,base):
      }catch(error){stop(error);}}else if(count||!known.size||records)state.put({id:'reader-state',value:{...value,shared}});""")
 
                 if name=='scripts/rebuild/main.mjs':
-                    text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
-  if(app.isLocalLibrary && !explicit && new URL(location.href).searchParams.has('standaloneSource')){
-    const {directResumeOptions}=await import('../../direct-resume.mjs');
-    openOptions=directResumeOptions(novel,snap,openOptions);
+                    text=patch(text,"const snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));", """let snap = await import('./features/library-model.mjs').then(module => module.findProgressSnapshotForNovel(app.state, novel));
+  const direct=app.isLocalLibrary && !explicit && new URL(location.href).searchParams.has('standaloneSource');
+  const directModule=direct?await import('../../direct-resume.mjs'):null;
+  if(directModule){
+    snap=await directModule.readDirectResume(novel,snap);
+    if(snap?.novelId===novel.id)app.state.progress.byNovel[novel.id]=snap;
   }""")
+                    text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
+  if(directModule){
+    openOptions=directModule.directResumeOptions(novel,snap,openOptions);
+    app.state.standaloneDirectResume={savedBlock:snap?.globalBlockIndex??null,optionBlock:openOptions.globalBlockIndex??null,optionChunk:openOptions.chunk,optionChar:openOptions.charIndex??null,exact:openOptions.source==='standalone-direct-resume'};
+  }""")
+                    text=patch(text,'  const opened = await app.reader.openNovel(novel, openOptions);',"""  const inputVersion=Number(app.state.readerPositionInputVersion||0);
+  const opened = await app.reader.openNovel(novel, openOptions);
+  if(directModule&&opened){
+    try{app.state.standaloneDirectResume.correction=await directModule.settleDirectResume(app,novel,openOptions,opened,inputVersion);}
+    catch{app.state.standaloneDirectResume.correction='failed';}
+  }""")
+                if name=='scripts/rebuild/features/reader/internal-chapters.mjs':
+                    text=patch(text,'  const saved=opts.chapterAnchor?opts:findWorkReadingSnapshot(app.state.progress,novel);',"""  if(opts.source==='standalone-direct-resume'){
+    // Resolve the chapter before the first virtual rows commit, so a late
+    // chapter warmup cannot replace the still-settling saved viewport.
+    const index=await loadInternalChapters(app,novel,signal);
+    if(index?.contentHash===novel.contentHash)return {opts,index};
+    return {opts,index:null};
+  }
+  const saved=opts.chapterAnchor?opts:findWorkReadingSnapshot(app.state.progress,novel);""")
                 if name=='scripts/rebuild/features/reader.mjs':
+                    text=patch(text,'  warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));',"  if(opts.source!=='standalone-direct-resume'||!chapterOpen.index)warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));")
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: () => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true}); },')
                 if name=='scripts/rebuild/features/reader/progress.mjs':
                     text=patch(text,'if (!options.conflictBase && pending?.scope','if (!options.standaloneClose && !options.conflictBase && pending?.scope')
@@ -89,7 +112,7 @@ def build(output,base):
     if(new URL(location.href).searchParams.has('standaloneSource')){
       const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
       await persistDirectProgress(snap);
-      return {synced:true,localOnly:true,saved:true};
+      return {synced:true,localOnly:true,saved:true,snapshot:snap};
     }
     return {synced:true,localOnly:true,saved:!!(saved?.idbResult?.ok||saved?.localSaved)};
   }

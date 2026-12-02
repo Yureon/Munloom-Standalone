@@ -84,13 +84,47 @@ await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-pr
 
 // Exact stable direct identity and per-novel transactional progress merge.
 {
- const {directResumeOptions,persistDirectProgress}=await import(new URL('file://'+root+'/direct-resume.mjs'));
+ const {directResumeOptions,persistDirectProgress,readDirectResume,settleDirectResume}=await import(new URL('file://'+root+'/direct-resume.mjs'));
  const id='local-'+'a'.repeat(64),other='local-'+'b'.repeat(64),novel={id,contentHash:'hash'},snap={novelId:id,chunk:1,globalBlockIndex:40,ts:100,chapterAnchor:{contentHash:'hash'}},opts={globalBlockIndex:40};
  assert.equal(directResumeOptions(novel,snap,opts).source,'standalone-direct-resume');assert.equal(directResumeOptions({...novel,contentHash:'different'},snap,opts),opts);assert.equal(directResumeOptions(novel,{...snap,novelId:other},opts),opts);
  const newer={...snap,ts:200,globalBlockIndex:80},unrelated={novelId:other,ts:100};
+ assert.equal(await readDirectResume(novel,null,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),snap);
+ assert.equal(await readDirectResume(novel,newer,async()=>({shared:{progress:{byNovel:{[id]:snap}}}})),newer);
+ assert.equal(await readDirectResume(novel,snap,async()=>{throw Error('IDB unavailable');}),snap);
+ assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).globalBlockIndex,40);
+ assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).chunk,2);
+ const opened={novel,contentHash:'hash'},jumps=[],app={state:{current:opened,readerPositionInputVersion:0},reader:{getViewportAddress:()=>({globalBlockIndex:0}),goBlock:async(...args)=>jumps.push(args)}};
+ assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'reapplied');assert.equal(jumps[0][0],40);
+ app.state.readerPositionInputVersion=1;assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'skipped');assert.equal(jumps.length,1);
+ assert.equal(await settleDirectResume(app,{...novel,isComic:true},directResumeOptions(novel,snap,opts),opened,1),'skipped');
  const progress={byNovel:{[id]:snap,[other]:unrelated},lastRead:snap,positions:{},readMeta:{}};
  const result=await persistDirectProgress(snap,async(key,change)=>{assert.equal(key,'reader-state');return change({sharedVersion:2,shared:{favorites:[other],progress:{byNovel:{[id]:newer,[other]:unrelated}}}});});
  assert.equal(result.sharedVersion,3);assert.deepEqual(result.shared.favorites,[other]);assert.equal(result.shared.progress.byNovel[id],newer);assert.equal(result.shared.progress.byNovel[other],unrelated);
  await assert.rejects(persistDirectProgress({...snap,novelId:"invalid"},async()=>{throw Error('must not write');}),/Invalid direct reading position/);
  console.log('STANDALONE_DIRECT_RESUME_AND_ATOMIC_PROGRESS_PASS');
+}
+
+// A real generated worker against a deliberately broken CacheStorage and a
+// transactional in-memory IndexedDB adapter. No browser compatibility claim.
+{
+ const records=new Map(),events={},reports=[];let calls=0,offline=false,bad='',rejectPut=false,failCache=true;
+ const idb={open(name){assert.equal(name,'munloom-standalone-assets-v1:'+base);const r={result:{createObjectStore(){},close(){},transaction(_store,mode){
+  let pending=0,aborted=false;const staged=new Map(records),tx={abort(){aborted=true;queueMicrotask(()=>tx.onabort?.());},objectStore(){
+   const request=fn=>{pending++;const req={};queueMicrotask(()=>{try{req.result=fn();req.onsuccess?.();}catch(e){tx.error=e;tx.abort();}finally{pending--;if(!pending&&!aborted)queueMicrotask(()=>{if(pending||aborted)return;if(mode==='readwrite'){records.clear();for(const pair of staged)records.set(...pair);}tx.oncomplete?.();});}});return req;};
+   return {getAllKeys:()=>request(()=>[...staged.keys()]),get:k=>request(()=>staged.get(k)),put:v=>request(()=>{if(rejectPut)throw Error('quota fixture');staged.set(v.key,v);}),delete:k=>request(()=>staged.delete(k))};
+  }};return tx;
+ }}};queueMicrotask(()=>{r.onupgradeneeded?.();r.onsuccess?.();});return r;}};
+ const cacheData=new Map(),brokenCache={async open(){return {async put(k,v){if(!failCache)cacheData.set(k,v.clone());},async match(k){return cacheData.get(k)?.clone();},async keys(){return [...cacheData.keys()].map(url=>({url}));}};},async keys(){return [own];},async delete(){cacheData.clear();return true;}};
+ const load=()=>{const c=vm.createContext({self:{location:{origin},clients:{async claim(){},async matchAll(){return [{url:origin+base+'local-library.html',postMessage(v){reports.push(v);}}];}},addEventListener(type,fn){events[type]=fn;}},caches:brokenCache,indexedDB:idb,URL,Response,Headers,Uint8Array,crypto:webcrypto,fetch:async u=>{calls++;if(offline)throw Error('host stopped');const name=new URL(u).pathname.slice(base.length);return new Response(name===bad?'corrupt':read(name),{headers:{'Content-Type':'text/javascript'}});}});vm.runInContext(read('sw.js').toString(),c);};
+ const run=async(type,props={})=>{let promise;events[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;};
+ const message=async(type)=>{let result;await run('message',{data:{type},ports:[{postMessage:v=>{result=v;}}]});return result;};
+ load();records.set('old-revision:/previous',{key:'old-revision:/previous'});await run('install');assert(reports.some(v=>v.phase==='indexeddb'));assert.equal(records.size,Object.keys(files).length+1);await run('activate');assert(!records.has('old-revision:/previous'));assert.equal(records.size,Object.keys(files).length);
+ // Simulate worker process restart and no network. A complete IDB fallback
+ // must still serve verified original bytes and deny arbitrary routes.
+ load();offline=true;const n=calls;const result=await message('TXT_READER_LOCAL_APP_STATUS');assert.equal(result.ready,true);assert.equal(result.backend,'indexeddb');const hit=await run('fetch',{request});assert.equal(digest(Buffer.from(await hit.arrayBuffer())),files['local-reader.html']);assert.equal(calls,n);assert.equal(await run('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
+ const record=revision+':'+base+'local-reader.html',original=records.get(record);records.set(record,{...original,bytes:new Uint8Array([1,2,3]).buffer});assert.equal((await run('fetch',{request})).status,503);records.set(record,original);
+ records.delete(record);assert.equal((await message('TXT_READER_LOCAL_APP_STATUS')).ready,false);offline=false;assert.equal((await message('TXT_READER_PREPARE_LOCAL_APP')).ready,true);assert(records.has(record));
+ // Failed release installation must not erase the old release or accept tamper.
+ records.clear();records.set('old-revision:/previous',{key:'old-revision:/previous'});bad='local-reader.html';await assert.rejects(run('install'),/integrity mismatch/);assert.equal(records.size,1);assert(records.has('old-revision:/previous'));bad='';rejectPut=true;await assert.rejects(run('install'),/quota fixture/);assert.equal(records.size,1);rejectPut=false;
+ console.log('STANDALONE_IDB_STATIC_FALLBACK_PASS');
 }

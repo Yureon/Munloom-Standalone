@@ -133,11 +133,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Remote fixture text only")',timeout=45000)
             child.evaluate('async () => { await window.TxtReaderRebuild.reader.goBlock(40); }')
-            wait_condition(child, 'window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex>=35',timeout=30000)
-            child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted"); }')
-            saved=child.evaluate('window.TxtReaderRebuild.state.progress.byNovel[window.TxtReaderRebuild.state.current.novel.id].globalBlockIndex')
+            # Wait for the requested block, not a transient intermediate layout.
+            wait_condition(child, 'Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-40)<=2 && !window.TxtReaderRebuild.state.readerVirtual?.pendingScrollTarget',timeout=30000)
+            saved=child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted");return r.snapshot.globalBlockIndex; }')
             reader_evidence['savedBlock']=saved
-            assert isinstance(saved,(int,float)) and saved>=35,saved
+            assert isinstance(saved,(int,float)) and abs(saved-40)<=2,saved
             page.locator('.standalone-temporary > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             reader_evidence['persistedBlock']=page.evaluate("""async ({base,id})=>{const {loadLocalState}=await import(base+'scripts/rebuild/local/library-store.mjs');const s=await loadLocalState('reader-state');return s?.shared?.progress?.byNovel?.[id]?.globalBlockIndex??null;}""",{'base':base,'id':'local-'+remote['token']})
@@ -148,6 +148,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             reader_evidence['reopenedBlock']=child.evaluate('window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex')
+            reader_evidence['resumeOptions']=child.evaluate('window.TxtReaderRebuild.state.standaloneDirectResume??null')
             try:
                 wait_condition(child, '(saved)=>Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-saved)<=2',arg=saved,timeout=30000)
             finally:
@@ -350,7 +351,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 evidence={'browser':args.browser,'base':base,'errorType':type(error).__name__,'requests':[(m,safe_url(u)) for m,u in requests[-200:]],'badResponses':[(status,safe_url(u)) for status,u in bad_responses[-100:]],'pageErrorCount':len(errors),'readerProgress':reader_evidence}
                 evidence['staticHostGets']={'total':len(server.fixture_gets),'worker':server.fixture_gets.count(base+'sw.js'),'unique':len(set(server.fixture_gets)),'last':server.fixture_gets[-30:]}
                 try:
-                    evidence['offlineState']=page.evaluate("""async ({base,revision})=>{const d=document.documentElement.dataset,w=navigator.serviceWorker;const result={secure:isSecureContext,hidden:document.hidden,online:navigator.onLine,ready:d.localAppReady??null,registration:d.standaloneWorkerState??null,cacheError:d.standaloneCacheError??null,statusError:d.standaloneStatusError??null,statusMissing:d.standaloneStatusMissing??null,statusReason:d.standaloneStatusReason??null,controller:w?.controller?.state??null};const bounded=(p)=>Promise.race([p,new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);try{const r=await bounded(w?.getRegistration(base));result.registrationStates=r?{installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null}:null;const names=await bounded(caches.keys());const name='munloom-standalone:'+base+':'+revision;result.expectedCache=names?.includes(name)??null;if(result.expectedCache){const c=await bounded(caches.open(name));const keys=c&&await bounded(c.keys());result.cachedAssets=keys?.length??null;}}catch(e){result.probeError=e.name;}return result;}""",{'base':base,'revision':manifest['revision']})
+                    evidence['offlineState']=page.evaluate("""async ({base,revision})=>{const d=document.documentElement.dataset,w=navigator.serviceWorker;const result={secure:isSecureContext,hidden:document.hidden,online:navigator.onLine,ready:d.localAppReady??null,registration:d.standaloneWorkerState??null,cacheError:d.standaloneCacheError??null,installPhase:d.standaloneInstallPhase??null,installReason:d.standaloneInstallReason??null,installPath:d.standaloneInstallPath??null,cacheBackend:d.standaloneCacheBackend??null,statusError:d.standaloneStatusError??null,statusMissing:d.standaloneStatusMissing??null,statusReason:d.standaloneStatusReason??null,controller:w?.controller?.state??null};const bounded=(p)=>Promise.race([p,new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);try{const r=await bounded(w?.getRegistration(base));result.registrationStates=r?{installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null}:null;const names=await bounded(caches.keys());const name='munloom-standalone:'+base+':'+revision;result.expectedCache=names?.includes(name)??null;if(result.expectedCache){const c=await bounded(caches.open(name));const keys=c&&await bounded(c.keys());result.cachedAssets=keys?.length??null;}}catch(e){result.probeError=e.name;}return result;}""",{'base':base,'revision':manifest['revision']})
                 except Exception as probe_error:evidence['offlineState']={'probeError':type(probe_error).__name__}
                 (args.evidence_dir/'failure.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')
                 try:page.screenshot(path=str(args.evidence_dir/'fixture-failure.png'),timeout=5000)
