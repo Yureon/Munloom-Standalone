@@ -38,3 +38,34 @@
 .standalone-tools :is(button,summary):focus-visible {outline:2px solid currentColor;outline-offset:2px}
 .standalone-quick-actions button[data-standalone-temporary] {font-weight:600}
 .standalone-tools button:disabled {opacity:.55;cursor:default}
+
+/* Compact recent remote access and source-filtered search. */
+.standalone-recent-group {border:1px solid var(--border,#8885);border-radius:8px;padding:.5rem;min-width:0}
+.standalone-recent-group summary {cursor:pointer;font-weight:600}
+.standalone-recent-group p {font-size:.85rem;overflow-wrap:anywhere}
+.standalone-tools [data-unified-filter] {max-width:100%;min-width:0;color:inherit;background:var(--bg,#fff);border:1px solid var(--border,#8885);border-radius:5px;padding:.45rem}
+.standalone-quick-actions [data-standalone-general-import] {font-weight:600}
+
+.standalone-recent-list .standalone-source-row small {flex:1 1 auto;font-size:.8rem;opacity:.8;overflow-wrap:anywhere}
+.standalone-recent-list .standalone-source-row button {margin-inline-start:auto;min-height:40px}
+
+/* Hidden, inert Standalone capability controls must not be restored by shared layout CSS. */
+[data-standalone-settings] [hidden][inert] {display:none!important}
+
+/* Non-canonical remote TXT preview. Overlay, not an iframe layout change. */
+.standalone-text-scan {position:absolute;inset-inline:.65rem;bottom:max(.65rem,env(safe-area-inset-bottom));z-index:2;max-height:65%;overflow:auto;background:var(--bg,#fff);color:var(--text,#222);border:1px solid var(--border,#8885);border-radius:.65rem;padding:.7rem;box-shadow:0 3px 18px #0004;display:grid;gap:.5rem}
+.standalone-text-scan[hidden],.standalone-text-scan [hidden] {display:none!important}
+.standalone-text-scan p {margin:0;overflow-wrap:anywhere;font-size:.85rem}
+.standalone-text-scan progress {width:100%;height:.8rem;accent-color:currentColor}
+.standalone-text-scan-count {font-variant-numeric:tabular-nums;text-align:end;font-size:.8rem}
+.standalone-text-scan summary {cursor:pointer;padding:.25rem 0;font-weight:600}
+.standalone-text-scan pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;max-height:38dvh;overflow:auto;overscroll-behavior:contain;margin:.5rem 0 0;padding:.4rem;border:1px solid var(--border,#8885);border-radius:.3rem}
+/* Expanded preview remains within the dialog, leaving the close control accessible. */
+.standalone-text-scan:has(details[open]) {max-height:calc(100% - 4rem)}
+.standalone-text-scan details[open] pre {max-height:60dvh;overflow-anchor:none}
+
+/* Remote split backup: avoid file picker overflow on narrow screens. */
+.standalone-remote-split input,.standalone-remote-split select {min-width:0;max-width:100%;box-sizing:border-box}
+.standalone-remote-split progress {width:100%;height:.8rem;accent-color:currentColor}
+.standalone-remote-split label {font-size:.85rem}
+.standalone-remote-split button {min-height:40px}

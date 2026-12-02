@@ -1,10 +1,6 @@
 import {isRangeComic,isRangeIllustrated,isRangeText,isRangeEpub,isRangeSource,RANGE_MAX} from './remote-range.mjs';
-import {scanCachedRangeText} from './text-cache.mjs';
 import {decodeAndHashLocalFile} from './scripts/rebuild/local/library-store.mjs';
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
-import {openLocalComic,localComicContent} from './scripts/rebuild/local/cbz-import.mjs';
-import {extractEpub} from './scripts/rebuild/local/epub-import.mjs';
-import {prepareIllustratedZip} from './scripts/rebuild/local/illustrated-import.mjs';
 import {builtin,matchedSuffix} from './scripts/rebuild/shared/illustrated-preset-rules.mjs';
 import {LocalChunkIndex} from './scripts/rebuild/local/segment-index.mjs';
 // Separate catalog: never publish a handle or a temporary File into the existing
@@ -52,8 +48,9 @@ function db(){
 async function op(mode,run){const database=await db();return new Promise((resolve,reject)=>{const tx=database.transaction('sources',mode);let value;tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Source catalog write failed'));try{const r=run(tx.objectStore('sources'));r.onsuccess=()=>{value=r.result;};}catch(e){tx.abort();reject(e);}});}
 export const listSources=()=>op('readonly',s=>s.getAll());
 export const getSource=token=>tokenPattern.test(token)?op('readonly',s=>s.get(token)):Promise.resolve(undefined);
-export const saveSource=record=>{nameFor(record.token);return op('readwrite',s=>s.add(record));};
-export const forgetSource=token=>{nameFor(token);return op('readwrite',s=>s.delete(token));};
+const sourceChanged=()=>{if(typeof window!=='undefined')try{window.dispatchEvent?.(new Event('munloom-source-change'));}catch{}};
+export const saveSource=async record=>{nameFor(record.token);const value=await op('readwrite',s=>s.add(record));sourceChanged();return value;};
+export const forgetSource=async token=>{nameFor(token);const value=await op('readwrite',s=>s.delete(token));sourceChanged();return value;};
 export async function permission(handle,{prompt=false}={}){
  if(!handle)return false;
  if(prompt&&typeof handle.requestPermission==='function')return await handle.requestPermission({mode:'read'})==='granted';
@@ -74,14 +71,14 @@ export async function parseDirect(file,token,{expectedHash='',encoding='auto',si
   // Archive identity includes images and ZIP structure, not only text.
   hash=await hashBlob(file,signal);validate(hash);
   if(/\.epub$/i.test(file.name)){
-   let entity;
+   const {extractEpub}=await import('./scripts/rebuild/local/epub-import.mjs');let entity;
    const result=await extractEpub(file,{signal,parseXml:source=>new DOMParser().parseFromString(source,'application/xml'),decodeEntity:(_name,value)=>{entity??=document.createElement('textarea');entity.innerHTML=value;return entity.value;}});
    const decoded=await decodeAndHashLocalFile(new File(result.parts,'body.txt'),'utf-8');text=decoded.text;actual=decoded.encoding;metadata=result.metadata;illustrations=result.illustrations;
    assetSource={sizes:result.assets.map(b=>b.size),read:i=>result.assets[i]};
   }else if(matchedSuffix(builtin,file.name)){
-   const result=await prepareIllustratedZip(file,builtin,{signal});text=result.text;actual='utf-8';illustrations=result.illustrations;assetSource=result.assetSource;
+   const {prepareIllustratedZip}=await import('./scripts/rebuild/local/illustrated-import.mjs');const result=await prepareIllustratedZip(file,builtin,{signal});text=result.text;actual='utf-8';illustrations=result.illustrations;assetSource=result.assetSource;
   }else{
-   const imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip});
+   const {openLocalComic,localComicContent}=await import('./scripts/rebuild/local/cbz-import.mjs');const imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip});
    const book={...base,contentHash:hash,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{})};
    return {book,comic,...localComicContent(book,comic.count)};
   }
@@ -120,24 +117,25 @@ export async function removeSource(record){
 export async function parseRemoteComic(file,token,{signal}={}){
  nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeComic(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote comic source');
  // This hash-shaped value is a revision identity, NOT a digest of unread bytes.
+ const {openLocalComic,localComicContent}=await import('./scripts/rebuild/local/cbz-import.mjs');
  const id='local-'+token,imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip,dimensionRevision:token});
  const book={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-remote-range',contentHash:token,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{})};
  return {book,comic,...localComicContent(book,comic.count)};
 }
 // Text and illustrated ZIP preserve the exact local parser and UTF-16 offsets.
-export async function parseRemoteSource(file,token,{signal}={}){
+export async function parseRemoteSource(file,token,{signal,onProgress,progressive=false}={}){
  nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeSource(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote source');
  if(isRangeComic(file.name))return parseRemoteComic(file,token,{signal});
  const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-remote-range'};
  if(isRangeText(file.name)){
-  const result=await scanCachedRangeText(file,id,{signal});return {book:{...base,chars:result.chars,contentHash:result.hash,encoding:result.encoding,illustrationCount:0},manifest:result.manifest,readTextRange:result.readTextRange};
+  const {scanCachedRangeText}=await import('./text-cache.mjs');const result=await scanCachedRangeText(file,id,{signal,onProgress,progressive});return {book:{...base,chars:result.chars,contentHash:result.hash,encoding:result.encoding,illustrationCount:0},manifest:result.manifest,readTextRange:result.readTextRange};
  }
  // The existing illustrated parser admits a 32 MiB text entry. Split only
  // oversized underlying byte ranges, retaining its original CRC validation.
  let rangeError;
  const source={name:file.name,size:file.size,async readRange(start,end,readSignal){try{const active=readSignal||signal;const parts=[];for(let at=start;at<end;at+=RANGE_MAX){active?.throwIfAborted();parts.push(await file.readRange(at,Math.min(end,at+RANGE_MAX),active));}return new Blob(parts);}catch(e){rangeError=e;throw e;}}};
  if(isRangeEpub(file.name)){
-  let entity;
+  const {extractEpub}=await import('./scripts/rebuild/local/epub-import.mjs');let entity;
   const result=await extractEpub(source,{signal,lazyImages:true,parseXml:xml=>new DOMParser().parseFromString(xml,'application/xml'),decodeEntity:(_name,value)=>{entity??=document.createElement('textarea');entity.innerHTML=value;return entity.value;}});
   if(rangeError)throw rangeError;if(file.closed)throw Error('Remote EPUB connection closed during extraction');signal?.throwIfAborted();
   const decoded=await decodeAndHashLocalFile(new File(result.parts,'body.txt'),'utf-8');const index=new LocalChunkIndex();for(let at=0;at<decoded.text.length;at+=65536)index.add(decoded.text.slice(at,at+65536));
@@ -145,7 +143,7 @@ export async function parseRemoteSource(file,token,{signal}={}){
   return {book:{...base,...result.metadata,chars:decoded.text.length,contentHash:token,encoding:decoded.encoding,illustrationCount:result.assets.length},text:decoded.text,manifest,assetSource:{sizes:result.assets.map(b=>b.size),read:i=>result.assets[i]?.read()}};
  }
  if(!isRangeIllustrated(file.name))throw Error('Unsupported remote range format');
- const result=await prepareIllustratedZip(source,builtin,{signal});if(!result.text?.length)throw Error('No readable text');
+ const {prepareIllustratedZip}=await import('./scripts/rebuild/local/illustrated-import.mjs');const result=await prepareIllustratedZip(source,builtin,{signal});if(!result.text?.length)throw Error('No readable text');
  const index=new LocalChunkIndex();for(let at=0;at<result.text.length;at+=65536)index.add(result.text.slice(at,at+65536));
  const manifest=index.finish(id,token);manifest.illustrations=result.illustrations;
  return {book:{...base,chars:result.text.length,contentHash:token,encoding:'utf-8',illustrationCount:result.assetSource.sizes.length},text:result.text,manifest,assetSource:result.assetSource};
@@ -158,7 +156,17 @@ export async function readerSource(id){
   // URL or a new tab cannot retrieve it. No persistent payload or shelf entry.
   let file;try{if(parent!==window)file=parent.__munloomTemporarySource?.(window,token);}catch{}
   if(!file)throw Error('Temporary file expired. Select it again from the library.');
-  return file.kind==='remote-range'?parseRemoteSource(file,token):parseDirect(file,token);
+  if(file.kind!=='remote-range')return parseDirect(file,token);
+  if(!isRangeText(file.name))return parseRemoteSource(file,token);
+  const controller=new AbortController(),leave=()=>controller.abort();
+  // The shelf owns the transport and closes it when its reader closes.
+  // The iframe also cancels any still-running preparation on navigation.
+  const notify=event=>{try{parent.__munloomTemporaryTextProgress?.(window,token,event);}catch{}};
+  window.addEventListener?.('pagehide',leave,{once:true});
+  try{const result=await parseRemoteSource(file,token,{signal:controller.signal,onProgress:notify,progressive:true});notify({phase:'indexed',loaded:file.size,total:file.size});return result;}
+  catch(error){notify({phase:'error',loaded:0,total:file.size});throw error;}
+  finally{window.removeEventListener?.('pagehide',leave);}
+
  }
  if(!['linked','opfs'].includes(mode))throw Error('Invalid direct source mode.');
  const record=await getSource(token);if(!record||record.kind!==mode)throw Error('Source removed. Return to the library.');

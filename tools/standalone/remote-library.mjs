@@ -46,16 +46,16 @@ function davUrl(raw,origin,base,folder){
  url.pathname=parts.join('/');return url;
 }
 export function parseDavList(xml,collection,origin,parseXml=defaultXml){
- const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();
+ const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();let complete=true;
  const responses=children(root,'response',DAV_NS);if(responses.length>maxDavRows+1)throw Error('WebDAV folder exceeds 2000 entries; use a smaller folder');
  for(const response of responses){
-  const href=text(response,'href',DAV_NS);if(!href)continue;let url;
+  const href=text(response,'href',DAV_NS);if(!href){complete=false;continue;}let url;
   try{url=davUrl(href,origin,base.href,false);}catch{continue;}
   if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))continue;
   const suffix=url.pathname.slice(base.pathname.length);if(!suffix)continue;
   const props=children(response,'propstat',DAV_NS).filter(p=>/^HTTP\/\S+ 200(?:\s|$)/.test(text(p,'status',DAV_NS))).map(p=>child(p,'prop',DAV_NS)).filter(Boolean);
   const prop=name=>props.map(p=>child(p,name,DAV_NS)).find(Boolean);
-  const type=prop('resourcetype');if(!type)continue;
+  const type=prop('resourcetype');if(!type){complete=false;continue;}
   const folder=!!child(type,'collection',DAV_NS),name=decode(folder?suffix.replace(/\/$/,''):suffix);
   if(!safeSegment(name))continue;
   if(folder&&!url.pathname.endsWith('/'))url.pathname+='/';
@@ -63,7 +63,7 @@ export function parseDavList(xml,collection,origin,parseXml=defaultXml){
   if(seen.has(url.href))throw Error('Duplicate WebDAV listing path');seen.add(url.href);
   if(folder)entries.push({key:url.href,name,folder:true});else if(isDirectSource(name))entries.push({key:url.href,name,folder:false,size:sizeValue(prop('getcontentlength')?.textContent),etag:prop('getetag')?.textContent||''});
  }
- return {entries,next:''};
+ return {entries,next:'',...(!complete?{complete:false}:{})};
 }
 function davHeaders({username='',password='',bearer=''}){
  if(typeof username!=='string'||typeof password!=='string'||typeof bearer!=='string'||username.length>1024||password.length>4096||username.includes(':')||bearer.length>4096||bearer&&(!/^[A-Za-z0-9._~+/-]+=*$/.test(bearer)||username||password))throw Error('Invalid storage credentials');
@@ -94,7 +94,7 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
   if(s3){const signed=await signS3List({bucket:base.href,prefix:target,cursor:pageCursor,credentials:auth,origin,signal});const r=await requireStatus(await request(signed.url,{method:'GET',headers:signed.headers},signal),200);result=parseS3List(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,parseXml);if(result.next&&result.next===pageCursor)throw Error('Repeated S3 page token');}
   else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';const r=await requireStatus(await request(target,{method:'PROPFIND',headers,body},signal),207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
   check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);
-  return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1)};
+  return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1),...(result.complete===false?{complete:false}:{})};
  }
  async function read(entry,{signal}={}){
   check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;

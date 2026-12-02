@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent static target; never modifies public/ or the server build receipt."""
 import argparse, hashlib, json, re, shutil, tempfile
+from language_catalog import locale_overlays
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 PUBLIC=ROOT/'public'
@@ -24,6 +25,7 @@ def build(output,base):
             text=re.sub(r'/local-assets/[0-9a-f]{12}/', '/',text)
             # Only literal static application paths; leave /api/ routes used by the local API intact.
             return re.sub(r'(?<![A-Za-z0-9_./-])/(?:scripts/|styles/|fragments/|icon/|(?:local-library|local-reader|library|site|mobile|login|metadata|offline)\.html\b|manifest\.json\b)',lambda m:base+m[0][1:],text)
+        english_overlay,native_overlays,language_coverage=locale_overlays(PUBLIC)
         allowed_dirs=('fragments/','styles/','icon/','scripts/rebuild/','scripts/language-bootstrap/','scripts/offline-language/')
         allowed_scripts={'scripts/keyboard-navigation.js','scripts/pwa-status-bar.js','scripts/local-appearance-boot.js','scripts/non-auth-autofill-guard.js','scripts/scroll-to-top.js','scripts/standalone-language.mjs','scripts/standalone-language-ja.mjs','scripts/standalone-language-zh.mjs','scripts/server-restart-client.mjs','scripts/server-connection-status.js'}
         for p in sorted(PUBLIC.rglob('*')):
@@ -59,6 +61,46 @@ def build(output,base):
                     text=patch(text,'{signal,mergeReadingData,currentProgress,stage}),signal,stage)', '{signal,mergeReadingData,currentProgress,stage,directIds,preserveExisting,readingLedger}),signal,stage)')
                 if name=='scripts/rebuild/local/library-store.mjs':
                     text="import {reconcileReading,selectReadingProgress} from '../../../reading-sync.mjs';\nimport {mergeProgressByFreshness} from '../features/sync/progress-freshness-merge.mjs';\n"+text
+                    text=patch(text,"export const getLocalBookRecord=id=>operation('books','readonly',store=>store.get(String(id)));", """export const getLocalBookRecord=id=>operation('books','readonly',store=>store.get(String(id)));
+// Standalone recent reading only: at most 200 header lookups in one read-only
+// transaction. No catalog-wide getAll, body, cover, or metadata payload read.
+export async function readRecentBookRecords(ids){
+ const wanted=[...new Set(ids.filter(id=>typeof id==='string'&&/^local-[a-f0-9]{64}$/.test(id)))].slice(0,200);
+ if(!wanted.length)return [];
+ const database=await db();return new Promise((resolve,reject)=>{
+  const tx=database.transaction('books','readonly'),store=tx.objectStore('books'),rows=[];
+  tx.oncomplete=()=>resolve(rows);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Recent book lookup failed'));
+  for(const id of wanted){const request=store.get(id);request.onsuccess=()=>{const row=request.result;if(row&&!row.localDeletedAt&&!row.localHiddenAt)rows.push(row);};}
+ });
+}""")
+                    text=patch(text,"export const listLocalBooks=async({includeTrashed=false}={})=>(await operation('books','readonly',s=>s.getAll())).filter(book=>includeTrashed||!book.localDeletedAt);", """export const listLocalBooks=async({includeTrashed=false}={})=>(await operation('books','readonly',s=>s.getAll())).filter(book=>includeTrashed||!book.localDeletedAt);
+// Standalone metadata-only search. Bound the number of full headers cloned
+// by each request; retain only the fields that the unified search consumes.
+// A single read-only transaction prevents gaps/duplicates from concurrent edits.
+export const LOCAL_SEARCH_BATCH=128;
+export async function readLocalSearchHeaders({signal}={}){
+ signal?.throwIfAborted();const database=await db();signal?.throwIfAborted();
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('books','readonly'),books=tx.objectStore('books'),rows=[];let failure,unwatch=()=>{};
+  tx.oncomplete=()=>{unwatch();if(signal?.aborted)reject(signal.reason);else resolve(rows);};
+  tx.onerror=event=>{failure??=event.target?.error||tx.error;};
+  tx.onabort=()=>{unwatch();reject(failure||tx.error||new Error('Local search read aborted'));};
+  unwatch=watchLocalTransactionAbort(tx,signal,error=>{failure=error;});
+  const stop=error=>{failure=error;try{tx.abort();}catch{unwatch();reject(error);}};
+  function scan(lower){
+   if(signal?.aborted)return;
+   try{
+    const request=books.getAll(lower===undefined?null:IDBKeyRange.lowerBound(lower,true),LOCAL_SEARCH_BATCH);
+    request.onsuccess=()=>{if(signal?.aborted)return;try{
+     const batch=request.result;
+     for(const b of batch)if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath});
+     if(batch.length===LOCAL_SEARCH_BATCH)scan(batch[batch.length-1].id);
+    }catch(error){stop(error);}};
+   }catch(error){stop(error);}
+  }
+  scan();
+ });
+}""")
                     text=patch(text,'restoreLocalBackupRows(rows,{signal,mergeReadingData=false,currentProgress=null,stage=null}={})','restoreLocalBackupRows(rows,{signal,mergeReadingData=false,currentProgress=null,stage=null,directIds=[],preserveExisting=false,readingLedger=null}={})')
                     text=patch(text,'let shared=known.size?mergeAddedBackupState(value.shared||{},rows.shared,ids):{...value.shared,...rows.shared};','let shared=(known.size||preserveExisting||directIds.length)?mergeAddedBackupState(value.shared||{},rows.shared,ids):{...value.shared,...rows.shared};')
                     text=patch(text,'if(mergeReadingData&&known.size){\n      const existingIds=new Set(rows.books.filter(book=>known.has(book.id)).map(book=>book.id));','if(mergeReadingData&&(known.size||preserveExisting||directIds.length)){\n      const existingIds=new Set([...rows.books.filter(book=>known.has(book.id)).map(book=>book.id),...directIds.filter(id=>/^local-[a-f0-9]{64}$/.test(id))]);')
@@ -190,6 +232,15 @@ def build(output,base):
    const snapshot=await this.standaloneDirect;this.assertActive(signal);
    if(snapshot.book.id!==id)throw failure('Direct source mismatch');return snapshot;
   }""")
+                if name=='scripts/rebuild/local/reader-entry.mjs':
+                    text=patch(text,'async function startLocalReader(){', """function notifyStandaloneReader(app){
+ try{const params=new URL(location.href).searchParams,token=params.get('sourceToken');
+  if(params.get('standaloneSource')==='temporary'&&parent!==window&&/^[a-f0-9]{64}$/.test(token||''))parent.__munloomTemporaryTextProgress?.(window,token,{phase:app?.state?.current?.novel?.id==='local-'+token?'reader-ready':'reader-error'});
+ }catch{}
+}
+async function startLocalReader(){""")
+                    text=patch(text,"window.__TXT_READER_ENTRY_READY__?.();", "window.__TXT_READER_ENTRY_READY__?.();notifyStandaloneReader(app);")
+                    text=patch(text,"}catch(error){window.__TXT_READER_REBUILD_BOOT_ERROR__", "}catch(error){notifyStandaloneReader(null);window.__TXT_READER_REBUILD_BOOT_ERROR__")
                 if name=='scripts/rebuild/local/read-data-cleanup.mjs':
                     text="import {registeredRemoteIds} from '../../../remote-profiles.mjs';\nimport {listSources} from '../../../source-store.mjs';\n"+text
                     text=patch(text,"const bookIds=(await listLocalBookIds()).sort(),ids=new Set(bookIds),catalogRevision=await digest(bookIds.join(','));", """const bookIds=(await listLocalBookIds()).sort();
@@ -198,9 +249,71 @@ def build(output,base):
                     text=patch(text,"const fingerprint=JSON.stringify(saved.shared||{});applyReadDataCleanup(data,plan);", """if(JSON.stringify(direct)!==JSON.stringify(await sourceIds()))throw error();
  const fingerprint=JSON.stringify(saved.shared||{});applyReadDataCleanup(data,plan);""")
                     text=patch(text,"if(JSON.stringify(current.shared||{})!==fingerprint", "if(registeredRemoteIds().some(id=>!ids.has(id))||JSON.stringify(current.shared||{})!==fingerprint")
+                if name=='fragments/deferred/settings.html':
+                    # Standalone has no account server or implicit cross-device sync.
+                    for old,new in [
+                        ('앱 모양, 읽기 화면, 조작, 표시, 데이터 및 계정 설정을 탭별로 조정합니다.','앱 모양, 읽기 화면, 조작, 표시, 데이터 설정을 탭별로 조정합니다.'),
+                        ('<strong>데이터 · 계정</strong><span>기기 · 백업 · 계정</span>','<strong>데이터</strong><span>독서 데이터 · 백업</span>'),
+                        ('id="settings-mobile-scope">계정 설정','id="settings-mobile-scope">이 브라우저'),
+                        ('읽기 위치·북마크·최근 열람은 기기 간 공유됩니다. 기기별 옵션은 각 항목의 설명과 관리 모달에서 따로 확인합니다.','읽기 위치·북마크·최근 열람은 이 브라우저에 저장됩니다. 기기 간 전송은 서재의 백업 및 동기화 메뉴에서 실행합니다.'),
+                        ('<strong>데이터와 계정</strong> 동기화·기기·백업·계정처럼 독서 화면과 직접 관련 없는 관리 기능을 분리했습니다.','<strong>데이터 관리</strong> 독서 기록과 설정을 관리합니다.'),
+                        ('<div class="setting-block-title">데이터 · 계정</div>','<div class="setting-block-title">데이터</div>'),
+                        ('기기와 독서 기록, 사용자 CSS, 문제 진단 도구를 한곳에서 관리합니다.','독서 기록과 사용자 CSS를 관리합니다.'),
+                        ('<strong>고급</strong> 기기, 독서 데이터와 사용자 CSS를 관리하고 필요한 경우에만 개발자 진단 도구를 엽니다.','<strong>고급</strong> 독서 데이터와 사용자 CSS를 관리하고 필요한 경우에만 개발자 진단 도구를 엽니다.'),
+                        ('공유 또는 이 기기에만 적용할 화면 스타일을 편집합니다.','이 브라우저의 화면 스타일을 편집합니다.'),
+                        ('<span data-reader-settings-text>· <span>읽기 방식·효과 공유</span></span>',''),
+                        ('성인 표시를 끄면 이 태그에 해당하는 작품을 숨깁니다. 같은 계정의 모든 기기에 적용됩니다.','성인 표시를 끄면 이 태그에 해당하는 작품을 숨깁니다.')]:
+                        text=patch(text,old,new)
+                if name=='scripts/rebuild/features/settings/site-language-en.mjs':
+                    text=patch(text,'...EN_MUNLOOM_UX});','...EN_MUNLOOM_UX,...'+json.dumps(english_overlay,ensure_ascii=False)+'});')
+                if name.startswith('scripts/offline-language/') and p.stem in native_overlays:
+                    prefix='export default ';source=text.strip()
+                    if not source.startswith(prefix) or not source.endswith(';'):raise ValueError('Unexpected language pack '+name)
+                    pack=json.loads(source[len(prefix):-1]);pack['map'].update(native_overlays[p.stem]);text=prefix+json.dumps(pack,ensure_ascii=False,separators=(',',':'))+';\n'
+                if name=='scripts/rebuild/features/settings/local-capabilities.mjs':
+                    text=patch(text,"  hide('settings-reset-preprocess-btn');", """  hide('settings-reset-preprocess-btn');
+  // These actions explicitly call account synchronization endpoints. Keep
+  // local appearance/controls/all reset, and the existing CSS/font editors.
+  for(const id of ['settings-reset-sync-btn','settings-reset-shared-btn','settings-reset-device-btn','settings-reset-sync-status','opds-token-card'])hide(id);
+  const bottom=root.querySelector('.settings-bottom-actions');
+  if(bottom){bottom.hidden=true;bottom.inert=true;bottom.setAttribute('aria-hidden','true');}
+  root.dataset.standaloneSettings='true';""")
+                if name=='scripts/rebuild/features/settings/data-tools.mjs':
+                    text=patch(text,"async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {", "async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {\n  if(app.isLocalLibrary)return;")
+                if name=='scripts/rebuild/features/ui.mjs':
+                    text=patch(text,"    if (scope) scope.textContent = meta.scope;", "    if (scope) setSiteLanguageText(scope,'이 브라우저');")
+                    text=patch(text,"'data-panel':{ title:'데이터 · 계정', description:'기기, 백업과 계정 기능을 관리합니다.', scope:'계정 데이터' }", "'data-panel':{ title:'데이터', description:'독서 데이터와 설정을 관리합니다.', scope:'이 브라우저' }")
+                    text=patch(text,"앱 모양, 읽기 화면, 조작과 표시, 데이터 및 계정 설정을 조정합니다.","앱 모양, 읽기 화면, 조작과 표시, 데이터 설정을 조정합니다.")
+                if name=='scripts/rebuild/local/import-dialog.mjs':
+                    text="import {buildReaderPageUrl} from '../features/library-navigation-actions.mjs';\n"+text
+                    text=patch(text," function open(trigger,droppedFiles){", " function open(trigger,droppedFiles,{view:initialView='import'}={}){")
+                    text=patch(text,"   if(droppedFiles?.length&&current.showImport())void current.batch.ingest(droppedFiles);", "   if(droppedFiles?.length){if(current.showImport())void current.batch.ingest(droppedFiles);}else current.showView(initialView);")
+                    text=patch(text,"  const stopMaintenance=()=>{maintenance?.abort();downloadAbort?.abort();};", "  let quickJob=null;\n  const stopMaintenance=()=>{maintenance?.abort();downloadAbort?.abort();quickJob?.abort();};")
+                    text=patch(text,"  const importPanel=createEl('div'", """  const quickInput=createEl('input',{id:'standalone-import-and-read',type:'file',accept:'.txt,.text,text/plain',hidden:true});
+  const quickButton=createEl('button',{type:'button',id:'standalone-quick-read-btn',text:'TXT 추가 후 바로 읽기'});
+  quickButton.onclick=()=>{if(active()&&!busy()&&view==='import')quickInput.click();};
+  quickInput.onchange=async()=>{
+   const file=quickInput.files?.[0];quickInput.value='';
+   if(!file||!active()||busy()||view!=='import')return;
+   const job=quickJob=new AbortController();syncControls();status.textContent=t('진행 중');
+   try{
+    const result=await importLocalFile(file,encoding.value,{signal:job.signal});
+    if(active()&&!job.signal.aborted)location.assign(buildReaderPageUrl(result.book.id,'',{local:true}));
+   }catch(error){if(active()&&!job.signal.aborted)status.textContent=String(error.message||error);}
+   finally{if(quickJob===job){quickJob=null;if(active())syncControls();}}
+  };
+  const importPanel=createEl('div'""")
+                    text=patch(text,"actions(fileButton,folderButton)]),", "actions(fileButton,folderButton,quickButton)]),")
+                    text=patch(text,"encoding]),files,folder,status]);", "encoding]),files,folder,quickInput,status]);")
+                    text=patch(text,"const blocked=()=>!!(maintenance||", "const blocked=()=>!!(quickJob||maintenance||")
+                    text=patch(text,"fileButton.disabled=folderButton.disabled=encoding.disabled=locked;", "fileButton.disabled=folderButton.disabled=encoding.disabled=quickButton.disabled=locked;")
+                    text=patch(text,"  function showView(key){", "  function showView(key){\n   if(!Object.hasOwn(panels,key))return false;")
+                    text=patch(text,"showImport:()=>showView('import'),stopMaintenance:", "showImport:()=>showView('import'),showView,stopMaintenance:")
+                    text=patch(text,"  fileButton.focus();\n  syncControls();", "  if(!droppedFiles?.length&&Object.hasOwn(panels,initialView))showView(initialView);\n  (view==='import'?fileButton:navButtons[view]).focus();\n  syncControls();")
                 if name=='scripts/rebuild/local/library-tools.mjs':
                     text=patch(text,"byId('library-server-page-link').hidden=false;","byId('library-server-page-link').hidden=true;\n byId('library-server-page-link').setAttribute('data-local-unavailable','true');")
-                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files)=>importer.open(add,files);\n async function download(ids,book){')
+                    text=patch(text,"on(meter,'click',()=>importer.open(meter));","on(meter,'click',()=>importer.open(meter,undefined,{view:'storage'}));")
+                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n async function download(ids,book){')
                 if name=='scripts/rebuild/features/library-navigation-context.mjs':
                     # No server return routes even with crafted server-library query or referrer.
                     start=text.index('  if(globalThis.navigator?.onLine===false)return localLibraryUrl;',text.index('export function buildLocalReaderLibraryUrl'))
@@ -225,6 +338,9 @@ def build(output,base):
             write(name,text)
         write('index.html',f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{csp}"><title>Munloom Standalone</title><link rel="icon" href="{base}icon/favicon-32x32.png"><link rel="manifest" href="{base}manifest.json"><script defer src="{base}standalone-start.js"></script></head><body><a href="{base}local-library.html">Munloom Standalone</a></body></html>')
         write('microsoft-oauth-return.html',f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{csp}"><title>Munloom authorization return</title><script type="module" src="{base}microsoft-oauth-return.mjs"></script></head><body><p id="oauth-status">Returning to Munloom…</p></body></html>')
+        # Only this explicit OAuth window permits Google's hosted identity SDK.
+        google_csp=csp.replace("script-src 'self';","script-src 'self' https://accounts.google.com/gsi/client;").replace("connect-src 'self' blob:;","connect-src 'self' https://accounts.google.com/gsi/;").replace("frame-src 'self';","frame-src 'self' https://accounts.google.com/gsi/;").replace("style-src 'self' 'unsafe-inline';","style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;")
+        write('google-oauth.html',f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{google_csp}"><title>Munloom Google authorization</title><script type="module" src="{base}google-oauth-page.mjs"></script></head><body><main><h1>Connect Google Drive</h1><p>Google Identity Services is loaded from Google. This requests read-only access to all accessible Drive files. No client secret or refresh token is requested.</p><p id="oauth-status" role="status">Loading Google authorization…</p><button id="oauth-connect" type="button" disabled>Connect Google account</button><button id="oauth-cancel" type="button">Cancel</button></main></body></html>')
         write('standalone-start.js',f'location.replace({json.dumps(base+"local-library.html")});\n')
         manifest=json.loads((PUBLIC/'manifest.json').read_text());manifest.update(id=base,start_url=base+'local-library.html',scope=base,name='Munloom Standalone',short_name='Munloom',description='Local-first offline reader')
         for i in manifest['icons']:i['src']=base+i['src'].lstrip('/')
@@ -232,7 +348,7 @@ def build(output,base):
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','text-checkpoint.mjs','direct-resume.mjs','shelf-tools.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','shelf-tools.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())
@@ -246,7 +362,7 @@ def build(output,base):
         worker=(HERE/'worker.js').read_text().replace('__BASE_JSON__',json.dumps(base)).replace('__REVISION_JSON__',json.dumps(revision)).replace('__FILES_JSON__',json.dumps(files))
         write('sw.js',worker)
         dest.rename(output)
-    print(json.dumps({'target':'standalone','base':base,'revision':revision,'assets':len(files),'bytes':sum(p.stat().st_size for p in output.rglob('*') if p.is_file()),'output':str(output)}))
+    print(json.dumps({'target':'standalone','base':base,'revision':revision,'assets':len(files),'standaloneLanguageKeys':len(english_overlay),'standaloneLanguageCoverage':language_coverage,'bytes':sum(p.stat().st_size for p in output.rglob('*') if p.is_file()),'output':str(output)}))
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--base',default='/');parser.add_argument('--output',required=True,type=Path);args=parser.parse_args();build(args.output,args.base)

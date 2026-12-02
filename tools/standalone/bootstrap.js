@@ -26,6 +26,15 @@
     if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
     return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
   },writable:false,configurable:false});
+  // Split backup objects are immutable, with a distinct explicit transport.
+  Object.defineProperty(window,'__munloomSplitTransfer',{value:async ({url,method,s3=null,username='',password='',bearer='',body,signal})=>{
+    const target=new URL(url),name=target.pathname.split('/').at(-1),isManifest=/^[a-f0-9]{64}\.munloom-set$/.test(name),isPart=/^[a-f0-9]{64}\.[0-9]{4}\.munloom-part$/.test(name),maxBytes=(isManifest?2:128)*1024**2+128;
+    if(target.protocol!=='https:'||target.origin===location.origin||target.href!==url||target.username||target.password||target.search||target.hash||target.pathname.split('/').slice(1).some(s=>!s||/[\\/\x00-\x1f\x7f]/.test(decodeURIComponent(s)))||!isManifest&&!isPart||!['GET','PUT'].includes(method)||method==='GET'&&body||method==='PUT'&&(!(body instanceof Blob)||body.size<=0||body.size>maxBytes)||typeof username!=='string'||typeof password!=='string'||username.length>1024||password.length>4096||username.includes(':')||!validBearer(bearer,username,password))throw new TypeError('Invalid split backup transfer');
+    let headers=new Headers();if(s3&&(username||password||bearer))throw new TypeError('Mixed storage credentials');if(!s3)setAuth(headers,username,password,bearer);
+    if(method==='PUT'){headers.set('Content-Type','application/octet-stream');headers.set('If-None-Match','*');}
+    if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
+    return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  },writable:false,configurable:false});
   // Separate opt-in portable transport: only explicit peer snapshot URLs.
   Object.defineProperty(window,'__munloomPortableTransfer',{value:async ({url,method,s3=null,username='',password='',bearer='',etag=null,body,signal})=>{
     const target=new URL(url),validTag=etag===null||typeof etag==='string'&&/^"[\x21\x23-\x7e]{1,256}"$/.test(etag);
@@ -55,6 +64,7 @@
     if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
     return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
   },writable:false,configurable:false});
+  Object.defineProperty(window,'__munloomCloudSplit',{value:async config=>(await import(base+'cloud-split.mjs')).createCloudSplitAdapter(config,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomCloudTransfer',{value:async args=>(await import(base+'cloud-storage.mjs')).cloudTransfer(args,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomRemoteLibrary',{value:async config=>{
     const {createRemoteLibrary}=await import(base+'remote-library.mjs');

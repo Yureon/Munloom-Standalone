@@ -3,7 +3,7 @@ import {remoteOptions} from './remote-options.mjs';
 import {encryptedTransport} from './remote-crypto.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
-import {tr,button,downloadFile} from './source-ui.mjs';
+import {tr,button,downloadFile,labelText} from './source-ui.mjs';
 const magic='TXT-READER-LOCAL-BACKUP/1\n';
 export async function verifyBackup(blob,signal){
  if(blob.size>LOCAL_BACKUP_MAX_BYTES||blob.size<=magic.length+64||await blob.slice(0,magic.length).text()!==magic)throw Error('Expected a single-volume Munloom backup (max 128 MiB).');
@@ -18,8 +18,8 @@ export async function boundedResponse(response,signal){
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}return verifyBackup(new Blob(parts),signal);
 }
 export function installRemoteBackup(panel){
- const section=document.createElement('details');section.className='standalone-source-panel standalone-remote';const summary=document.createElement('summary');summary.textContent=tr('HTTPS 백업 전송 (선택)','HTTPS backup transfer (optional)');
- const note=document.createElement('p');note.textContent=tr('HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.','Enter an HTTPS storage file URL with CORS enabled. Transfer a single ordinary-library backup (up to 128 MiB). An optional passphrase encrypts the backup before transfer; linked/OPFS files are excluded. Passwords are not saved. Manual missing-data merge is available; this is not automatic sync.');
+ const section=document.createElement('details');section.className='standalone-source-panel standalone-remote';const summary=document.createElement('summary');labelText(summary,'HTTPS 백업 전송 (선택)','HTTPS backup transfer (optional)');
+ const note=document.createElement('p');labelText(note,'HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.','Enter an HTTPS storage file URL with CORS enabled. Transfer a single ordinary-library backup (up to 128 MiB). An optional passphrase encrypts the backup before transfer; linked/OPFS files are excluded. Passwords are not saved. Manual missing-data merge is available; this is not automatic sync.');
  const form=document.createElement('form');form.onsubmit=e=>e.preventDefault();
  function field(type,placeholder){const f=document.createElement('input');f.type=type;f.placeholder=placeholder;f.setAttribute('aria-label',placeholder);f.autocomplete='off';form.append(f);return f;}
  const endpoint=field('url','https://storage.example/munloom-2026.txtreader-backup'),options=remoteOptions(form);
@@ -30,7 +30,7 @@ export function installRemoteBackup(panel){
   let target;try{config=options.read();target=config.credentials.s3?s3ObjectUrl(url,location.origin):new URL(url);if(target.protocol!=='https:'||target.origin===location.origin||target.username||target.password||target.search||target.hash||target.pathname.endsWith('/')||!target.pathname.endsWith('.txtreader-backup'))throw Error('Enter an external HTTPS .txtreader-backup file URL without credentials or query parameters.');}catch(e){status.textContent=e.message;return;}
   if(!confirm(tr('이 외부 저장소와 통신할까요? 업로드 시 일반 서재와 독서 기록이 전송됩니다.','Connect to this external storage? Uploading sends your ordinary library and reading data.')+'\n'+target.origin))return;
   options.disable(true);controller=new AbortController();const signal=controller.signal;const timer=setTimeout(()=>controller?.abort(),180000);let prepared;
-  upload.disabled=download.disabled=mergeButton.disabled=true;cancel.disabled=false;status.textContent=tr('처리 중…','Working…');
+  upload.disabled=download.disabled=mergeButton.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');
   try{
    let body;if(method==='PUT'){
     prepared=await prepareStagedLocalBackup({signal});if(prepared.count!==1||prepared.bytes>LOCAL_BACKUP_MAX_BYTES)throw Error('Use the normal multivolume backup for libraries over 128 MiB.');
@@ -43,9 +43,9 @@ export function installRemoteBackup(panel){
     if(merge){
      if(!confirm(tr('백업 무결성 검사 완료. 기존 작품과 읽기 기록을 유지하고 누락된 작품 및 기록만 추가할까요?','Backup integrity verified. Add missing books and reading records without overwriting existing ones?')))return;
      const result=await restoreLocalLibraryBackup(blob,{signal,mergeReadingData:true});status.textContent=tr('병합 완료','Merge complete')+` · ${result.count} books, ${result.records||0} reading records`;location.reload();
-    }else{downloadFile(new File([blob],'munloom-remote.txtreader-backup'));status.textContent=tr('검증된 백업 다운로드 완료 · 일반 서재의 백업 복원 메뉴에서 선택하세요.','Verified backup downloaded. Select it in the ordinary library restore menu.');}
+    }else{downloadFile(new File([blob],'munloom-remote.txtreader-backup'));labelText(status,'검증된 백업 다운로드 완료 · 일반 서재의 백업 복원 메뉴에서 선택하세요.','Verified backup downloaded. Select it in the ordinary library restore menu.');}
    }
-   else{await response.body?.cancel().catch(()=>{});status.textContent=tr('백업 전송 완료','Backup uploaded');}
+   else{await response.body?.cancel().catch(()=>{});labelText(status,'백업 전송 완료','Backup uploaded');}
   }catch(e){status.textContent=String(e.message||e);}finally{await prepared?.cleanup().catch(()=>{});clearTimeout(timer);controller=null;options.clear();options.disable(false);upload.disabled=download.disabled=mergeButton.disabled=false;cancel.disabled=true;}
  }
  const upload=button('현재 백업 새 파일로 전송','Upload current backup (new file)',()=>void run('PUT')),download=button('백업 내려받기','Download backup',()=>void run('GET')),mergeButton=button('다운로드 후 누락 데이터 병합','Download & merge missing data',()=>void run('GET',true)),cancel=button('취소','Cancel',()=>controller?.abort());cancel.disabled=true;

@@ -28,3 +28,17 @@ export function deferTools(load,mount,onState=()=>{}){
   });return pending;
  }};
 }
+
+// Shared in-flight reads; invalidation detaches an old result even if its
+// transaction completes after the panel was closed or the catalog changed.
+export function createShelfSnapshot(load,{ttl=30000,now=Date.now}={}){
+ let value,expires=0,pending,controller,generation=0;
+ return {invalidate(){generation++;controller?.abort();controller=undefined;value=undefined;expires=0;pending=undefined;},get(){
+  if(value!==undefined&&now()<expires)return Promise.resolve(value);
+  if(pending)return pending;
+  const own=generation,job=new AbortController();controller=job;
+  const task=Promise.resolve().then(()=>load(job.signal)).then(result=>{if(own===generation){value=result;expires=now()+ttl;}return result;});
+  pending=task;
+  const clear=()=>{if(pending===task){pending=undefined;controller=undefined;}};task.then(clear,clear);return task;
+ }};
+}

@@ -15,7 +15,7 @@ const ctx=vm.createContext({}),mods=new Map(),all=new Set();
 function resolve(spec,from){assert(spec.startsWith('.'),`nonrelative: ${from} ${spec}`);const resolved=path.posix.normalize(path.posix.join(path.posix.dirname(from),spec));assert(files[resolved],`missing ${from} -> ${resolved}`);return resolved;}
 function get(name){assert(files[name],name);if(!mods.has(name))mods.set(name,new vm.SourceTextModule(read(name).toString(),{context:ctx,identifier:name}));return mods.get(name);}
 function walk(name){if(all.has(name))return;all.add(name);const module=get(name);for(const spec of module.dependencySpecifiers)walk(resolve(spec,name));for(const m of read(name).toString().matchAll(/\bimport\(\s*(['"])(\.[^'"\n]+)\1\s*\)/g))walk(resolve(m[2],name));}
-for(const name of ['local-library.html','local-reader.html','index.html','microsoft-oauth-return.html']){
+for(const name of ['local-library.html','local-reader.html','index.html','microsoft-oauth-return.html','google-oauth.html']){
  const html=read(name).toString();for(const [,url] of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)){assert(url.startsWith(base),url);const rel=new URL(url,'https://test.invalid').pathname.slice(base.length);assert(files[rel],rel);if(rel.endsWith('.mjs'))walk(rel);}
 }
 for(const name of all){const module=get(name);if(module.status==='unlinked')await module.link((spec,from)=>get(resolve(spec,from.identifier)));}
@@ -60,6 +60,12 @@ await browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-re
 await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',body:new Blob(['plaintext'])}));
 const profileEnvelope=new Blob(['MUNLOOM-ENCRYPTED/1\n',new Uint8Array(100)]);
 await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',etag:'"old"',body:profileEnvelope});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].redirect,'error');await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-reading',method:'GET'}));console.log('STANDALONE_PROFILE_TRANSPORT_PASS');
+
+// Dedicated create-only split object boundary; never broaden ordinary fetch.
+const splitName='a'.repeat(64)+'.0000.munloom-part',splitUrl='https://remote.invalid/backup/'+splitName;
+for(const url of [origin+'/'+splitName,'http://remote.invalid/'+splitName,splitUrl+'?token=x','https://remote.invalid/arbitrary.munloom-part','https://user@remote.invalid/'+splitName])await assert.rejects(browser.__munloomSplitTransfer({url,method:'GET'}));
+await assert.rejects(browser.__munloomSplitTransfer({url:splitUrl,method:'DELETE'}));await assert.rejects(browser.__munloomSplitTransfer({url:splitUrl,method:'PUT',body:new Blob([])}));await assert.rejects(browser.fetch(splitUrl));
+await browser.__munloomSplitTransfer({url:splitUrl,method:'PUT',body:new Blob(['fixture']),bearer:'fixture'});assert.equal(calls.at(-1)[1].headers.get('if-none-match'),'*');assert.equal(calls.at(-1)[1].headers.get('authorization'),'Bearer fixture');assert.equal(calls.at(-1)[1].credentials,'omit');assert.equal(calls.at(-1)[1].redirect,'error');assert.equal(calls.at(-1)[1].cache,'no-store');console.log('STANDALONE_SPLIT_TRANSPORT_PASS');
 
 // Exercise the generated standalone status watcher, including a transient
 // message failure and lifecycle cancellation. No fake browser qualification.

@@ -32,13 +32,13 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   check(signal);const gen=++generation;await init(signal);if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');let target=current,stack=[...trail],labels=[...names],page='';
   if(reset){stack=[];labels=[];target=root;}else if(folder){if(!rows.has(folder)||!folder.folder)throw Error('Unknown cloud folder');target=folder.key;stack.push(target);labels.push(folder.name);}else if(up){stack.pop();labels.pop();target=stack.at(-1)||root;}else if(next){if(!cursor)throw Error('No further cloud page');page=cursor;}
   const endpoint=google?GOOGLE:itemUrl(target)+'/children';let url;
-  if(google){url=query(endpoint,{q:`'${target}' in parents and trashed = false`,fields:`nextPageToken,files(${gFields})`,pageSize:'100',...(page?{pageToken:page}:{})});}
+  if(google){url=query(endpoint,{q:`'${target}' in parents and trashed = false`,fields:`nextPageToken,incompleteSearch,files(${gFields})`,pageSize:'100',...(page?{pageToken:page}:{})});}
   else if(page){const u=new URL(page);if(u.origin!=='https://graph.microsoft.com'||u.pathname!==new URL(endpoint).pathname||u.username||u.password||u.hash||u.href.length>8192)throw Error('Unexpected Graph next page URL');url=u.href;}
   else url=query(endpoint,{'$select':mFields,'$top':'100'});
   const result=await json(url,signal),items=google?result.files:result.value,nextPage=(google?result.nextPageToken:result['@odata.nextLink'])||'';
   if(!Array.isArray(items)||items.length>200||typeof nextPage!=='string'||nextPage.length>8192||nextPage&&nextPage===page)throw Error('Invalid cloud listing');
   const entries=items.map(r=>entry(r,target)).filter(Boolean).map(Object.freeze);if(new Set(entries.map(e=>e.key)).size!==entries.length)throw Error('Duplicate cloud listing item');
-  check(signal);if(gen!==generation)throw Error('Cloud listing superseded');current=target;trail=stack;names=labels;cursor=nextPage;rows=new Set(entries);return {entries,hasNext:!!cursor,canUp:stack.length>0,path:labels.length?'/'+labels.join('/'):'/',trail:[...stack]};
+  check(signal);if(gen!==generation)throw Error('Cloud listing superseded');current=target;trail=stack;names=labels;cursor=nextPage;rows=new Set(entries);return {entries,hasNext:!!cursor,canUp:stack.length>0,path:labels.length?'/'+labels.join('/'):'/',trail:[...stack],...(google&&result.incompleteSearch===true?{complete:false}:{})};
  }
  async function readStable(item,{signal}={}){
   check(signal);if(!rows.has(item)||item.folder||!item.readable)throw Error('Cloud file unavailable');const gen=generation,url=itemUrl(item.key),fields=google?gFields:mFields+',@microsoft.graph.downloadUrl';

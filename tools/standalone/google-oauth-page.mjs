@@ -1,0 +1,18 @@
+import {GOOGLE_GIS,parseGoogleRequest,requestGoogleToken,googleResult,googleFailure} from './google-oauth.mjs';
+const status=document.getElementById('oauth-status'),button=document.getElementById('oauth-connect'),cancel=document.getElementById('oauth-cancel');
+const request=parseGoogleRequest(location.hash),parent=window.opener;
+// Only client ID and random state arrive in the fragment; clear it before
+// loading any third-party code. Never write token data into document or URL.
+history.replaceState(null,'',location.pathname);
+let done=false,controller=new AbortController();
+function send(value){if(done)return;done=true;controller.abort();button.disabled=cancel.disabled=true;try{parent?.postMessage(value,location.origin);}catch{} }
+function fail(){status.textContent='Google authorization failed or was cancelled. Return to Munloom.';send(googleFailure(request?.state));}
+if(!request||!parent){status.textContent='No active Munloom authorization request. Close this window.';cancel.onclick=()=>window.close();}
+else{
+ cancel.onclick=()=>{fail();window.close();};
+ const ready=()=>{if(done)return;if(typeof window.google?.accounts?.oauth2?.initTokenClient!=='function'){fail();return;}status.textContent='Ready. Select a Google account and grant read-only Drive access.';button.disabled=false;};
+ button.onclick=async()=>{if(done)return;button.disabled=true;status.textContent='Waiting for Google authorization…';try{const token=await requestGoogleToken(window.google?.accounts?.oauth2,request.clientId,{signal:controller.signal});status.textContent='Authorized. Return to Munloom.';send(googleResult(request.state,token));}catch{if(!done)fail();}};
+ // The app never loads this script in its shelf or reader. The separate page
+ // still shares the deployment origin, so the Google script must be trusted.
+ if(window.google?.accounts?.oauth2)ready();else{const script=document.createElement('script');script.src=GOOGLE_GIS;script.async=true;script.referrerPolicy='no-referrer';script.onload=ready;script.onerror=fail;document.head.append(script);}
+}

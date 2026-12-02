@@ -1,11 +1,11 @@
 import {registerFolder,registerLinked,isDirectSource} from './source-store.mjs';
-import {tr,button as action} from './source-ui.mjs';
+import {tr,button as action,labelText} from './source-ui.mjs';
 import {isLocalReadingSource} from './scripts/rebuild/shared/document-source-types.mjs';
 // Read-only, bounded on-demand traversal. Explicitly saved directory/file
 // handles live in the standalone source catalog.
 export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
   if(typeof globalThis.showDirectoryPicker!=='function')return;
-  const button=document.createElement('button');button.type='button';button.dataset.standaloneFolder='true';button.textContent=tr('폴더 탐색','Browse folder');panel.append(button);
+  const button=document.createElement('button');button.type='button';button.dataset.standaloneFolder='true';labelText(button,'폴더 탐색','Browse folder');panel.append(button);
   let picking=false;
   button.onclick=async()=>{
     if(picking)return;picking=true;button.disabled=true;
@@ -18,13 +18,13 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
   app.standaloneBrowseFolder=open;
   function open(root){
     const dialog=document.createElement('dialog');dialog.className='standalone-folder-dialog';
-    const title=document.createElement('h2');title.textContent=tr('폴더 탐색','Browse folder');
-    const note=document.createElement('p');note.textContent=tr('읽기 전용입니다. 지원 파일은 임시 읽기 또는 원본 연결이 가능하며 일반 가져오기는 복사합니다.','Read only. Supported files allow temporary reading or saved links; normal import copies files.');
+    const title=document.createElement('h2');labelText(title,'폴더 탐색','Browse folder');
+    const note=document.createElement('p');labelText(note,'읽기 전용입니다. 지원 파일은 임시 읽기 또는 원본 연결이 가능하며 일반 가져오기는 복사합니다.','Read only. Supported files allow temporary reading or saved links; normal import copies files.');
     const remember=action('폴더 연결 저장','Remember folder',async()=>{try{await registerFolder(root);remember.disabled=true;await app.standaloneRefreshSources?.();}catch(e){status.textContent=String(e.message||e);}});
     const breadcrumb=document.createElement('p');breadcrumb.setAttribute('data-user-content','');
-    const back=document.createElement('button');back.type='button';back.textContent=tr('상위 폴더','Parent folder');
-    const more=document.createElement('button');more.type='button';more.textContent=tr('더 보기','More');
-    const close=document.createElement('button');close.type='button';close.textContent=tr('닫기','Close');
+    const back=document.createElement('button');back.type='button';labelText(back,'상위 폴더','Parent folder');
+    const more=document.createElement('button');more.type='button';labelText(more,'더 보기','More');
+    const close=document.createElement('button');close.type='button';labelText(close,'닫기','Close');
     const status=document.createElement('p');status.setAttribute('role','status');
     const list=document.createElement('div');list.className='standalone-folder-list';
     let stack=[root],iterator=null,epoch=0,busy=false,closed=false,done=false;
@@ -56,7 +56,7 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
           if(handle.kind==='file'&&isDirectSource(handle.name)){
             const row=document.createElement('div');row.className='standalone-source-row';row.append(item);
             const quick=action('임시 읽기','Temporary read',async()=>{if(closed||busy)return;busy=true;try{const file=await handle.getFile();closeDialog();app.standaloneOpenTemporary(file);}catch(e){status.textContent=String(e.message||e);}finally{busy=false;}});
-            const link=action('연결 저장','Save link',async()=>{if(closed||busy)return;busy=true;try{await registerLinked(handle);link.disabled=true;await app.standaloneRefreshSources?.();status.textContent=tr('연결 저장 완료','Connection saved');}catch(e){status.textContent=String(e.message||e);}finally{busy=false;}});
+            const link=action('연결 저장','Save link',async()=>{if(closed||busy)return;busy=true;try{await registerLinked(handle);link.disabled=true;await app.standaloneRefreshSources?.();labelText(status,'연결 저장 완료','Connection saved');}catch(e){status.textContent=String(e.message||e);}finally{busy=false;}});
             row.append(quick,link);list.append(row);
           }else list.append(item);
         }

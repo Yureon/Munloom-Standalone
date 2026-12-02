@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
+const root=path.resolve(process.argv[2]),load=n=>import(pathToFileURL(path.join(root,n)).href);
+const {parseDirect}=await load('source-store.mjs');
+const {previewAddress,resumePreview,visiblePreviewOffset}=await load('preview-resume.mjs');
+const id='local-'+'c'.repeat(64),token=id.slice(6),body=('EP.1: Intro\r\n\r\n'+'문장😀 hello.\r\n\r\n'.repeat(4000)+'EP.2: End\r\n'+ '끝'.repeat(32000));
+const parsed=await parseDirect(new File([body],'fixture.txt'),token);
+const text=parsed.text.slice(0,65536).replace(/[\uD800-\uDBFF]$/,''),hash=parsed.book.contentHash;
+const snapshot={...parsed,readTextRange:(a,b)=>parsed.text.slice(a,b)};
+const first=previewAddress(snapshot,id,hash,text,0);assert(first);assert.equal(first.fileCharIndex,0);
+const cross=text.indexOf('😀',30000),address=previewAddress(snapshot,id,hash,text,cross+1);assert(address);assert.equal(address.fileCharIndex,cross);assert(address.chunk>1);
+const chunk=parsed.manifest.chunks[address.chunk-1],block=chunk.blocks[address.blockIndex];assert.equal(address.globalBlockIndex,chunk.blockStart+block.index);assert.equal(address.charIndex+chunk.charStart,cross);assert(cross>=block.charStart&&cross<block.charEnd);
+const gap=text.indexOf('\n\n');const next=previewAddress(snapshot,id,hash,text,gap);assert(next.fileCharIndex>=gap+2);
+for(const bad of [-1,NaN,text.length,1.5])assert.equal(previewAddress(snapshot,id,hash,text,bad),null);
+assert.equal(previewAddress(snapshot,id,hash,'X'+text.slice(1),cross),null);
+assert.equal(previewAddress(snapshot,id,'d'.repeat(64),text,cross),null);
+assert.equal(previewAddress(snapshot,'local-'+'b'.repeat(64),hash,text,cross),null);
+assert.equal(previewAddress({...snapshot,manifest:{...snapshot.manifest,contentHash:'d'.repeat(64)}},id,hash,text,cross),null);
+let calls=[],stored={globalBlockIndex:91},read=async()=>snapshot;
+const app={state:{current:{novel:{id},contentHash:hash},readerSessionId:7,readerPositionInputVersion:2,loadedChunks:new Map(),progress:{byNovel:{[id]:stored}}},api:{book:()=>read()},reader:{goPosition:async a=>{calls.push(a);app.state.readerSessionId++;app.state.loadedChunks.set(a.chunk,{});}}};
+assert.deepEqual(await resumePreview(app,id,text,cross),address);assert.equal(calls.length,1);assert.equal(app.state.progress.byNovel[id],stored);
+assert.equal(await resumePreview(app,id,text,cross,()=>false),null);assert.equal(calls.length,1);
+app.state.standaloneDirectBootPending=true;assert.equal(await resumePreview(app,id,text,cross),null);app.state.standaloneDirectBootPending=false;
+read=async()=>{app.state.readerPositionInputVersion++;return snapshot;};assert.equal(await resumePreview(app,id,text,cross),null);assert.equal(calls.length,1);
+read=async()=>{app.state.readerSessionId++;return snapshot;};assert.equal(await resumePreview(app,id,text,cross),null);assert.equal(calls.length,1);
+let active=true;read=async()=>{active=false;return snapshot;};assert.equal(await resumePreview(app,id,text,cross,()=>active),null);assert.equal(calls.length,1);
+read=async()=>snapshot;app.reader.goPosition=async()=>{throw Error('fixture jump failure');};await assert.rejects(resumePreview(app,id,text,cross),/fixture jump failure/);
+// Geometry adapter: caret offset is returned only for the visible preview's
+// own text node, with a visible glyph, never for the enclosing panel.
+const box={left:0,right:300,top:0,bottom:100,width:300};const glyph={left:10,right:20,top:0,bottom:20,width:10};
+const node={nodeType:3,data:text,length:text.length},pre={firstChild:node,lastChild:node,clientLeft:0,clientTop:0,clientWidth:300,clientHeight:100,getBoundingClientRect:()=>box};
+const doc={defaultView:{innerWidth:800,innerHeight:600,getComputedStyle:()=>({paddingLeft:'0',paddingRight:'0',lineHeight:'20',direction:'ltr'})},elementFromPoint:()=>pre,caretPositionFromPoint:()=>({offsetNode:node,offset:cross+1}),createRange:()=>({setStart(){},setEnd(){},getClientRects:()=>[glyph]})};pre.ownerDocument=doc;const panel={getBoundingClientRect:()=>box};
+assert.equal(visiblePreviewOffset(pre,panel),cross);doc.caretPositionFromPoint=()=>({offsetNode:{},offset:cross});assert.equal(visiblePreviewOffset(pre,panel),null);
+const source=fs.readFileSync(path.join(root,'source-ui.mjs'),'utf8');assert(source.includes("dismiss.dataset.previewAction='default'"));assert(source.includes("resume.dataset.previewAction='resume'"));assert(source.includes('rememberPosition&&!confirm'));assert(source.includes("scanPanel.dataset.textScan!=='ready'"));
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));assert(manifest.files['preview-resume.mjs']);
+console.log(JSON.stringify({pass:'standalone-stage30-preview-handoff',verifiedPrefixChars:text.length,crossChunk:address.chunk,fileCharIndex:cross,unicodeBoundary:true,paragraphGap:true,staleSessionRejected:true,staleInputRejected:true,explicitOnly:true,progressWrite:false,geometryMock:true,browser:false}));
