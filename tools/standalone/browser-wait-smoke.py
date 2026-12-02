@@ -3,7 +3,7 @@
 import ast, json, pathlib, subprocess, tempfile, unittest, hashlib
 from unittest.mock import patch
 from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, SDK_NAME, prepare_google_fixture_site, unexpected_requests
-from browser_wait import wait_condition
+from browser_wait import wait_condition, enter_text
 
 class Target:
     def __init__(self, results):
@@ -70,8 +70,9 @@ class Polling(unittest.TestCase):
                 self.assertEqual(len(t.calls),1)
     def test_guarded_search_uses_user_input(self):
         s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
-        self.assertIn("query=search.locator('input[type=search]');query.click()",s)
-        self.assertIn("query.press_sequentially('Stage10 Remote Fixture')",s)
+        self.assertIn("query=search.locator('input[type=search]')",s)
+        self.assertIn("enter_text(query, 'Stage10 Remote Fixture')",s)
+        self.assertIn("enter_text(query, 'Stage35 Indexed Fixture')",s)
         self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
     def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
@@ -144,5 +145,28 @@ class Polling(unittest.TestCase):
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='wait_for_function' for n in calls))
         self.assertGreaterEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='wait_condition' for n in calls),20)
         self.assertNotIn('bypass_csp',p.read_text())
+
+
+class TextEntry(unittest.TestCase):
+    def test_user_interaction_order(self):
+        from unittest.mock import Mock, call
+        field=Mock();field.input_value.return_value='new value'
+        enter_text(field,'new value')
+        self.assertEqual(field.mock_calls,[call.click(),call.press('ControlOrMeta+a'),call.press('Backspace'),call.press_sequentially('new value'),call.input_value()])
+
+    def test_empty_input_and_mismatch(self):
+        from unittest.mock import Mock
+        field=Mock();field.input_value.return_value=''
+        enter_text(field,'')
+        field.press_sequentially.assert_not_called()
+        with self.assertRaisesRegex(AssertionError,'did not retain') as result:
+            enter_text(field,'fixture-secret')
+        self.assertNotIn('fixture-secret',str(result.exception))
+
+    def test_browser_harness_uses_trusted_input(self):
+        tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
+        calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
+        self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
+        self.assertEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='enter_text' for n in calls),5)
 
 if __name__=='__main__': unittest.main()

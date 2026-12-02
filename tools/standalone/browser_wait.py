@@ -50,3 +50,21 @@ def wait_condition(target, expression, *, arg=_NO_ARG, timeout=45000):
                 message += f' (navigation context retries: {navigation_retries})'
             raise TimeoutError(message) from last_navigation_error
         sleep(min(0.1, remaining))
+
+
+def enter_text(locator, value):
+    """Use trusted user input, including fields protected against autofill.
+
+    fill() waits for editability before dispatching input, which deadlocks
+    on controls unlocked only by pointer or keyboard interaction. Clicking
+    and typing also preserves the app's trusted user-edit detection. Never
+    remove readonly attributes or invoke the application's guard directly.
+    """
+    locator.click()
+    locator.press('ControlOrMeta+a')
+    locator.press('Backspace')
+    if value:
+        locator.press_sequentially(value)
+    if locator.input_value() != value:
+        # Do not include credentials or typed content in the failure log.
+        raise AssertionError('Text entry did not retain the requested value')

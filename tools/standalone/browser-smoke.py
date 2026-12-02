@@ -2,7 +2,7 @@
 """Real browser qualification against only a static HTTP server, never Express."""
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
-from browser_wait import wait_condition
+from browser_wait import wait_condition, enter_text
 from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert cloud_split.locator('input[type=password]').count()==2
             assert cloud_split.locator('#standalone-cloud-split-files').is_visible()
             assert cloud_split.locator('[data-remote-split-direct]').count()==1
-            cloud_split.locator('input[type=password]').first.fill('fixture-write-token')
+            enter_text(cloud_split.locator('input[type=password]').first, 'fixture-write-token')
             cloud_split.locator('select').select_option('onedrive')
             assert cloud_split.locator('input[type=password]').first.input_value()==''
             cloud_split.locator('summary').click()
@@ -384,13 +384,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-remote-library').wait_for(state='detached',timeout=10000)
             # Stage 34: use the actual UI with an injected in-memory listing;
             # the production bootstrap continues to own real network access.
-            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs');const host=document.createElement('div');host.id='stage34-remote-fixture';document.body.append(host);window.__stage34Closed=0;installRemoteLibrary(host,{}, {createSession:async config=>{if(config.endpoint!=='https://fixture.invalid/ui/')throw Error('wrong fixture endpoint');return {supportsRange:false,async list(){return {path:'/ui/',entries:[{name:'Fixture.txt',key:config.endpoint+'Fixture.txt',folder:false,size:20,readable:true}],trail:[],hasNext:false,canUp:false};},close(){window.__stage34Closed++;}};}});}""",base)
+            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs');const host=document.createElement('div');host.id='stage34-remote-fixture';document.body.append(host);window.__stage34Closed=0;installRemoteLibrary(host,{}, {createSession:async config=>{if(config.endpoint!=='https://fixture.invalid/ui/'||config.credentials?.password!=='fixture-only-password')throw Error('wrong fixture connection input');return {supportsRange:false,async list(){return {path:'/ui/',entries:[{name:'Fixture.txt',key:config.endpoint+'Fixture.txt',folder:false,size:20,readable:true}],trail:[],hasNext:false,canUp:false};},close(){window.__stage34Closed++;}};}});}""",base)
             page.locator('#stage34-remote-fixture button').click()
             remote_fixture=page.locator('.standalone-remote-library[open]')
             assert remote_fixture.locator('[data-remote-view=connection]').is_visible()
             assert remote_fixture.locator('[data-remote-view=browse]').is_hidden()
-            remote_fixture.locator('[data-remote-endpoint]').fill('https://fixture.invalid/ui/')
-            remote_fixture.locator('[data-remote-secret]').fill('fixture-only-password')
+            enter_text(remote_fixture.locator('[data-remote-endpoint]'), 'https://fixture.invalid/ui/')
+            enter_text(remote_fixture.locator('[data-remote-secret]'), 'fixture-only-password')
             page.once('dialog',lambda dialog:dialog.accept())
             remote_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
             wait_condition(page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
@@ -447,9 +447,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             recent.locator('summary').click()
             search=page.locator('.standalone-source-panel').filter(has=page.locator('input[type=search]')).nth(1)
             search.locator('summary').click()
-            query=search.locator('input[type=search]');query.click()
-            query.press_sequentially('Stage10 Remote Fixture')
-            assert query.input_value()=='Stage10 Remote Fixture'
+            query=search.locator('input[type=search]')
+            enter_text(query, 'Stage10 Remote Fixture')
             search.locator('[data-unified-filter]').select_option('ordinary')
             wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
             search.locator('[data-unified-filter]').select_option('remote')
@@ -463,7 +462,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Stage 35: a saved index is searchable without connecting or downloading.
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const {createRemoteIndexStore,indexIdentity}=await import(base+'remote-index.mjs');const p=createProfileStore().load().profiles.find(p=>p.id===id);await createRemoteIndexStore().put(p,{schema:1,identity:indexIdentity(p,location.origin),at:Date.now(),truncated:true,pages:1,rows:[{name:'Stage35 Indexed Fixture.txt',key:'https://fixture.invalid/books/indexed.txt',trail:[],path:'/books/',size:20,readable:true}]});}""",{'base':base,'id':profile_id})
             search.locator('[data-unified-filter]').select_option('remote-index')
-            query.fill('Stage35 Indexed Fixture')
+            enter_text(query, 'Stage35 Indexed Fixture')
             indexed=search.locator('[data-unified-kind=remote-index]')
             indexed.wait_for(timeout=15000)
             indexed.get_by_role('button').click(timeout=15000)
