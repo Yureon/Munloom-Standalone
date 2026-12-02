@@ -35,6 +35,39 @@ class Polling(unittest.TestCase):
         t=Target([RuntimeError('fixture JS error')])
         with self.assertRaisesRegex(RuntimeError,'fixture JS error'):
             wait_condition(t,'bad()')
+    def test_frame_navigation_then_ready(self):
+        error=RuntimeError('Frame.evaluate: Execution context was destroyed, most likely because of a navigation')
+        t=Target([False,error,False,True])
+        with patch('browser_wait.sleep') as delay:
+            self.assertTrue(wait_condition(t,'window.ready',timeout=500))
+        self.assertEqual(t.calls,[('() => Boolean(window.ready)',)]*4)
+        self.assertEqual(delay.call_count,3)
+    def test_page_navigation_preserves_argument(self):
+        error=RuntimeError('Page.evaluate: Execution context was destroyed, most likely because of a navigation')
+        t=Target([error,True])
+        with patch('browser_wait.sleep'):
+            self.assertTrue(wait_condition(t,'id=>window.id===id',arg='fixture'))
+        self.assertEqual(t.calls,[('id=>window.id===id','fixture')]*2)
+    def test_navigation_retries_do_not_extend_deadline(self):
+        error=RuntimeError('Frame.evaluate: Execution context was destroyed, most likely because of a navigation')
+        t=Target([error,error])
+        with patch('browser_wait.monotonic',side_effect=[0,.01,.02]),patch('browser_wait.sleep') as delay:
+            with self.assertRaisesRegex(TimeoutError,'after 15ms: false .*navigation context retries: 2') as caught:
+                wait_condition(t,'false',timeout=15)
+        self.assertIs(caught.exception.__cause__,error)
+        self.assertEqual(delay.call_count,1)
+    def test_non_navigation_errors_fail_immediately(self):
+        for message in ('Frame.evaluate: Frame was detached',
+                        'Page.evaluate: Target page, context or browser has been closed',
+                        'Frame.evaluate: Error: Execution context was destroyed, most likely because of a navigation',
+                        'Page.evaluate: ReferenceError: window.ready is not defined'):
+            with self.subTest(message=message),patch('browser_wait.sleep') as delay:
+                error=RuntimeError(message);t=Target([error,True])
+                with self.assertRaises(RuntimeError) as caught:
+                    wait_condition(t,'window.ready')
+                self.assertIs(caught.exception,error)
+                delay.assert_not_called()
+                self.assertEqual(len(t.calls),1)
     def test_guarded_search_uses_user_input(self):
         s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
         self.assertIn("query=search.locator('input[type=search]');query.click()",s)
