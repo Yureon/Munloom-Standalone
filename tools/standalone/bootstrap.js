@@ -67,13 +67,24 @@
     return exchangeMicrosoftCode(args,nativeFetch);
   },writable:false,configurable:false});
   if ('serviceWorker' in navigator && isSecureContext) {
+    const dataset=document.documentElement.dataset;
+    dataset.standaloneWorkerState='registering';
     navigator.serviceWorker.register(base+'sw.js',{scope:base,updateViaCache:'none'}).then(reg => {
-      const notify = () => document.documentElement.dataset.standaloneUpdate = 'ready';
+      const notify = () => dataset.standaloneUpdate = 'ready';
+      const observe=worker=>{
+        if(!worker)return;
+        const update=()=>{
+          dataset.standaloneWorkerState=worker.state;
+          if(worker.state==='redundant'&&!navigator.serviceWorker.controller&&!reg.active)dataset.standaloneCacheError='true';
+          if(worker.state==='installed'&&navigator.serviceWorker.controller)notify();
+          if(worker.state==='activated')delete dataset.standaloneCacheError;
+        };
+        worker.addEventListener('statechange',update);update();
+      };
+      dataset.standaloneWorkerState='registered';
+      observe(reg.installing||reg.waiting||reg.active);
       if(reg.waiting && navigator.serviceWorker.controller) notify();
-      reg.addEventListener('updatefound',()=>{
-        const w=reg.installing;
-        w?.addEventListener('statechange',()=>{if(w.state==='installed' && navigator.serviceWorker.controller)notify();});
-      });
-    }).catch(error=>{document.documentElement.dataset.standaloneCacheError='true';console.warn('Offline preparation failed',error);});
-  }
+      reg.addEventListener('updatefound',()=>observe(reg.installing));
+    }).catch(error=>{dataset.standaloneWorkerState='registration-failed';dataset.standaloneCacheError='true';console.warn('Offline preparation failed',error);});
+  }else if(typeof document!=='undefined')document.documentElement.dataset.standaloneWorkerState='unavailable';
 })();

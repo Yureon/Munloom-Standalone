@@ -39,8 +39,8 @@ self.addEventListener('message',event=>{
   const type=event.data?.type,port=event.ports?.[0];
   if(!port||!['TXT_READER_PREPARE_LOCAL_APP','TXT_READER_LOCAL_APP_STATUS','TXT_READER_PREPARE_OFFLINE'].includes(type))return;
   event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE);let missing=0;
-    for(const path of keys.keys())if(!await cache.match(urlFor(path)))missing++;
+    const cache=await caches.open(CACHE),present=new Set((await cache.keys()).map(request=>request.url));let missing=0;
+    for(const path of keys.keys())if(!present.has(urlFor(path)))missing++;
     port.postMessage({ok:missing===0,ready:missing===0,missing,build:'rebuild-v1222',revision:REVISION});
   })().catch(error=>port.postMessage({ok:false,ready:false,error:String(error.message)})));
 });

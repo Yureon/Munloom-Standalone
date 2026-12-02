@@ -9,6 +9,9 @@ from playwright.sync_api import sync_playwright
 class Handler(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.mjs':'text/javascript','.js':'text/javascript'}
     def log_message(self,*args):pass
+    def do_GET(self):
+        self.server.fixture_gets.append(self.path.split('?',1)[0])
+        super().do_GET()
 
 parser=argparse.ArgumentParser();parser.add_argument('site',type=pathlib.Path);parser.add_argument('--browser',default='chromium',choices=['chromium','webkit','firefox']);parser.add_argument('--executable');parser.add_argument('--evidence-dir',type=pathlib.Path);args=parser.parse_args()
 site=args.site.resolve();manifest=json.loads((site/'standalone-assets.json').read_text());base=manifest['base']
@@ -17,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
     if base=='/': webroot=site
     else:
         dest=root/base.strip('/');dest.parent.mkdir(parents=True,exist_ok=True);dest.symlink_to(site,target_is_directory=True);webroot=root
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(webroot)));threading.Thread(target=server.serve_forever,daemon=True).start()
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(webroot)));server.fixture_gets=[];threading.Thread(target=server.serve_forever,daemon=True).start()
     url=f'http://127.0.0.1:{server.server_port}{base}';errors=[];requests=[];bad_responses=[]
     with sync_playwright() as p:
         options={'headless':True,'locale':'ko-KR','viewport':{'width':820,'height':1180}}
@@ -27,6 +30,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             context.on('request',lambda r:requests.append((r.method,r.url)))
             page=context.pages[0] if context.pages else context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:bad_responses.append((r.status,r.url)) if r.status>=400 else None)
             page.goto(url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+            page.bring_to_front()
             wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             assert page.locator('#library-server-page-link').is_hidden()
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
@@ -93,7 +97,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # then open the reconnect dialog without contacting any provider.
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})
             search=page.locator('.standalone-source-panel').filter(has=page.locator('input[type=search]')).nth(1)
-            search.locator('summary').click();search.locator('input[type=search]').fill('Stage10 Remote Fixture')
+            search.locator('summary').click()
+            query=search.locator('input[type=search]');query.click()
+            query.press_sequentially('Stage10 Remote Fixture')
+            assert query.input_value()=='Stage10 Remote Fixture'
             search.locator('.standalone-source-row button').first.click(timeout=15000)
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             assert page.locator('[data-remote-profiles]').input_value()==profile_id
@@ -331,6 +338,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     u=urlsplit(value);return u.scheme+'://'+u.netloc+u.path if u.scheme in ('http','https') else u.scheme+':'
                 args.evidence_dir.mkdir(parents=True,exist_ok=True)
                 evidence={'browser':args.browser,'base':base,'errorType':type(error).__name__,'requests':[(m,safe_url(u)) for m,u in requests[-200:]],'badResponses':[(status,safe_url(u)) for status,u in bad_responses[-100:]],'pageErrorCount':len(errors)}
+                evidence['staticHostGets']={'total':len(server.fixture_gets),'worker':server.fixture_gets.count(base+'sw.js'),'unique':len(set(server.fixture_gets)),'last':server.fixture_gets[-30:]}
+                try:
+                    evidence['offlineState']=page.evaluate("""async ({base,revision})=>{const d=document.documentElement.dataset,w=navigator.serviceWorker;const result={secure:isSecureContext,hidden:document.hidden,online:navigator.onLine,ready:d.localAppReady??null,registration:d.standaloneWorkerState??null,cacheError:d.standaloneCacheError??null,statusError:d.standaloneStatusError??null,controller:w?.controller?.state??null};const bounded=(p)=>Promise.race([p,new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);try{const r=await bounded(w?.getRegistration(base));result.registrationStates=r?{installing:r.installing?.state??null,waiting:r.waiting?.state??null,active:r.active?.state??null}:null;const names=await bounded(caches.keys());const name='munloom-standalone:'+base+':'+revision;result.expectedCache=names?.includes(name)??null;if(result.expectedCache){const c=await bounded(caches.open(name));const keys=c&&await bounded(c.keys());result.cachedAssets=keys?.length??null;}}catch(e){result.probeError=e.name;}return result;}""",{'base':base,'revision':manifest['revision']})
+                except Exception as probe_error:evidence['offlineState']={'probeError':type(probe_error).__name__}
                 (args.evidence_dir/'failure.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')
                 try:page.screenshot(path=str(args.evidence_dir/'fixture-failure.png'),timeout=5000)
                 except Exception:pass

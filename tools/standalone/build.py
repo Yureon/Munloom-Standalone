@@ -34,6 +34,21 @@ def build(output,base):
             data=p.read_bytes()
             if p.suffix in ('.mjs','.js','.html','.css'):
                 text=data.decode('utf-8')
+                if name=='scripts/rebuild/core/offline-shell.mjs':
+                    # Standalone status is a single cache-key lookup; retry transient
+                    # message delivery failures without changing the server watcher.
+                    text=patch(text,")),90000);\n    signal.addEventListener('abort',abort,{once:true});",")),20000);\n    signal.addEventListener('abort',abort,{once:true});")
+                    text=patch(text,'let pending=null,lastWorker,lastPrepare,paused=false,disposed=false;','let pending=null,lastWorker,lastPrepare,paused=false,disposed=false,retryTimer=0,retryWorker=null,retries=0;')
+                    text=patch(text,'const cancel = () => { pending?.abort(); pending=null; };','const cancel = () => { clearTimeout(retryTimer);retryTimer=0;pending?.abort(); pending=null; };')
+                    text=patch(text,'if (!worker) return; // controllerchange starts the first request.', 'if (!worker) return; // controllerchange starts the first request.\n    if(retryWorker!==worker){retryWorker=worker;retries=0;}')
+                    text=patch(text,'if(value?.ready!==true)lastWorker=undefined;','''if(value?.ready!==true){
+        lastWorker=undefined;
+        if(retries<3){document.documentElement.dataset.standaloneStatusError='retrying';retries++;retryTimer=setTimeout(refresh,2000);}
+        else document.documentElement.dataset.standaloneStatusError='true';
+      }else{retries=0;delete document.documentElement.dataset.standaloneStatusError;}''')
+                    text=patch(text,'if (pending) { cancel();lastWorker=undefined; }','if (pending||retryTimer) { cancel();lastWorker=undefined; }')
+                    text=patch(text,'const resume = () => { paused=false;refresh(); };','const resume = () => { paused=false;retries=0;refresh(); };')
+                    text=patch(text,'  refresh();\n  return () => {','  refresh();\n  workers.ready?.then(()=>{if(!disposed&&!pending&&!retryTimer)refresh();}).catch(()=>{});\n  return () => {')
                 if name=='scripts/rebuild/features/hardware-input.mjs':
                     text=patch(text,'const active=()=>!disposed && pageActive',"const active=()=>!doc.querySelector?.('.standalone-temporary[open]') && !disposed && pageActive")
                 if name=='scripts/rebuild/local/library-backup.mjs':

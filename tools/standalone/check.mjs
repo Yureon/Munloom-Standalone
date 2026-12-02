@@ -23,7 +23,7 @@ assert(all.has('standalone-library.mjs')&&all.has('scripts/rebuild/local/reader-
 const pwa=JSON.parse(read('manifest.json'));assert.equal(pwa.start_url,base+'local-library.html');assert.equal(pwa.scope,base);
 // Run the actual generated worker in a deterministic CacheStorage adapter.
 const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false;
-const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return {async put(key,value){store.set(String(key),value.clone());},async match(key){return store.get(String(key))?.clone();}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);}};
+const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return {async put(key,value){store.set(String(key),value.clone());},async match(key){return store.get(String(key))?.clone();},async keys(){return [...store.keys()].map(url=>({url}));}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);}};
 const sandbox=vm.createContext({self:{location:{origin},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
 vm.runInContext(read('sw.js').toString(),sandbox);
 async function event(type,props={}){let promise;registered[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;}
@@ -31,6 +31,7 @@ const own='munloom-standalone:'+base+':'+revision;const unrelated='other-app';aw
 tamper='index.html';await assert.rejects(event('install'),/integrity mismatch/);assert(!stores.has(own));tamper='';await event('install');assert.equal(stores.get(own).size,Object.keys(files).length);await event('activate');assert(claimed&&stores.has(unrelated));
 const request={url:origin+base+'local-reader.html?novelId=test',method:'GET'};const before=requests;const cached=await event('fetch',{request});assert.equal(digest(Buffer.from(await cached.arrayBuffer())),files['local-reader.html']);assert.equal(requests,before);
 assert.equal(await event('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
+let status;const statusPort={postMessage(v){status=v;}};await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);const missingKey=origin+base+'index.html',previous=stores.get(own).get(missingKey);stores.get(own).delete(missingKey);await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,false);assert.equal(status.missing,1);stores.get(own).set(missingKey,previous);console.log('STANDALONE_CACHE_KEYS_STATUS_PASS');
 const key=origin+base+'local-reader.html';stores.get(own).delete(key);tamper='local-reader.html';assert.equal((await event('fetch',{request})).status,503);assert(!stores.get(own).has(key));tamper='';assert.equal((await event('fetch',{request})).status,200);assert(stores.get(own).has(key));
 // Verify browser fetch boundary in the generated bootstrap using a controlled adapter.
 const calls=[];const browser={fetch:async (input,init)=>{calls.push([input,init]);return new Response('ok');}};
@@ -59,3 +60,24 @@ await browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-re
 await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',body:new Blob(['plaintext'])}));
 const profileEnvelope=new Blob(['MUNLOOM-ENCRYPTED/1\n',new Uint8Array(100)]);
 await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',etag:'"old"',body:profileEnvelope});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].redirect,'error');await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-reading',method:'GET'}));console.log('STANDALONE_PROFILE_TRANSPORT_PASS');
+
+// Exercise the generated standalone status watcher, including a transient
+// message failure and lifecycle cancellation. No fake browser qualification.
+{
+ const timers=new Map();let serial=0,sent=0;const reports=[],document=new EventTarget(),window=new EventTarget(),workers=new EventTarget();
+ document.hidden=false;document.documentElement={dataset:{}};
+ const responses=[false,true,false];workers.controller={postMessage(_data,[port]){sent++;port.deliver({ready:responses.shift()??false});}};
+ workers.ready=Promise.resolve();
+ class Channel{constructor(){this.port1={close(){}};this.port2={close(){},deliver:data=>this.port1.onmessage?.({data})};}}
+ const context=vm.createContext({navigator:{serviceWorker:workers,onLine:true},document,window,MessageChannel:Channel,AbortController,DOMException,Error,setTimeout(fn,ms){const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
+ const m=new vm.SourceTextModule(read('scripts/rebuild/core/offline-shell.mjs').toString(),{context});
+ await m.link(()=>new vm.SyntheticModule(['REBUILD_VERSION'],function(){this.setExport('REBUILD_VERSION','fixture');},{context}));await m.evaluate();
+ const tick=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
+ const dispose=m.namespace.watchLocalAppStatus(v=>reports.push(v.ready));await tick();
+ assert.equal(sent,1);assert.equal(document.documentElement.dataset.standaloneStatusError,'retrying');
+ const [id,retry]=[...timers].find(([,v])=>v.ms===2000);timers.delete(id);retry.fn();await tick();
+ assert.equal(sent,2);assert.deepEqual(reports,[false,true]);assert.equal(document.documentElement.dataset.standaloneStatusError,undefined);assert.equal(timers.size,0);
+ context.navigator.onLine=false;window.dispatchEvent(new Event('offline'));await tick();assert.equal(sent,3);assert.equal(timers.size,1);
+ window.dispatchEvent(new Event('pagehide'));assert.equal(timers.size,0);dispose();assert.equal(timers.size,0);
+ console.log('STANDALONE_STATUS_RETRY_LIFECYCLE_PASS');
+}

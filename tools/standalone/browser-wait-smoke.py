@@ -34,6 +34,11 @@ class Polling(unittest.TestCase):
         t=Target([RuntimeError('fixture JS error')])
         with self.assertRaisesRegex(RuntimeError,'fixture JS error'):
             wait_condition(t,'bad()')
+    def test_guarded_search_uses_user_input(self):
+        s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        self.assertIn("query=search.locator('input[type=search]');query.click()",s)
+        self.assertIn("query.press_sequentially('Stage10 Remote Fixture')",s)
+        self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
     def test_all_harness_polling_migrated(self):
         p=pathlib.Path(__file__).with_name('browser-smoke.py');tree=ast.parse(p.read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
