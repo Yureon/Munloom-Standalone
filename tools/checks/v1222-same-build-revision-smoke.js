@@ -1,0 +1,33 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{webcrypto}=require('node:crypto');
+const origin='https://reader.test',old='0123456789ab',build='rebuild-v1222',stores=new Map();let fetches=0;
+const key=x=>new URL(typeof x==='string'?x:x.url,origin).href;
+const make=(body,revision)=>new Response(body,{headers:{'Content-Type':'text/javascript','Cache-Control':'public, max-age=31536000, immutable','X-TXT-Reader-Asset-Build':build,'X-TXT-Reader-Asset-Revision':revision}});
+const caches={keys:async()=>[...stores.keys()],open:async name=>{if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return{match:async r=>store.get(key(r))?.clone(),keys:async()=>[...store.keys()].map(x=>new Request(x)),put:async(r,res)=>store.set(key(r),res.clone()),delete:async r=>store.delete(key(r))};},match:async(r,{cacheName}={})=>stores.get(cacheName)?.get(key(r))?.clone()};
+class BrowserRequest extends Request{constructor(input,options){super(typeof input==='string'?new URL(input,origin).href:input,options);}}
+const ctx=vm.createContext({self:{location:{origin},crypto:webcrypto,addEventListener(){},clients:{get:async()=>null,matchAll:async()=>[]}},caches,Request:BrowserRequest,Response,Headers,URL,URLSearchParams,AbortController,DOMException,TextEncoder,TextDecoder,MessageChannel,setTimeout,clearTimeout,fetch:async()=>{fetches++;throw Error('offline');}});
+vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../public/sw.js'),'utf8'),ctx);
+const run=code=>vm.runInContext(code,ctx);
+(async()=>{
+ const revision=run('STATIC_ASSET_REVISION');assert.notEqual(old,revision);const relative='/scripts/rebuild/core/storage.mjs';
+ const oldUrl=origin+'/asset-revisions/'+old+relative,newUrl=origin+'/asset-revisions/'+revision+relative,localOld=origin+'/local-assets/'+old+relative,localNew=origin+'/local-assets/'+revision+relative;
+ await (await caches.open('txt-reader-static-'+build+'-'+old)).put(oldUrl,make('old',old));
+ await (await caches.open('txt-reader-static-'+build+'-'+revision)).put(newUrl,make('new',revision));
+ await (await caches.open('txt-reader-local-app-'+build+'-'+old)).put(localOld,make('local-old',old));
+ ctx.oldUrl=oldUrl;ctx.newUrl=newUrl;ctx.localOld=localOld;ctx.localNew=localNew;
+ run(`setClientBuildStateNow('old',{status:'deferred',build:BUILD,revision:'${old}'});setClientBuildStateNow('new',{status:'current',build:BUILD,revision:STATIC_ASSET_REVISION});setClientBuildStateNow('local',{status:'deferred',local:true,build:BUILD,revision:'${old}'})`);
+ assert.equal(await (await run("cacheFirstStatic(new Request(oldUrl),'old')")).text(),'old');
+ assert.equal(await (await run("cacheFirstStatic(new Request(newUrl),'new')")).text(),'new');
+ assert.equal((await run("cacheFirstStatic(new Request(newUrl),'old')")).status,409);
+ assert.equal((await run("cacheFirstStatic(new Request(oldUrl),'new')")).status,409);
+ assert.equal(await (await run("cacheFirstStatic(new Request(localOld),'local')")).text(),'local-old');
+ assert.equal((await run("cacheFirstStatic(new Request(localNew),'local')")).status,409);
+ await (await caches.open('txt-reader-static-'+build+'-'+old)).put(oldUrl,make('wrong',revision));
+ assert.equal(await (await run("cacheFirstStatic(new Request(oldUrl),'old')")).text(),'local-old');
+ await (await caches.open('txt-reader-static-'+build+'-'+old)).delete(oldUrl);
+ await (await caches.open('txt-reader-local-app-'+build+'-'+old)).put(localOld,make('wrong local revision',revision));
+ assert.equal((await run("cacheFirstStatic(new Request(oldUrl),'old')")).status,409);
+ await (await caches.open('txt-reader-local-app-'+build+'-'+old)).delete(localOld);
+ assert.equal((await run("cacheFirstStatic(new Request(oldUrl),'old')")).status,409);
+ assert.equal(fetches,0);console.log(JSON.stringify({pass:'same-build-revision-isolation',mockCache:true,oldAndNewTabs:true,localOffline:true,oldSharedLocalFallback:true,wrongRevisionRejected:true,missingOldAssetRejected:true,networkRequests:fetches}));
+})().catch(error=>{console.error(error);process.exitCode=1;});

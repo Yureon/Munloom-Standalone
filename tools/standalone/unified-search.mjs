@@ -1,0 +1,19 @@
+import {createProfileStore} from './remote-profiles.mjs';
+import {listLocalBooks} from './scripts/rebuild/local/library-store.mjs';
+import {listSources,getSource} from './source-store.mjs';
+import {button,tr,openSaved} from './source-ui.mjs';
+import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
+const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase();
+export function findUnified(books,sources,query,{limit=100,offset=0,remote={profiles:[],recent:[]}}={}){
+ const terms=normalize(query).trim().split(/\s+/).filter(Boolean);if(!terms.length)return {total:0,rows:[]};
+ const all=[...books.filter(b=>!b.localDeletedAt&&!b.localHiddenAt).map(b=>({kind:'ordinary',id:b.id,title:b.title||b.fileName||b.id,hay:[b.title,b.fileName,b.path,b.author,b.folderPath,b.localRelativePath]})),...sources.filter(s=>s.kind==='linked'||s.kind==='opfs').map(s=>({kind:s.kind,id:s.token,title:s.name,hay:[s.name]})),...remote.recent.filter(r=>remote.profiles.some(p=>p.id===r.profileId)).map(r=>{const p=remote.profiles.find(p=>p.id===r.profileId);return {kind:"remote",id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,source:p.label,remote:r,hay:[r.name,p.label,r.key]};})];
+ const matches=all.filter(row=>terms.every(term=>normalize(row.hay.join(' ')).includes(term))).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true})||a.id.localeCompare(b.id));
+ return {total:matches.length,rows:matches.slice(offset,offset+limit)};
+}
+export function installUnifiedSearch(panel,app){
+ const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');summary.textContent=tr('전체 서재 검색','Search all libraries');
+ const input=document.createElement('input');input.type='search';input.placeholder=summary.textContent;input.setAttribute('aria-label',summary.textContent);
+ const status=document.createElement('p');status.setAttribute('role','status');const results=document.createElement('div');let epoch=0,timer,offset=0;
+ async function refresh(){const mine=++epoch,query=input.value.trim();results.replaceChildren();if(!query){status.textContent='';return;}try{const [books,sources]=await Promise.all([listLocalBooks(),listSources()]);if(mine!==epoch||!section.open)return;let remote;try{remote=createProfileStore().load();}catch{remote={profiles:[],recent:[]};}const found=findUnified(books,sources,query,{offset,remote});status.textContent=`${found.total} · ${offset+1}–${offset+found.rows.length}`;if(!found.total)status.textContent='0';for(const row of found.rows){const line=document.createElement('div');line.className='standalone-source-row';const title=document.createElement('span');title.textContent=`${row.title} · ${row.source||row.kind}`;title.setAttribute('data-user-content','');line.append(title,button('읽기','Read',()=>{void (async()=>{if(row.kind==='remote'){app.standaloneReopenRemote(row.remote);return;}if(row.kind==='ordinary'){location.assign(buildReaderPageUrl(row.id,'',{local:true}));return;}const current=await getSource(row.id);if(!current)throw Error('Source removed');await openSaved(current);})().catch(e=>status.textContent=e.message);}));results.append(line);}if(offset>0)results.append(button('이전','Previous',()=>{offset-=100;void refresh();}));if(offset+100<found.total)results.append(button('다음','Next',()=>{offset+=100;void refresh();}));}catch(e){if(mine===epoch)status.textContent=e.message;}}
+ input.addEventListener('input',()=>{epoch++;clearTimeout(timer);offset=0;timer=setTimeout(()=>void refresh(),150);});section.addEventListener('toggle',()=>{if(section.open)void refresh();else{epoch++;clearTimeout(timer);}});const note=document.createElement('p');note.textContent=tr('등록 작품과 최근 원격 작품을 검색합니다. 원격 폴더 전체는 검색하지 않습니다.','Search registered books and recent remote books, not all remote folders.');section.append(summary,note,input,status,results);panel.append(section);
+}

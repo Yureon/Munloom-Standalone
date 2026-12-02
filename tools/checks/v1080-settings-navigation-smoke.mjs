@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const html=read('public/fragments/deferred/settings.html');
+const ui=read('public/scripts/rebuild/features/ui.mjs');
+const style=read('public/styles/deferred/settings.css');
+const layout=read('public/scripts/rebuild/features/control-layout.mjs');
+for(const id of ['settings-tab-function','settings-tab-display','func-panel','display-panel','func-reading-controls-tab','fcontrol-panel','func-status-display-tab','fstatusbar-panel','display-toolbar-tab','ftoolbar-panel','open-control-layout-toolbar-btn','open-control-layout-sheet-btn','safe-area-fit-card']){
+ assert.equal((html.match(new RegExp(`\\bid="${id}"`,'g'))||[]).length,1,`unique ${id}`);
+}
+assert.match(html,/id="settings-tab-function"[^>]*><strong>조작<\/strong>/);
+assert.match(html,/id="settings-tab-display"[^>]*><strong>표시<\/strong>/);
+assert.match(html,/id="display-panel"[\s\S]*?class="vsp-tabs display-submenu-tabs"[\s\S]*?data-ftab="fstatusbar-panel"[\s\S]*?data-ftab="ftoolbar-panel"/);
+assert.ok(html.indexOf('id="func-panel"')<html.indexOf('id="display-panel"'));
+const operation=html.split('id="func-panel"')[1].split('id="display-panel"')[0];
+const display=html.split('id="display-panel"')[1].split('id="custom-css-overlay"')[0];
+assert.match(operation,/id="reader-reading-mode"/);
+assert.doesNotMatch(operation,/id="safe-clock-toggle"|id="open-control-layout-toolbar-btn"/);
+assert.match(display,/id="safe-clock-toggle"/);
+assert.match(display,/id="safe-area-fit-card"/);
+assert.match(display,/id="open-control-layout-toolbar-btn"/);
+const safe=display.split('id="fstatusbar-panel"')[1].split('id="ftoolbar-panel"')[0];
+const toolbar=display.split('id="ftoolbar-panel"')[1];
+assert.doesNotMatch(safe,/id="open-control-layout-toolbar-btn"/);
+assert.match(toolbar,/id="open-control-layout-toolbar-btn"/);
+assert.match(ui,/'display-panel':\{ title:'표시'/);
+assert.match(ui,/activateSettingsTabById\('display-panel', tabs, panels\)/);
+assert.match(layout,/data-layout-editor/);
+assert.match(style,/#display-panel \.display-submenu-tabs/);
+assert.match(style,/#display-panel \.control-layout-open/);
+console.log(JSON.stringify({pass:'v1080-settings-menu-structure',assertions:24}));

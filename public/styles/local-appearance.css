@@ -1,0 +1,4 @@
+.local-appearance-panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 22px;padding:14px 18px;border:1px solid var(--local-border);border-radius:14px;background:var(--local-panel);font-size:13px}
+.local-appearance-panel label{font-weight:600}.local-appearance-panel select{font-size:13px;padding:7px 10px}.local-appearance-panel p{flex-basis:100%;color:var(--local-muted);font-size:12px;line-height:1.6}
+.local-intro{word-break:keep-all}
+html[data-local-appearance="account"] .local-import .primary{background:var(--local-soft);color:var(--local-text);border-color:var(--local-accent)}

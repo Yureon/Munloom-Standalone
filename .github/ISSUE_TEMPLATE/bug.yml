@@ -1,0 +1,29 @@
+name: Bug report / 버그 신고
+description: Reproducible functional or installation problem
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach .env, real user data, passwords, private URLs, or raw server logs. Report security issues privately (SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Build ID / version
+      placeholder: rebuild-v1222
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: OS / Docker / browser / device
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce and expected/actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized logs or screenshots (optional)

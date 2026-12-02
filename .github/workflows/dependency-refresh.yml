@@ -1,0 +1,139 @@
+name: Dependency refresh candidate (private QA)
+on:
+  workflow_dispatch:
+    inputs:
+      node_image:
+        description: 'Node 24 runtime candidate (blank retains baseline)'
+        default: '24.22.3'
+        required: false
+        type: string
+      rust_image:
+        description: 'Rust runtime candidate (blank retains baseline)'
+        default: '1.100.0'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: dependency-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: ${{ github.event.repository.private && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Prepare QA host
+        run: sudo apt-get update && sudo apt-get install -y rsync curl unzip
+      - name: Refresh policy fixtures
+        run: |
+          python3 tools/checks/dependency-refresh-policy-smoke.py
+          python3 tools/checks/qa-dependency-refresh-smoke.py
+          node tools/checks/dependency-runtime-identity-smoke.js
+      - name: Resolve and qualify actual dependency candidate
+        id: resolve
+        continue-on-error: true
+        env:
+          NODE_IMAGE: ${{ inputs.node_image }}
+          RUST_IMAGE: ${{ inputs.rust_image }}
+        run: |
+          set -Eeuo pipefail
+          args=(--build-fixes --docker --reuse-verified-locks)
+          if [[ -n $NODE_IMAGE ]]; then args+=(--node-image-version "$NODE_IMAGE"); fi
+          if [[ -n $RUST_IMAGE ]]; then args+=(--rust-image-version "$RUST_IMAGE"); fi
+          echo "DEPENDENCY_QA_NOTICE_BYTES_V5"
+          mkdir -p "$RUNNER_TEMP/refresh-stage-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/refresh-stage-evidence/commit.txt"
+          bash tools/stage-dependency-refresh.sh "$RUNNER_TEMP/refresh-candidate" "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/refresh-stage-evidence/refresh.log"
+      # Collect the actual stage result BEFORE failing the job. continue-on-error
+      # only defers the failure; the next explicit gate restores fail-closed behavior.
+      - name: Upload dependency stage evidence (private QA)
+        if: ${{ always() && !cancelled() && (steps.resolve.outcome == 'failure' || steps.resolve.outcome == 'success') }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-refresh-stage-evidence
+          path: |
+            ${{ runner.temp }}/refresh-stage-evidence/
+            ${{ runner.temp }}/refresh-candidate/dependency-refresh-plan.json
+            ${{ runner.temp }}/refresh-candidate/package.json
+            ${{ runner.temp }}/refresh-candidate/package-lock.json
+            ${{ runner.temp }}/refresh-candidate/native-image-deps/package.json
+            ${{ runner.temp }}/refresh-candidate/native-image-deps/package-lock.json
+            ${{ runner.temp }}/refresh-candidate/dependency-regression-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Require successful dependency qualification
+        if: ${{ always() && steps.resolve.outcome == 'failure' }}
+        run: |
+          echo 'Dependency qualification failed. See dependency-refresh-stage-evidence.' >&2
+          exit 1
+      - name: Real baseline install and candidate update (no production volumes)
+        id: integration
+        continue-on-error: true
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/refresh-integration-evidence"
+          sudo env "PATH=$PATH" MUNLOOM_DISPOSABLE_CI=1 bash tools/checks/ci-install-update.sh --candidate "$RUNNER_TEMP/refresh-candidate" --proof "$RUNNER_TEMP/dependency-integration.json" 2>&1 | tee "$RUNNER_TEMP/refresh-integration-evidence/integration.log"
+      - name: Upload integration evidence (private QA)
+        if: ${{ always() && !cancelled() && (steps.integration.outcome == 'failure' || steps.integration.outcome == 'success') }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-refresh-integration-evidence
+          path: |
+            ${{ runner.temp }}/refresh-integration-evidence/
+            ${{ runner.temp }}/dependency-integration.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Require successful integration
+        if: ${{ always() && steps.integration.outcome == 'failure' }}
+        run: |
+          echo 'Integration failed. See dependency-refresh-integration-evidence.' >&2
+          exit 1
+      - name: Save unqualified review source and evidence
+        id: review
+        run: |
+          set -Eeuo pipefail
+          mkdir "$RUNNER_TEMP/refresh-review"
+          python3 tools/qa-dependency-refresh.py "$RUNNER_TEMP/refresh-candidate" --integration-proof "$RUNNER_TEMP/dependency-integration.json" --review-archive "$RUNNER_TEMP/refresh-review/munloom_v1222_UNQUALIFIED_review.zip"
+          cp "$RUNNER_TEMP/dependency-integration.json" "$RUNNER_TEMP/refresh-candidate/dependency-refresh-plan.json" "$RUNNER_TEMP/refresh-candidate/dependency-regression-report.json" "$RUNNER_TEMP/refresh-review/"
+          (cd "$RUNNER_TEMP/refresh-review" && sha256sum *.zip *.json > SHA256SUMS)
+      - name: Preserve verified npm evidence (review remains mandatory)
+        run: |
+          cp -a "$RUNNER_TEMP/refresh-candidate/third-party/npm-notice-evidence" "$RUNNER_TEMP/refresh-license-evidence"
+      - name: Collect exact deployed image notice evidence
+        if: ${{ always() && steps.review.outcome == 'success' }}
+        run: |
+          image=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["image_id"])' "$RUNNER_TEMP/dependency-integration.json")
+          bash tools/collect-image-license-evidence.sh "$image" "$RUNNER_TEMP/refresh-image-evidence"
+      - name: Upload private review artifacts (never a release)
+        if: ${{ always() && steps.review.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-refresh-UNQUALIFIED-review
+          path: |
+            ${{ runner.temp }}/refresh-review/
+            ${{ runner.temp }}/refresh-license-evidence/
+            !${{ runner.temp }}/refresh-license-evidence/tarballs/**
+            ${{ runner.temp }}/refresh-image-evidence/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload dependency failure evidence (private QA only)
+        if: ${{ always() && !cancelled() && steps.resolve.outcome == 'success' && job.status == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependency-refresh-later-failure-evidence
+          path: |
+            ${{ runner.temp }}/refresh-candidate/dependency-refresh-plan.json
+            ${{ runner.temp }}/refresh-candidate/package.json
+            ${{ runner.temp }}/refresh-candidate/package-lock.json
+            ${{ runner.temp }}/refresh-candidate/native-image-deps/package.json
+            ${{ runner.temp }}/refresh-candidate/native-image-deps/package-lock.json
+            ${{ runner.temp }}/refresh-candidate/dependency-regression-report.json
+          if-no-files-found: ignore
+          retention-days: 7

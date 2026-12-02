@@ -1,0 +1,89 @@
+name: Browser and performance qualification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-perf-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated browser test tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser-qa"
+          "$RUNNER_TEMP/browser-qa/bin/pip" install playwright==1.57.0
+          "$RUNNER_TEMP/browser-qa/bin/python" -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Actual browser source-module checks
+        env:
+          TXT_READER_QA_BROWSER: ${{ matrix.browser }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/browser-results"
+          rc=0
+          run_check() {
+            local label="$1" deadline="$2" script="$3" status
+            echo "===== START $label (limit=${deadline}s) ====="
+            if timeout --kill-after=10s "${deadline}s" "$RUNNER_TEMP/browser-qa/bin/python" -u "$script" 2>&1 | tee "$RUNNER_TEMP/browser-results/$label.jsonl"; then
+              echo "===== PASS $label ====="
+            else
+              status=$?
+              if [[ "$status" == 78 && "$label" == local && "$TXT_READER_QA_BROWSER" == webkit ]] &&
+                 grep -Fxq '{"qualification": "unsupported", "reason": "webkit-ephemeral-raw-blob-write", "browser": "webkit", "profile": "ephemeral", "applicationTestExecuted": false}' "$RUNNER_TEMP/browser-results/$label.jsonl"; then
+                echo "::warning::WebKit ephemeral raw Blob storage unsupported; application test not executed in this profile. Persistent profile must pass."
+                echo "===== UNSUPPORTED $label (not a pass) =====" | tee -a "$RUNNER_TEMP/browser-results/$label.jsonl"
+              else
+                echo "::error::$label failed (exit=$status, limit=${deadline}s)"
+                printf 'CI_CHECK_FAILED label=%s exit=%s deadlineSeconds=%s\n' "$label" "$status" "$deadline" | tee -a "$RUNNER_TEMP/browser-results/$label.jsonl"
+                rc=1
+              fi
+            fi
+          }
+          run_check mobile-modal-bounds 180 tools/checks/v1222-mobile-modal-bounds-browser.py
+          run_check reader 240 tools/checks/v1222-independent-measurement-browser.py
+          run_check local 180 tools/checks/v1222-local-measurement-idb-browser.py
+          # Always qualify WebKit with a fresh on-disk profile; unexpected ephemeral failures remain fatal.
+          if [[ "$TXT_READER_QA_BROWSER" == webkit ]]; then
+            TXT_READER_QA_IDB_PROFILE=persistent run_check local-persistent 180 tools/checks/v1222-local-measurement-idb-browser.py
+          fi
+          run_check language-completion 300 tools/checks/v1222-language-completion-browser.py
+          run_check server-default-language 180 tools/checks/v1222-server-default-language-browser.py
+          run_check login-ux 180 tools/checks/v1222-munloom-login-ux-browser.py
+          exit "$rc"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: browser-${{ matrix.browser }}
+          path: ${{ runner.temp }}/browser-results/
+          if-no-files-found: ignore
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Synthetic performance and memory observation
+        run: |
+          set -o pipefail
+          node --expose-gc tools/checks/v1222-perf-observation.mjs | tee "$RUNNER_TEMP/performance.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: performance-observation
+          path: ${{ runner.temp }}/performance.json
+          if-no-files-found: ignore

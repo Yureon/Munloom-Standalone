@@ -1,0 +1,59 @@
+{
+  "name": "txt-reader-multi",
+  "version": "12.22.0",
+  "license": "0BSD",
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "express": "5.3.0",
+    "iconv-lite": "0.7.3",
+    "jschardet": "4.1.0",
+    "playwright-chromium": "1.65.1"
+  },
+  "scripts": {
+    "assets:prune": "node tools/prune-unused-assets.js",
+    "assets:sync-bundled": "node tools/sync-bundled-release-assets.js",
+    "perf:sqlite-catalog": "node tools/checks/v1169-sqlite-catalog-smoke.js",
+    "perf:variant-sketch": "node tools/checks/v1168-packed-sketch-smoke.js --benchmark",
+    "assets:offline-packs": "node tools/build-local-offline-packs.mjs",
+    "start": "node server.js",
+    "start:node": "node server.js",
+    "start:check": "node server.js --check-config",
+    "perf:incremental-scan": "node tools/checks/v1170-incremental-scan-smoke.js",
+    "perf:variant-transfer": "node tools/checks/v1171-variant-transfer-smoke.js --benchmark",
+    "perf:shelf-index": "node tools/checks/v1172-shelf-index-smoke.js --benchmark",
+    "build:rust-shelf-bitmap": "sh tools/build-shelf-bitmap.sh",
+    "perf:record-sqlite": "node tools/checks/v1173-record-sqlite-smoke.js",
+    "build:rust-content-prepare": "sh tools/build-content-prepare.sh",
+    "perf:content-prepare": "node tools/checks/v1174-content-prepare-smoke.js",
+    "perf:content-pipeline": "node tools/checks/v1174-content-pipeline-parity-smoke.js",
+    "perf:pwa-content": "node tools/checks/v1175-pwa-content-reuse-smoke.js",
+    "assets:content-hashes": "node tools/generate-pwa-content-hashes.js",
+    "perf:reader-geometry": "node tools/checks/v1176-reader-geometry-smoke.mjs",
+    "build:reader-geometry-leaf": "node tools/build-reader-geometry-leaf.js",
+    "perf:reader-projection": "python tools/checks/v1177-reader-projection-browser.py",
+    "perf:native-image": "node tools/checks/v1178-native-image-smoke.js",
+    "perf:resource-scheduler": "node tools/checks/v1179-resource-scheduler-smoke.js && node tools/checks/v1179-fingerprint-admission-smoke.js",
+    "build:frontend": "node --experimental-vm-modules tools/build-frontend-bundles.js",
+    "check:env-template": "node tools/checks/v995-env-migration-smoke.js && node tools/checks/v1180-env-template-smoke.js",
+    "qualify:p0": "bash tools/qualify-v1180-p0.sh",
+    "check:native-image-budget": "node tools/checks/v1181-native-image-budget-smoke.js",
+    "prepare:native-image-deps": "bash tools/prepare-native-image-deps.sh",
+    "check:release-regression": "node tools/checks/v1185-regression-runner.js",
+    "perf:metadata-resident": "node tools/checks/v1186-metadata-resident-smoke.js",
+    "check:update-tool": "node tools/checks/v1182-native-dependency-policy-smoke.js",
+    "perf:metadata-ipc": "node tools/checks/v1187-metadata-ipc-smoke.js",
+    "perf:fingerprint-binary": "node tools/checks/v1187-fingerprint-binary-smoke.js",
+    "perf:shelf-lifetime": "node tools/checks/v1188-shelf-index-lifetime-smoke.js",
+    "check:frontend-proof": "node tools/frontend-build-proof.js"
+  },
+  "main": "server.js",
+  "bin": {
+    "txt-reader": "server.js"
+  },
+  "engines": {
+    "node": ">=24.22.1 <25"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=auto">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#000000">
+  <link rel="preload" as="style" href="/asset-revisions/e1bbfc36556f/styles/update-banner.css?v=rebuild-v1222" data-update-banner-critical="v651">
+  <script data-cfasync="false" src="/service-worker-register.js?entryBuild=rebuild-v1222"></script>
+  <script data-cfasync="false" src="/asset-revisions/e1bbfc36556f/scripts/pwa-status-bar.js?v=rebuild-v1222"></script>
+  <script data-cfasync="false" src="/asset-revisions/e1bbfc36556f/scripts/theme-boot.js?v=rebuild-v1222"></script>
+  <link href="/asset-revisions/e1bbfc36556f/styles/non-auth-autofill-guard.css?v=rebuild-v1222" rel="stylesheet">
+  <script data-cfasync="false" src="/asset-revisions/e1bbfc36556f/scripts/non-auth-autofill-guard.js?v=rebuild-v1222"></script>
+  <link href="/asset-revisions/e1bbfc36556f/styles/update-banner.css?v=rebuild-v1222" rel="stylesheet" data-update-banner-full="v651">
+<link rel="manifest" href="/manifest.json?v=rebuild-v1222&amp;brand=munloom">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon/favicon-32x32.png?v=rebuild-v1222&amp;brand=munloom">
+<title>Munloom 메타데이터</title>
+<link href="/asset-revisions/e1bbfc36556f/styles/app.css?v=rebuild-v1222" rel="stylesheet">
+<link href="/asset-revisions/e1bbfc36556f/styles/app-late-overrides.css?v=rebuild-v1222" rel="stylesheet" data-app-late-overrides="v838">
+<link href="/asset-revisions/e1bbfc36556f/styles/app-overlay-core.css?v=rebuild-v1222" rel="stylesheet" data-app-overlay-core="v793">
+<link href="/asset-revisions/e1bbfc36556f/styles/metadata-page.css?v=rebuild-v1222" rel="stylesheet">
+<link href="/asset-revisions/e1bbfc36556f/styles/theme-contract.css?v=rebuild-v1222" rel="stylesheet" data-theme-contract="v726">
+  <link href="/asset-revisions/e1bbfc36556f/styles/scroll-to-top.css?v=rebuild-v1222" rel="stylesheet">
+  <script data-cfasync="false" src="/asset-revisions/e1bbfc36556f/scripts/scroll-to-top.js?v=rebuild-v1222" defer></script>
+<link rel="stylesheet" href="/asset-revisions/e1bbfc36556f/styles/server-connection-status.css?v=rebuild-v1222">
+<script data-cfasync="false" defer src="/asset-revisions/e1bbfc36556f/scripts/server-connection-status.js?v=rebuild-v1222"></script>
+<link rel="stylesheet" href="/asset-revisions/e1bbfc36556f/styles/dialog-layout.css?v=rebuild-v1222">
+  <script data-cfasync="false" src="/asset-revisions/e1bbfc36556f/scripts/keyboard-navigation.js?v=rebuild-v1222" defer></script>
+<link rel="stylesheet" href="/asset-revisions/e1bbfc36556f/styles/gamepad-navigation.css?v=rebuild-v1222">
+</head>
+<body data-client-profile="metadata" data-build-version="rebuild-v1222" class="metadata-page-body">
+<div id="metadata-page" class="metadata-page-shell">
+  <header class="metadata-page-header">
+    <div class="metadata-page-title-block">
+      <a class="metadata-page-back" href="/library.html" aria-label="작품 서재로 돌아가기">←</a>
+      <div><div class="metadata-page-title-row"><h1>웹 메타데이터 관리</h1><span class="metadata-build-badge" title="현재 실행 중인 프런트엔드 빌드">v1222</span></div><p>표지·소개글·태그 수집 결과를 작품별로 검토합니다.</p></div>
+    </div>
+    <div class="metadata-page-header-menu">
+      <div class="metadata-page-overflow">
+        <button id="metadata-page-menu-toggle" class="metadata-page-button metadata-page-menu-toggle" type="button" aria-label="메타데이터 페이지 메뉴" aria-expanded="false" aria-controls="metadata-page-header-actions">더보기</button>
+        <div id="metadata-page-header-actions" class="metadata-page-header-actions">
+          <button id="metadata-page-refresh" class="metadata-page-button" type="button">새로고침</button>
+          <a class="metadata-page-button" href="/library.html">서재 열기</a>
+          <button id="metadata-page-logout" class="metadata-page-button metadata-page-logout" type="button">로그아웃</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="metadata-page-summary" class="metadata-page-summary" aria-label="메타데이터 상태 요약">
+    <article><span>공급자</span><strong id="metadata-summary-providers">-</strong><small>활성 / 전체</small></article>
+    <article><span>대기 작업</span><strong id="metadata-summary-queued">-</strong><small>queued</small></article>
+    <article><span>실행 작업</span><strong id="metadata-summary-running">-</strong><small>running</small></article>
+    <article><span>최근 실패</span><strong id="metadata-summary-failed">-</strong><small>최근 100건</small></article>
+  </section>
+
+  <nav class="metadata-page-tabs" role="tablist" aria-label="메타데이터 관리 영역">
+    <button class="metadata-page-tab active" type="button" role="tab" aria-selected="true" data-metadata-page-tab="works">작품 관리</button>
+    <button class="metadata-page-tab" type="button" role="tab" aria-selected="false" data-metadata-page-tab="jobs">수집 작업</button>
+  </nav>
+
+  <section id="metadata-bulk-banner" class="metadata-bulk-banner" aria-labelledby="metadata-bulk-title">
+    <div class="metadata-bulk-icon" aria-hidden="true">✦</div>
+    <div class="metadata-bulk-copy"><strong id="metadata-bulk-title">서재 전체 메타데이터 관리</strong><span>신뢰 가능한 여러 공급자의 필드를 자동 합성해 적용하고, 후보가 없는 작품은 순차 수집합니다. 수동 메타데이터는 자동으로 변경하지 않습니다.</span></div>
+    <div class="metadata-page-bulk-actions" aria-describedby="metadata-bulk-disabled-reason">
+      <button id="metadata-apply-pending-btn" aria-describedby="metadata-bulk-disabled-reason" class="metadata-page-button" type="button">후보 자동 합성/적용</button>
+      <button id="metadata-collect-missing-btn" aria-describedby="metadata-bulk-disabled-reason" class="metadata-page-button" type="button">미수집 작품 수집</button>
+      <label class="metadata-rediscover-toggle" title="켜면 수동 메타데이터 작품까지 포함해 모든 작품을 Provider에서 다시 탐색합니다. 수동으로 적용한 현재 값은 자동 덮어쓰지 않습니다.">
+        <input id="metadata-rediscover-all-toggle" type="checkbox" role="switch">
+        <span class="metadata-rediscover-track" aria-hidden="true"><span></span></span>
+        <span class="metadata-rediscover-copy"><strong>전체 재탐색</strong><small>수동 포함</small></span>
+      </label>
+      <button id="metadata-collect-all-btn" aria-describedby="metadata-bulk-disabled-reason" class="metadata-page-button primary" type="button">전체 메타데이터 갱신</button>
+    </div>
+    <p id="metadata-bulk-disabled-reason" class="metadata-bulk-disabled-reason" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <main class="metadata-page-main">
+    <section id="metadata-page-works" class="metadata-page-panel active" data-metadata-page-panel="works">
+      <aside class="metadata-work-browser">
+        <div class="metadata-work-toolbar">
+          <label class="metadata-work-search"><span class="sr-only">작품 검색</span><input id="metadata-work-query" type="search" placeholder="작품명·작가 검색" autocomplete="off"></label>
+          <button id="metadata-work-search-btn" class="metadata-page-button" type="button">검색</button>
+        </div>
+        <div class="metadata-work-filters" aria-label="작품 메타데이터 필터">
+          <label><span>메타데이터</span><select id="metadata-work-status-filter">
+            <option value="all">전체</option>
+            <option value="applied">메타데이터 있음</option>
+            <option value="missing">메타데이터 없음</option>
+            <option value="failed">수집 실패</option>
+            <option value="review">검토 대기</option>
+          </select></label>
+          <label><span>적용 출처</span><select id="metadata-work-provider-filter"><option value="">전체 Provider</option><option value="manual">수동 입력 (직접 추가)</option></select></label>
+          <details id="metadata-work-folder-disclosure" class="metadata-work-folder-disclosure">
+            <summary>
+              <span class="metadata-work-folder-disclosure-title">폴더 필터</span>
+              <span id="metadata-work-folder-summary" class="metadata-work-folder-disclosure-summary">전체 폴더</span>
+            </summary>
+            <div class="metadata-work-folder-panel">
+              <label class="metadata-work-folder-field"><span>서재 폴더</span><select id="metadata-work-folder-filter"><option value="">전체 폴더</option></select></label>
+              <label class="metadata-work-folder-search-field"><span>폴더 검색</span><input id="metadata-work-folder-query" type="search" maxlength="160" placeholder="폴더 경로 검색" autocomplete="off"></label>
+              <button id="metadata-work-folder-search" class="metadata-page-button" type="button">폴더 찾기</button>
+              <button id="metadata-work-folder-more" class="metadata-page-button" type="button" hidden>폴더 더 보기</button>
+            </div>
+          </details>
+          <button id="metadata-work-filter-clear" class="metadata-page-button metadata-work-filter-clear" type="button" hidden>필터 초기화</button>
+        </div>
+        <p id="metadata-work-status-help" class="metadata-work-filter-help" hidden></p>
+        <div class="metadata-work-bulk-row">
+          <span id="metadata-work-count">작품을 불러오는 중…</span>
+          <span id="metadata-work-bulk-state">전체 수집 대기 없음</span>
+        </div>
+        <div class="metadata-scoped-actions">
+          <button id="metadata-move-filtered-btn" class="metadata-page-button" type="button" hidden>필터 결과 이동</button>
+          <button id="metadata-collect-filtered-btn" class="metadata-page-button" type="button">필터 결과 수집</button>
+          <button id="metadata-work-select-mode" class="metadata-page-button" type="button" aria-pressed="false">여러 작품 선택</button>
+          <button id="metadata-select-visible-btn" class="metadata-page-button" type="button" hidden>현재 목록 선택</button>
+          <button id="metadata-move-selected-btn" class="metadata-page-button" type="button" hidden><span>선택</span><span aria-hidden="true"> · </span><span>이동</span></button>
+          <button id="metadata-collect-selected-btn" class="metadata-page-button" type="button" hidden>선택 0개 수집</button>
+          <button id="metadata-clear-selected-btn" class="metadata-page-button" type="button" hidden>선택 해제</button>
+        </div>
+        <div id="metadata-work-list" class="metadata-work-list" role="listbox" aria-label="작품 목록"></div>
+        <button id="metadata-work-more" class="metadata-page-button metadata-work-more" type="button" hidden>다음 작품 불러오기</button>
+      </aside>
+      <section class="metadata-work-detail" aria-label="선택 작품 메타데이터 상세" data-metadata-live-region-contract="v738">
+        <div id="metadata-work-detail-empty" class="metadata-detail-empty">
+          <div aria-hidden="true">📚</div><strong>관리할 작품을 선택하세요.</strong><p>왼쪽 목록에서 작품을 선택하면 적용 정보와 수집 후보를 표시합니다.</p>
+        </div>
+        <div id="metadata-work-detail-content" hidden>
+          <div class="metadata-detail-heading">
+            <button id="metadata-detail-mobile-back" class="metadata-page-button metadata-detail-mobile-back" type="button" aria-label="작품 목록으로 돌아가기">← 목록</button>
+            <div class="metadata-detail-title-copy"><h2 id="metadata-detail-title" tabindex="-1">작품</h2><p id="metadata-detail-subtitle"></p></div>
+            <button id="metadata-detail-delete-file" type="button" class="metadata-page-button danger" data-metadata-action="delete-file" hidden>파일 삭제</button>
+            <a id="metadata-detail-reader-link" class="metadata-page-button" href="/library.html">서재에서 보기</a>
+          </div>
+          <div id="metadata-detail-status" class="metadata-page-status" role="status" aria-live="polite" hidden></div>
+          <div id="metadata-detail-body" class="metadata-detail-body"></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="metadata-page-jobs" class="metadata-page-panel" data-metadata-page-panel="jobs" hidden>
+      <div class="metadata-panel-heading"><div><h2>수집 작업</h2><p>상태·Provider·작업 종류별로 이력을 찾고, 이전 작업을 추가로 불러올 수 있습니다.</p></div><button id="metadata-jobs-refresh" class="metadata-page-button" type="button">작업 새로고침</button></div>
+      <div class="metadata-jobs-toolbar" data-metadata-jobs-history-pass="v747-metadata-jobs-history-pass">
+        <label><span>상태</span><select id="metadata-jobs-status"><option value="">전체</option><option value="queued">대기</option><option value="running">실행 중</option><option value="completed">완료</option><option value="failed">실패</option><option value="cancelled">취소</option></select></label>
+        <label><span>Provider</span><select id="metadata-jobs-provider"><option value="">전체</option></select></label>
+        <label><span>작업 종류</span><select id="metadata-jobs-type"><option value="">전체</option><option value="collect">단일 수집</option><option value="collect-bulk">전체 수집</option><option value="apply-pending-bulk">후보 일괄 적용</option></select></label>
+        <label class="metadata-jobs-query"><span>검색</span><input id="metadata-jobs-query" type="search" maxlength="120" placeholder="작품명 · 작업 ID · 메시지"></label>
+        <button id="metadata-jobs-search" class="metadata-page-button" type="button">적용</button>
+        <button id="metadata-jobs-clear" class="metadata-page-button" type="button">초기화</button>
+      </div>
+      <div id="metadata-jobs-result-state" class="metadata-jobs-result-state" role="status" aria-live="polite"></div>
+      <div id="metadata-jobs-list" class="metadata-page-card-list"></div>
+      <button id="metadata-jobs-more" class="metadata-page-button metadata-jobs-more" type="button" hidden>이전 작업 더 보기</button>
+    </section>
+
+  </main>
+</div>
+
+<div id="metadata-page-toast" class="metadata-page-toast" role="status" aria-live="polite" hidden><span id="metadata-page-toast-message"></span><span class="metadata-page-toast-actions"><button id="metadata-page-toast-retry" type="button" hidden>다시 시도</button><button id="metadata-page-toast-close" type="button" aria-label="알림 닫기">닫기</button></span></div>
+<script type="application/x-txt-reader-deferred-script" data-metadata-entry-guard="1" src="/asset-revisions/e1bbfc36556f/scripts/metadata-entry-guard.js?v=rebuild-v1222"></script>
+<script type="application/x-txt-reader-deferred-module" data-metadata-entry-module="1" src="/asset-revisions/e1bbfc36556f/scripts/rebuild/bundles/metadata-page.mjs?v=rebuild-v1222"></script>
+</body>
+</html>

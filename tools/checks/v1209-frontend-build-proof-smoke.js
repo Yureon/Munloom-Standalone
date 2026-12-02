@@ -1,0 +1,46 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const proof=require('../frontend-build-proof');
+const root=path.resolve(__dirname,'../..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'frontend-proof-'));
+const put=(p,s)=>{fs.mkdirSync(path.dirname(path.join(tmp,p)),{recursive:true});fs.writeFileSync(path.join(tmp,p),s);};
+const copy=p=>put(p,fs.readFileSync(path.join(root,p)));
+try{
+ for(const p of ['package.json','package-lock.json','tools/build-frontend-bundles.js','tools/bundle-directory-swap.js','tools/repair-offline-core.js','tools/frontend-build-proof.js','tools/sync-bundled-release-assets.js','tools/prune-unused-assets.js','tools/generate-pwa-content-hashes.js','tools/build-local-offline-packs.mjs','server/version-contract.js','tools/checks/v1176-reader-bundle-link-smoke.js','tools/checks/v1182-offline-entry-graph-smoke.js','tools/checks/v1168-bundled-assets-smoke.js','tools/checks/precompressed-hash-smoke.js','public/version.json'])copy(p);
+ const revision='123456789abc',next='abcdef123456',meta='public/metadata-assets.json',source='public/scripts/rebuild/example.mjs',dir='public/scripts/rebuild/bundles/',pkg=require('../../package.json');
+ put(meta,JSON.stringify({assetRevision:revision}));put(source,`export const asset='/local-assets/${revision}/foo';`);
+ put(proof.RECEIPT,'{"schema":0}');assert.throws(()=>proof.verify(tmp),/Invalid frontend build receipt/);
+ const id=proof.sourceDigest(tmp);
+ put(meta,JSON.stringify({assetRevision:next}));put(source,`export const asset='/local-assets/${next}/foo';`);assert.equal(proof.sourceDigest(tmp),id,'only generated revision relabel is normalized');
+ put(dir+'reader-library-runtime.mjs','globalThis.__TXT_READER_RUNTIME_BUILD__='+JSON.stringify({sourceId:id})+';');
+ put(dir+'metadata-page.mjs','globalThis.__TXT_READER_RUNTIME_BUILD__='+JSON.stringify({sourceId:id})+';');
+ put(dir+'chunk-QA.mjs','export const markers="paged-scroll-ownership-v1207 spread-controller-v1207 spread-report-v1207 spread-illustration-size-v1208 v1210-illustration-layout-dimensions-2 reader-idle-work-v1212 local-illustration-parity-v1213 reader-diagnostics-consistency-v1214 chapter-multi-chunk-index-v1219 chapter-gap-recovery-v1220 page-boundary-recovery-v1221 chapter-streaming-index-v1222 chapter-checkpoints-v1222-same-version chapter-independent-scan-v1222-same-version chapter-single-streaming-v1222-same-version local-illustration-measurement-v1222-same-version comicDimensions comicZoomOriginalSrc \\uB17C\\uB9AC \\uD398\\uC774\\uC9C0 \\uBC88\\uD638 bookmark-add-secondary";');
+ put('public/styles/example.css','body{color:red}');put('public/styles/example.css.gz','fixture gzip bytes');
+ assert.throws(()=>proof.verifyComicMarkers(['comicZoomOriginalSrc 논리 페이지 번호 bookmark-add-secondary']),/missing compiled comicDimensions/);
+ proof.verifyComicMarkers(['comicDimensions comicZoomOriginalSrc 논리 페이지 번호 bookmark-add-secondary']);
+ const r=proof.createReceipt(tmp,id,pkg.devDependencies.esbuild);assert.deepEqual(proof.verify(tmp),r);assert.deepEqual(proof.verify(tmp,{outputsOnly:true}),r);
+ const rejects=(file,body,regex,options)=>{const old=fs.readFileSync(path.join(tmp,file));put(file,body);assert.throws(()=>proof.verify(tmp,options),regex);put(file,old);assert.deepEqual(proof.verify(tmp),r);};
+ rejects(source,'export const changed=1;',/source digest mismatch/);rejects('tools/build-frontend-bundles.js','changed',/source digest mismatch/);rejects('public/styles/example.css','body{color:blue}',/asset digest mismatch/);rejects('public/styles/example.css.gz','bad',/asset digest mismatch/,{outputsOnly:true});rejects(dir+'metadata-page.mjs','old',/asset digest mismatch/);rejects('public/version.json','{"buildId":"rebuild-v1"}',/Invalid frontend build receipt/);
+ put(dir+'chunk-extra.mjs','extra');assert.throws(()=>proof.verify(tmp),/asset digest mismatch/);fs.unlinkSync(path.join(tmp,dir+'chunk-extra.mjs'));assert.deepEqual(proof.verify(tmp),r);
+ const saved=fs.readFileSync(path.join(tmp,dir+'chunk-QA.mjs'));put(dir+'chunk-QA.mjs','old');assert.throws(()=>proof.createReceipt(tmp,id,pkg.devDependencies.esbuild),/Reader bundle is stale/);put(dir+'chunk-QA.mjs',saved);
+ // Exercise the actual swap helper with OverlayFS-style rename errors.
+ const {moveDirectory,swapBundles}=require('../build-frontend-bundles');
+ const fixture=path.join(tmp,'swap-fixture');fs.mkdirSync(fixture);
+ const d=path.join(fixture,'bundles'),st=path.join(fixture,'stage'),old=path.join(fixture,'backup');
+ const reset=()=>{for(const p of [d,st,old])fs.rmSync(p,{recursive:true,force:true});fs.mkdirSync(d);fs.mkdirSync(st);fs.writeFileSync(path.join(d,'old.mjs'),'old');fs.writeFileSync(path.join(st,'new.mjs'),'new');};
+ const err=code=>Object.assign(new Error(code),{code});
+ const contents=(p,name)=>fs.readFileSync(path.join(p,name),'utf8');
+ const overlay={...fs,renameSync(a,b){if(a===d&&b===old)throw err('EXDEV');return fs.renameSync(a,b);}};
+ reset();swapBundles(st,d,old);assert.equal(contents(d,'new.mjs'),'new');assert.equal(contents(old,'old.mjs'),'old');
+ reset();swapBundles(st,d,old,overlay);assert.equal(contents(d,'new.mjs'),'new');assert.equal(contents(old,'old.mjs'),'old');assert(!fs.existsSync(st));assert(!fs.existsSync(path.join(d,'old.mjs')));
+ reset();assert.throws(()=>swapBundles(st,d,old,{...overlay,cpSync(a,b){fs.mkdirSync(b);fs.writeFileSync(path.join(b,'partial'),'bad');throw err('ENOSPC');}}),/ENOSPC/);assert.equal(contents(d,'old.mjs'),'old');assert(!fs.existsSync(old));assert(!fs.readdirSync(fixture).some(n=>n.startsWith('.bundle-move-')));
+ reset();assert.throws(()=>swapBundles(st,d,old,{...overlay,cpSync(a,b,o){fs.cpSync(a,b,o);fs.writeFileSync(path.join(b,'old.mjs'),'corrupt');}}),/Bundle copy verification failed/);assert.equal(contents(d,'old.mjs'),'old');assert(!fs.existsSync(old));
+ reset();assert.throws(()=>swapBundles(st,d,old,{...overlay,renameSync(a,b){if(a===st)throw err('EACCES');return overlay.renameSync(a,b);}}),/EACCES/);assert.equal(contents(d,'old.mjs'),'old');assert.equal(contents(st,'new.mjs'),'new');assert(!fs.existsSync(old));
+ reset();assert.throws(()=>moveDirectory(d,old,{...fs,renameSync(){throw err('EACCES');},cpSync(){assert.fail('must not copy on permission error');}}),/EACCES/);assert.equal(contents(d,'old.mjs'),'old');
+ reset();assert.throws(()=>swapBundles(st,d,old,{...overlay,rmSync(p,o){if(p===d)throw err('EIO');return fs.rmSync(p,o);}}),/EIO/);assert.equal(contents(old,'old.mjs'),'old');assert.equal(contents(d,'old.mjs'),'old');
+ reset();fs.mkdirSync(old);assert.throws(()=>swapBundles(st,d,old),/backup already exists/);assert.equal(contents(d,'old.mjs'),'old');
+ const docker=fs.readFileSync(path.join(root,'Dockerfile'),'utf8'),update=fs.readFileSync(path.join(root,'update.sh'),'utf8'),builder=fs.readFileSync(path.join(root,'tools/build-frontend-bundles.js'),'utf8');
+ assert(docker.includes('AS frontend-build')&&docker.includes('npm run build:frontend')&&docker.includes('COPY --from=frontend-build --chown=node:node /app/public')&&docker.includes('node tools/frontend-build-proof.js --outputs-only'));
+ assert(update.includes('.compose-build.json')&&update.includes('image=v.image||c.name')&&update.includes('context:stage'));assert(update.includes('npm run build:frontend')&&update.includes('Docker frontend differs from qualified staged assets'));assert(update.indexOf('set_phase image-modules')<update.indexOf('set_phase sync-build-outputs'));assert(builder.indexOf('proof.createReceipt')>builder.indexOf('tools/checks/v1176-reader-bundle-link-smoke.js'));
+ if(process.env.TXT_READER_REQUIRE_BUNDLE_PARITY==='1')proof.verify(root);else if(JSON.parse(fs.readFileSync(path.join(root,proof.RECEIPT))).schema===1)proof.verify(root);else assert.throws(()=>proof.verify(root));
+ console.log(JSON.stringify({pass:'v1209-frontend-build-proof',syntheticReceipt:true,overlayExdevFallback:true,copyFailurePreservesOriginal:true,publishFailureRestoresOriginal:true,permissionFailureClosed:true,removeFailurePreservesBackup:true,existingBackupProtected:true,sourceMutationRejected:true,assetMutationRejected:true,sidecarMutationRejected:true,extraAssetRejected:true,oldBuildRejected:true,missingMarkerRejected:true,revisionNormalization:true,sharedBuildCommand:true,postQualificationSync:true,realBundleVerified:process.env.TXT_READER_REQUIRE_BUNDLE_PARITY==='1'}));
+}finally{fs.rmSync(tmp,{recursive:true,force:true});}

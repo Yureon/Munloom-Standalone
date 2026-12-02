@@ -1,0 +1,44 @@
+/* Preserve canonical vertical text coordinates while projecting consecutive pages. */
+#reader.reader-paged{overflow:hidden!important;overscroll-behavior:none;touch-action:none;scroll-behavior:auto!important;overflow-anchor:none}
+#reader.reader-paged #content{clip-path:inset(var(--reader-page-start,0px) 0 max(0px,calc(100% - var(--reader-page-end,100%))) 0)}
+/* v966: a centered book, separate paper edges and a quiet binding gutter. */
+#reader.reader-spread{--reader-book-outer:clamp(12px,2vw,44px);--reader-book-gutter:clamp(24px,3.2vw,64px);--reader-book-page-width:min(calc(50% - var(--reader-book-outer) - var(--reader-book-gutter)/2),var(--reader-page-max-width));--reader-book-left:calc(50% - var(--reader-book-gutter)/2 - var(--reader-book-page-width))}
+#reader.reader-spread #content{box-sizing:border-box;width:var(--reader-book-page-width)!important;max-width:var(--reader-book-page-width)!important;margin:0!important;margin-left:var(--reader-book-left)!important;padding-left:min(calc(var(--rd-pad-h)*1px),8%)!important;padding-right:min(calc(var(--rd-pad-h)*1px),8%)!important;padding-top:var(--reader-page-inset-top,calc(var(--rd-pad-v)*1px))!important}
+#reader.reader-spread .reader-page-surfaces::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--reader-book-gutter);height:var(--reader-page-height);background:linear-gradient(90deg,transparent,rgba(0,0,0,.045) 35%,rgba(0,0,0,.13) 49%,rgba(255,255,255,.035) 51%,rgba(0,0,0,.035) 65%,transparent);pointer-events:none}
+/* Fit a full illustration and its vertical margins inside a single page. */
+#reader.reader-paged .reader-illustration{margin-block:12px}
+/* A figure straddling the leaf edge must wait for the next whole page. */
+#reader.reader-paged #content .reader-illustration.reader-page-illustration-deferred{visibility:hidden}
+#reader.reader-paged .reader-illustration img{max-height:max(1px,calc(var(--reader-page-height,100dvh) - var(--reader-page-inset-top,0px)*2 - 24px));object-fit:contain}
+/* v1208: known aspect ratios reserve only the fitted image area. Unknown
+   sizes retain the v1206 full-leaf fallback for the current chapter. */
+#reader.reader-spread .reader-illustration[data-reader-spread-illustration="1"]{box-sizing:border-box;align-items:center;height:max(1px,calc(var(--reader-page-height,100dvh) - var(--reader-page-inset-top,0px)*2 - 27px));min-height:0;overflow:hidden}
+#reader.reader-spread .reader-illustration[data-reader-spread-illustration="1"] img{max-height:100%;object-fit:contain}
+#reader.reader-spread .reader-illustration[data-reader-spread-dimensions="spread-illustration-size-v1208"]{--reader-spread-image-cap:max(1px,calc(var(--reader-page-height,100dvh) - var(--reader-page-inset-top,0px)*2 - 27px));width:min(var(--reader-illustration-width,100%),calc(var(--reader-spread-image-cap)*var(--reader-spread-illustration-aspect)));height:auto;aspect-ratio:var(--reader-spread-illustration-ratio);max-height:var(--reader-spread-image-cap);margin-inline:auto}
+#reader.reader-spread #content .reader-illustration[data-reader-spread-dimensions="spread-illustration-size-v1208"] img{width:100%!important;height:100%!important;max-height:100%;object-fit:contain}
+#reader.reader-paged .reader-comic-page{align-items:center;margin:0;min-height:0;height:max(1px,calc(var(--reader-page-height,100dvh) - var(--reader-page-inset-top,0px)*2 - 2px))}
+#reader.reader-paged .reader-comic-page img{height:100%;max-height:100%}
+#reader.reader-paged.reader-comic-book:not(.reader-spread) #content{padding-top:0!important}
+.reader-page-surfaces{position:sticky;top:0;height:0;width:100%;z-index:1;pointer-events:none}
+.reader-page-tail{display:none;pointer-events:none}
+#reader.reader-paged .reader-page-tail{display:block;height:var(--reader-page-height,0px);contain:strict;overflow-anchor:none}
+.reader-page-plane{position:absolute;overflow:hidden;color:var(--reader-text);white-space:pre-wrap;word-break:keep-all;overflow-wrap:break-word;contain:layout paint style;pointer-events:none}
+.reader-page-plane .reader-vrow{content-visibility:visible}
+.reader-page-plane[hidden]{display:none}
+.reader-page-transition{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none;background:var(--reader-bg);color:var(--reader-text);contain:layout paint style}
+body.reader-text-selection-mode #reader.reader-paged{touch-action:pinch-zoom}
+body.reader-text-selection-mode .reader-page-second{pointer-events:auto;user-select:text;-webkit-user-select:text}
+/* Reduced-motion policy is resolved before snapshots are created. */
+
+.reader-page-leaf{position:absolute;top:0;background:var(--reader-bg);color:var(--reader-text);overflow:hidden}
+.reader-page-transition[data-page-count="2"]{perspective:2200px;perspective-origin:50% 50%;isolation:isolate}
+.reader-book-face{position:absolute;inset:0;overflow:hidden;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;contain:layout paint style}
+.reader-book-turn{z-index:2;transform-origin:50% 50%}
+.reader-book-reveal{z-index:1;transform-origin:50% 50%}
+.reader-page-transition[data-page-animation-style="paper-sweep"]::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:clamp(18px,2vw,40px);transform:translateX(-50%);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--reader-text) 7%,transparent) 49%,color-mix(in srgb,var(--reader-text) 3%,transparent) 51%,transparent);pointer-events:none;z-index:3}
+
+#reader.reader-spread.reader-comic-book[data-comic-direction="rtl"] #content{margin-left:calc(100% - var(--reader-book-left) - var(--reader-book-page-width))!important}
+#reader.reader-paged.reader-comic-book[data-comic-fit="native"] .reader-comic-page img{max-height:100%;object-fit:scale-down}
+
+/* v1197: allow opt-in touch zoom of the visible projected comic leaf only. */
+#reader.reader-spread.reader-comic-book[data-comic-inline-zoom="1"] .reader-page-second .reader-comic-page img[src]{pointer-events:auto;touch-action:none}

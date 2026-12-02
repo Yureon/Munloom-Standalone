@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto');
+const {createTxtDownloadQuotaService,period}=require('../../server/services/txt-download-quota-service');
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'download-quota-')),users={reader:{userId:'reader',enabled:true,libraryAccess:{mode:'all'},appPermissions:{}},admin:{userId:'admin',enabled:true,libraryAccess:{mode:'all'},appPermissions:{subAdmin:true}}};let clock=new Date('2026-10-25T14:59:59Z');
+ const options={dataDir:dir,userDataDir:path.join(dir,'users'),accountService:{getUserAccessSnapshot:id=>users[id]},now:()=>clock};let service=createTxtDownloadQuotaService(options);const id=()=>crypto.randomUUID();const charge=async(user,bytes,requestId)=>{const q=await service.readQuota(user);return service.charge(user,bytes,requestId,undefined,{day:q.day,sequence:q.sequence});};
+ try{
+  assert.equal((await service.readQuota('reader')).dailyLimitBytes,104857600);assert.equal((await service.readQuota('admin')).dailyLimitBytes,1073741824);
+  users.constructor={...users.reader,userId:'constructor'};assert.equal((await service.readQuota('constructor')).dailyLimitBytes,104857600,'prototype-named usernames cannot inherit unlimited access');
+  let policy=await service.policy();policy=await service.update({expectedRevision:policy.revision,userId:'reader',rule:{mode:'limited',dailyLimitBytes:100}});
+  policy=await service.update({expectedRevision:policy.revision,roles:{user:{mode:'limited',dailyLimitBytes:200},subAdmin:{mode:'limited',dailyLimitBytes:400}}});assert.equal((await service.readQuota('reader')).dailyLimitBytes,100,'user override wins over role');assert.equal((await service.readQuota('admin')).dailyLimitBytes,400);
+  const results=await Promise.allSettled([charge('reader',60,id()),charge('reader',60,id())]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(results.find(r=>r.status==='rejected').reason.code,'DOWNLOAD_DAILY_LIMIT');assert.equal((await service.readQuota('reader')).usedBytes,60);
+  const requestId=id();await charge('reader',20,requestId);await assert.rejects(charge('reader',20,requestId),e=>e.code==='DOWNLOAD_ALREADY_STARTED');assert.equal((await service.readQuota('reader')).usedBytes,80);
+  service=createTxtDownloadQuotaService(options);assert.equal((await service.readQuota('reader')).remainingBytes,20,'restart preserves used bytes');
+  const agedFile=path.join(dir,'users/reader/txt-download-usage.json'),aged=JSON.parse(fs.readFileSync(agedFile,'utf8'));aged.sequence=513;aged.requests=[];fs.writeFileSync(agedFile,JSON.stringify(aged));await assert.rejects(service.charge('reader',0,requestId,undefined,{day:aged.day,sequence:1}),e=>e.code==='DOWNLOAD_PREVIEW_EXPIRED','stale forms cannot replay after their UUID ages out of the bounded list');assert.equal((await service.readQuota('reader')).usedBytes,80);
+  await assert.rejects(service.update({expectedRevision:'stale',userId:'reader',rule:{mode:'unlimited'}}),e=>e.statusCode===409);
+  policy=await service.update({expectedRevision:policy.revision,userId:'reader',rule:{mode:'unlimited'}});await charge('reader',5*1073741824,id());assert.equal((await service.readQuota('reader')).remainingBytes,null);
+  policy=await service.update({expectedRevision:policy.revision,userId:'reader',rule:{mode:'disabled'}});await assert.rejects(charge('reader',1,id()),e=>e.code==='DOWNLOAD_DISABLED');
+  policy=await service.update({expectedRevision:policy.revision,userId:'reader',rule:{mode:'inherit'}});assert.equal((await service.readQuota('reader')).remainingBytes,0,'policy changes never erase usage');
+  assert.equal(period(clock).day,'2026-10-25');assert.equal(period(clock).resetAt,'2026-10-25T15:00:00.000Z');clock=new Date('2026-10-25T15:00:00Z');assert.equal((await service.readQuota('reader')).usedBytes,0,'Korean midnight resets without a timer');
+  await charge('reader',10,id());clock=new Date('2026-10-25T14:00:00Z');await assert.rejects(service.readQuota('reader'),e=>e.code==='DOWNLOAD_CLOCK_INVALID');clock=new Date('2026-10-25T15:00:01Z');
+  users.reader.enabled=false;await assert.rejects(charge('reader',1,id()));assert.equal((await service.readQuota('reader',{allowDisabled:true})).enabled,false);policy=await service.update({expectedRevision:policy.revision,userId:'reader',rule:{mode:'disabled'}});users.reader.enabled=true;
+  users.reader.createdAt='new-account';const recreated=await service.readQuota('reader');assert.equal(recreated.usedBytes,0);assert.equal(recreated.source,'role');assert.equal(recreated.enabled,true,'recreated username cannot inherit old disabled/unlimited exception');await charge('reader',1,id());
+  const ledger=path.join(dir,'users/reader/txt-download-usage.json');fs.writeFileSync(ledger,'{broken');await assert.rejects(service.readQuota('reader'),e=>e.statusCode===503);
+  fs.unlinkSync(ledger);await assert.rejects(service.readQuota('reader'),e=>e.code==='DOWNLOAD_STORAGE_UNAVAILABLE','missing primary cannot silently roll back to older backup');
+  console.log(JSON.stringify({pass:'v1063-download-quota',concurrentAccounts:true,duplicateNoCharge:true,restartDurable:true,roleDefaults:true,userOverride:true,unlimited:true,disabled:true,policyConflict:true,midnightKorea:true,clockRollbackFailClosed:true,corruptLedgerFailClosed:true}));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+})().catch(error=>{console.error(error);process.exitCode=1;});

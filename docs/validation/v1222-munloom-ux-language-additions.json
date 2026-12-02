@@ -1,0 +1,170 @@
+{
+  "en": {
+    "로그인 페이지 관리": "Login page management",
+    "배경 이미지": "Background image",
+    "기본 배경": "Default background",
+    "라이트 모드": "Light mode",
+    "다크 모드": "Dark mode"
+  },
+  "ar": {
+    "로그인 페이지 관리": "إدارة صفحة تسجيل الدخول",
+    "배경 이미지": "صورة الخلفية",
+    "기본 배경": "الخلفية الافتراضية",
+    "라이트 모드": "الوضع الفاتح",
+    "다크 모드": "الوضع الداكن"
+  },
+  "cs": {
+    "로그인 페이지 관리": "Správa přihlašovací stránky",
+    "배경 이미지": "Obrázek na pozadí",
+    "기본 배경": "Výchozí pozadí",
+    "라이트 모드": "Světlý režim",
+    "다크 모드": "Tmavý režim"
+  },
+  "de": {
+    "로그인 페이지 관리": "Anmeldeseite verwalten",
+    "배경 이미지": "Hintergrundbild",
+    "기본 배경": "Standardhintergrund",
+    "라이트 모드": "Heller Modus",
+    "다크 모드": "Dunkler Modus"
+  },
+  "el": {
+    "로그인 페이지 관리": "Διαχείριση σελίδας σύνδεσης",
+    "배경 이미지": "Εικόνα φόντου",
+    "기본 배경": "Προεπιλεγμένο φόντο",
+    "라이트 모드": "Φωτεινή λειτουργία",
+    "다크 모드": "Σκοτεινή λειτουργία"
+  },
+  "es": {
+    "로그인 페이지 관리": "Gestionar página de inicio de sesión",
+    "배경 이미지": "Imagen de fondo",
+    "기본 배경": "Fondo predeterminado",
+    "라이트 모드": "Modo claro",
+    "다크 모드": "Modo oscuro"
+  },
+  "fr": {
+    "로그인 페이지 관리": "Gestion de la page de connexion",
+    "배경 이미지": "Image de fond",
+    "기본 배경": "Fond par défaut",
+    "라이트 모드": "Mode clair",
+    "다크 모드": "Mode sombre"
+  },
+  "hi": {
+    "로그인 페이지 관리": "लॉगिन पृष्ठ प्रबंधन",
+    "배경 이미지": "पृष्ठभूमि चित्र",
+    "기본 배경": "डिफ़ॉल्ट पृष्ठभूमि",
+    "라이트 모드": "लाइट मोड",
+    "다크 모드": "डार्क मोड"
+  },
+  "id": {
+    "로그인 페이지 관리": "Kelola halaman masuk",
+    "배경 이미지": "Gambar latar belakang",
+    "기본 배경": "Latar belakang bawaan",
+    "라이트 모드": "Mode terang",
+    "다크 모드": "Mode gelap"
+  },
+  "it": {
+    "로그인 페이지 관리": "Gestione pagina di accesso",
+    "배경 이미지": "Immagine di sfondo",
+    "기본 배경": "Sfondo predefinito",
+    "라이트 모드": "Modalità chiara",
+    "다크 모드": "Modalità scura"
+  },
+  "ja": {
+    "로그인 페이지 관리": "ログインページ管理",
+    "배경 이미지": "背景画像",
+    "기본 배경": "既定の背景",
+    "라이트 모드": "ライトモード",
+    "다크 모드": "ダークモード"
+  },
+  "ms": {
+    "로그인 페이지 관리": "Urus halaman log masuk",
+    "배경 이미지": "Imej latar belakang",
+    "기본 배경": "Latar belakang lalai",
+    "라이트 모드": "Mod cerah",
+    "다크 모드": "Mod gelap"
+  },
+  "nl": {
+    "로그인 페이지 관리": "Aanmeldpagina beheren",
+    "배경 이미지": "Achtergrondafbeelding",
+    "기본 배경": "Standaardachtergrond",
+    "라이트 모드": "Lichte modus",
+    "다크 모드": "Donkere modus"
+  },
+  "pl": {
+    "로그인 페이지 관리": "Zarządzanie stroną logowania",
+    "배경 이미지": "Obraz tła",
+    "기본 배경": "Domyślne tło",
+    "라이트 모드": "Tryb jasny",
+    "다크 모드": "Tryb ciemny"
+  },
+  "pt-br": {
+    "로그인 페이지 관리": "Gerenciar página de login",
+    "배경 이미지": "Imagem de fundo",
+    "기본 배경": "Fundo padrão",
+    "라이트 모드": "Modo claro",
+    "다크 모드": "Modo escuro"
+  },
+  "ro": {
+    "로그인 페이지 관리": "Gestionarea paginii de autentificare",
+    "배경 이미지": "Imagine de fundal",
+    "기본 배경": "Fundal implicit",
+    "라이트 모드": "Mod luminos",
+    "다크 모드": "Mod întunecat"
+  },
+  "ru": {
+    "로그인 페이지 관리": "Управление страницей входа",
+    "배경 이미지": "Фоновое изображение",
+    "기본 배경": "Фон по умолчанию",
+    "라이트 모드": "Светлый режим",
+    "다크 모드": "Тёмный режим"
+  },
+  "sv": {
+    "로그인 페이지 관리": "Hantera inloggningssidan",
+    "배경 이미지": "Bakgrundsbild",
+    "기본 배경": "Standardbakgrund",
+    "라이트 모드": "Ljust läge",
+    "다크 모드": "Mörkt läge"
+  },
+  "th": {
+    "로그인 페이지 관리": "จัดการหน้าเข้าสู่ระบบ",
+    "배경 이미지": "ภาพพื้นหลัง",
+    "기본 배경": "พื้นหลังเริ่มต้น",
+    "라이트 모드": "โหมดสว่าง",
+    "다크 모드": "โหมดมืด"
+  },
+  "tr": {
+    "로그인 페이지 관리": "Giriş sayfası yönetimi",
+    "배경 이미지": "Arka plan resmi",
+    "기본 배경": "Varsayılan arka plan",
+    "라이트 모드": "Açık mod",
+    "다크 모드": "Koyu mod"
+  },
+  "uk": {
+    "로그인 페이지 관리": "Керування сторінкою входу",
+    "배경 이미지": "Фонове зображення",
+    "기본 배경": "Типове тло",
+    "라이트 모드": "Світлий режим",
+    "다크 모드": "Темний режим"
+  },
+  "vi": {
+    "로그인 페이지 관리": "Quản lý trang đăng nhập",
+    "배경 이미지": "Ảnh nền",
+    "기본 배경": "Nền mặc định",
+    "라이트 모드": "Chế độ sáng",
+    "다크 모드": "Chế độ tối"
+  },
+  "zh-cn": {
+    "로그인 페이지 관리": "登录页面管理",
+    "배경 이미지": "背景图片",
+    "기본 배경": "默认背景",
+    "라이트 모드": "浅色模式",
+    "다크 모드": "深色模式"
+  },
+  "zh-tw": {
+    "로그인 페이지 관리": "登入頁面管理",
+    "배경 이미지": "背景圖片",
+    "기본 배경": "預設背景",
+    "라이트 모드": "淺色模式",
+    "다크 모드": "深色模式"
+  }
+}

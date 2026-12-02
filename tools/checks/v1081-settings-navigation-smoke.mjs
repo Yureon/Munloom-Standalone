@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const html=read('public/fragments/deferred/settings.html');
+const runtime=read('public/scripts/rebuild/features/control-layout.mjs');
+const styles=read('public/styles/deferred/settings.css');
+const ui=read('public/scripts/rebuild/features/ui.mjs');
+for(const id of ['settings-tab-function','settings-tab-display','func-panel','display-panel','func-status-display-tab','fstatusbar-panel','ftoolbar-panel','open-shortcut-btn','open-control-layout-toolbar-btn','open-control-layout-sheet-btn']) {
+ assert.equal((html.match(new RegExp('\\bid="'+id+'"','g'))||[]).length,1,'missing or duplicate '+id);
+}
+assert.doesNotMatch(html, /data-tab="shortcuts-panel"/);
+assert.match(html, /id="func-panel"[\s\S]*?id="operation-shortcuts-section"[\s\S]*?id="open-shortcut-btn"[\s\S]*?<!-- ===== 표시 탭/);
+assert.match(html, /id="display-toolbar-tab"[^>]*>UI 배치<\/button>/);
+assert.match(html, /id="ftoolbar-panel"[\s\S]*?data-layout-editor="toolbar"[\s\S]*?data-layout-editor="sheet"/);
+assert.match(html, /data-settings-contexts="library reader"[^>]*id="func-panel"/);
+assert.match(html, /data-settings-contexts="library reader"[^>]*id="display-panel"/);
+assert.match(ui, /'func-panel':\{ title:'조작'/);
+assert.match(ui, /'display-panel':\{ title:'표시'/);
+assert.match(styles, /\.settings-panel\[data-settings-context="reader"\] \.operation-shortcut-section/);
+assert.doesNotMatch(html, /reader-shortcut-btn|reader-shortcut-card/);
+assert.match(read('public/fragments/app-shell.html'), /id="reader-shortcut-quick-btn"[^>]*data-hardware-quick/);
+assert.match(runtime, /function openDialog\(section\)/);
+assert.match(runtime, /section==='toolbar'/);
+assert.match(runtime, /section==='sheet'/);
+assert.match(runtime, /dialog\.remove\(\);dialog=null;openDialog\(section\)/);
+assert.match(runtime, /trigger\.dataset\.layoutEditor/);
+assert.doesNotMatch(runtime, /openDialog\(\);/);
+assert.match(read('public/scripts/rebuild/local/reader-entry.mjs'), /boot\(\{profile:'site',local:true\}\)/);
+assert.match(read('public/scripts/rebuild/core/feature-fragments.mjs'), /fragment:`\$\{DEFERRED_UI_BASE\}\/settings\.html/);
+console.log(JSON.stringify({pass:'v1081-settings-navigation',checks:30}));

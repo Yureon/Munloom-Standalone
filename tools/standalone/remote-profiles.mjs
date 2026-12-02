@@ -1,0 +1,66 @@
+// Local, opt-in connection metadata. Whitelist fields, never serialize credentials.
+const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','s3','google','onedrive']);
+const key='munloom-remote-profiles-v1';
+const clean=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
+export function normalizeProfile(value,origin){
+ if(!value||!UUID.test(value.id)||!PROVIDERS.has(value.provider)||!clean(value.label,120)||!value.label.trim()||!clean(value.scope,128))throw Error('Invalid connection profile');
+ const cloud=['google','onedrive'].includes(value.provider);let endpoint='',prefix='',region='';
+ if(!cloud){const u=new URL(value.endpoint);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
+ if(value.provider==='s3'){if(!clean(value.prefix,1024)||value.prefix&&!value.prefix.endsWith('/')||!clean(value.region,63)||!/^[a-z0-9][a-z0-9-]*$/.test(value.region))throw Error('Invalid S3 profile');prefix=value.prefix;region=value.region;}}
+ return {id:value.id,provider:value.provider,label:value.label.trim(),scope:value.scope,endpoint,prefix,region};
+}
+function normalizeRecent(r,profiles){if(!r||!profiles.some(p=>p.id===r.profileId)||!HEX.test(r.token)||!['range','full'].includes(r.mode)||!clean(r.name,512)||!r.name||!clean(r.key,4096)||!r.key||!Array.isArray(r.trail)||r.trail.length>32||!r.trail.every(k=>clean(k,4096)&&k)||!Number.isSafeInteger(r.at)||r.at<0)throw Error('Invalid recent remote item');
+ // DAV keys contain a path, never credentials or query; cloud IDs and S3 keys
+ // are opaque names and are never used directly as a network URL by reopen.
+ const p=profiles.find(p=>p.id===r.profileId);if(p.provider.startsWith('dav-'))for(const k of [...r.trail,r.key]){const u=new URL(k);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.origin!==new URL(p.endpoint).origin||!u.pathname.startsWith(new URL(p.endpoint).pathname))throw Error('Invalid recent path');}
+ return {profileId:r.profileId,token:r.token,mode:r.mode,name:r.name,key:r.key,trail:[...r.trail],at:r.at};}
+export function createProfileStore({storage=localStorage,origin=location.origin,base=new URL('.',location.href).pathname}={}){
+ const storageKey=key+':'+base;
+ function load(){const raw=storage.getItem(storageKey);if(!raw)return {profiles:[],recent:[]};if(raw.length>2*1024**2)throw Error('Profile storage too large');const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.profiles)||!Array.isArray(v.recent)||v.profiles.length>64||v.recent.length>100)throw Error('Invalid profile storage');const profiles=v.profiles.map(p=>normalizeProfile(p,origin));if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Duplicate connection profile');return {profiles,recent:v.recent.map(r=>normalizeRecent(r,profiles))};}
+ function write(v){const raw=JSON.stringify({schema:1,...v});if(raw.length>2*1024**2)throw Error('Profile storage limit');storage.setItem(storageKey,raw);}
+ return {load,mergeTransfer(value){
+  const incoming=profileTransfer(value,origin),v=load(),byId=new Map(v.profiles.map(p=>[p.id,p]));let added=0;
+  for(const p of incoming.profiles){const old=byId.get(p.id);if(old){const identity=r=>JSON.stringify({...r,label:''});if(identity(old)!==identity(p))throw Error('Connection ID conflict; existing profiles unchanged');}else{byId.set(p.id,p);added++;}}
+  if(byId.size>64)throw Error('Maximum 64 profiles');const key=r=>JSON.stringify([r.profileId,r.key,r.mode]);const recent=new Map(v.recent.map(r=>[key(r),r]));let addedRecent=0;
+  // Existing rows win even if the imported clock appears newer; a stale export
+  // must never replace the current revision or redirect an existing entry.
+  for(const r of incoming.recent)if(!recent.has(key(r))){recent.set(key(r),r);addedRecent++;}
+  if(recent.size>100)throw Error('Maximum 100 recent entries; remove unused entries first');
+  write({profiles:[...byId.values()],recent:[...recent.values()].sort((a,b)=>b.at-a.at)});return {added,addedRecent};
+ },save(value){const p=normalizeProfile(value,origin),v=load();const old=v.profiles.find(r=>r.id===p.id);if(old){const comparable=o=>JSON.stringify({...o,label:''});if(comparable(old)!==comparable(p))v.recent=v.recent.filter(r=>r.profileId!==p.id);}v.profiles=[p,...v.profiles.filter(r=>r.id!==p.id)];if(v.profiles.length>64)throw Error('Maximum 64 profiles');write(v);return p;},remove(id){const v=load();v.profiles=v.profiles.filter(p=>p.id!==id);v.recent=v.recent.filter(r=>r.profileId!==id);write(v);},remember(r){const v=load(),item=normalizeRecent(r,v.profiles);v.recent=[item,...v.recent.filter(o=>!(o.profileId===item.profileId&&o.key===item.key&&o.mode===item.mode))].slice(0,100);write(v);},forget(r){const v=load();v.recent=v.recent.filter(o=>!(o.profileId===r.profileId&&o.key===r.key&&o.mode===r.mode));write(v);},clear(){storage.removeItem(storageKey);}};
+}
+// Reopen only entries verified by a new authenticated listing. No saved URL
+// is ever issued directly. Bound the number of pages and nesting depth.
+export async function locateRecent(session,initial,recent,{signal,maxPages=64}={}){
+ let view=initial,pages=1;
+ for(const [i,key] of [...recent.trail,recent.key].entries()){
+  const folder=i<recent.trail.length;let match;
+  for(;;){signal?.throwIfAborted();match=view.entries.find(e=>e.key===key&&e.folder===folder);if(match)break;if(!view.hasNext||pages>=maxPages)throw Error('Recent file not found within navigation limit');view=await session.list({next:true,signal});pages++;}
+  if(!folder)return {view,entry:match};if(pages>=maxPages)throw Error('Recent navigation limit');view=await session.list({folder:match,signal});pages++;
+ }
+ throw Error('Invalid recent route');
+}
+
+// Portable connection metadata only. No secret, OAuth client state, or raw
+// authorization header is accepted as a field. Merge is one storage write.
+const TRANSFER_FORMAT='munloom-remote-connections/1',TRANSFER_LIMIT=2*1024**2;
+export function profileTransfer(value,origin){
+ if(value?.format!==TRANSFER_FORMAT||!Array.isArray(value.profiles)||!Array.isArray(value.recent)||value.profiles.length>64||value.recent.length>100)throw Error('Invalid connection transfer');
+ const profiles=value.profiles.map(p=>normalizeProfile(p,origin));if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Duplicate connection profile');
+ const recent=value.recent.map(r=>normalizeRecent(r,profiles));
+ if(new Set(recent.map(r=>JSON.stringify([r.profileId,r.key,r.mode]))).size!==recent.length)throw Error('Duplicate recent remote item');
+ return {profiles,recent};
+}
+export function exportConnections(store,{includeRecent=false}={}){
+ const {profiles,recent}=store.load(),json=JSON.stringify({format:TRANSFER_FORMAT,profiles,recent:includeRecent?recent:[]},null,2);
+ const blob=new Blob([json],{type:'application/json'});if(blob.size>TRANSFER_LIMIT)throw Error('Connection transfer exceeds size limit');return blob;
+}
+export async function importConnections(store,blob,{signal}={}){
+ if(!(blob instanceof Blob)||blob.size<=0||blob.size>TRANSFER_LIMIT)throw Error('Invalid connection transfer size');
+ signal?.throwIfAborted();const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await blob.arrayBuffer()));signal?.throwIfAborted();return store.mergeTransfer(value);
+}
+// These are explicitly registered remote identities on this device; a remote
+// snapshot cannot enlarge this allowlist with arbitrary IDs of its own.
+export function registeredRemoteIds(store=createProfileStore()){
+ return [...new Set(store.load().recent.map(r=>'local-'+r.token))];
+}

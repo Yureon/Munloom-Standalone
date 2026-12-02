@@ -1,0 +1,55 @@
+name: Publish qualified image (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed:
+        description: 'License, third-party redistribution rights and private-data review completed'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: publish-image
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ inputs.reviewed && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: image-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require an explicit project license
+        run: test -s LICENSE || test -s LICENSE.md
+      - name: Block publication until third-party rights review is resolved
+        run: |
+          python3 tools/audit-third-party.py --output third-party --check
+          echo "Third-party redistribution review is pending; see THIRD-PARTY-NOTICES.md" >&2
+          exit 1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.2'
+      - name: Host helpers
+        run: sudo apt-get update && sudo apt-get install -y rsync curl unzip
+      - name: Real qualification before any registry login
+        run: sudo env "PATH=$PATH" MUNLOOM_DISPOSABLE_CI=1 bash tools/checks/ci-install-update.sh
+      - name: Push only the locally qualified image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-$GITHUB_SHA"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GHCR_TOKEN
+          docker tag munloom-ci-qualified:local "$image:$tag"
+          docker push "$image:$tag"
+          docker image inspect "$image:$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$image@sha256:"
+          printf '\nUse the published digest with matching source ZIP: install.sh --image %s@sha256:…\n' "$image"

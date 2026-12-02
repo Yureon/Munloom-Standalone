@@ -1,0 +1,53 @@
+// Read-only cloud folder navigation with an explicitly supplied, memory-only
+// OAuth access token. No file mutation, shortcuts, shared-drive traversal or login.
+import {readBoundedBlob} from './remote-crypto.mjs';
+import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
+import {remoteToken} from './remote-range.mjs';
+import {opaqueUrl} from './cloud-storage.mjs';
+const GOOGLE='https://www.googleapis.com/drive/v3/files',GRAPH='https://graph.microsoft.com/v1.0';
+const validId=v=>typeof v==='string'&&v!=='.'&&v!=='..'&&/^[A-Za-z0-9_!.\-]{1,512}$/.test(v);
+const enc=v=>{if(!validId(v))throw Error('Invalid cloud ID');return encodeURIComponent(v);};
+const options={method:'GET',mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'};
+const gFields='id,name,mimeType,size,version,parents,trashed,sha256Checksum,capabilities(canDownload)';
+const mFields='id,name,size,eTag,folder,file,parentReference,remoteItem,deleted';
+export function createCloudLibrary({provider,credentials={},identityScope=''},fetcher){
+ const google=provider==='google';if(!google&&provider!=='onedrive')throw Error('Invalid cloud provider');let token=credentials.bearer;
+ if(typeof token!=='string'||token.length>8192||!/^[A-Za-z0-9._~+/-]+=*$/.test(token)||typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid cloud access token or profile');
+ let closed=false,root='',drive='',trail=[],names=[],current='',cursor='',rows=new Set(),generation=0;
+ const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
+ async function request(url,signal,auth=true){check(signal);const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200)throw Error(`Cloud library HTTP ${response.status}`);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
+ async function json(url,signal){return JSON.parse(await (await readBoundedBlob(await request(url,signal),4*1024**2,signal)).text());}
+ function query(url,values){const u=new URL(url);for(const [k,v] of Object.entries(values))u.searchParams.set(k,v);return u.href;}
+ const itemUrl=id=>google?`${GOOGLE}/${enc(id)}`:`${GRAPH}/drives/${enc(drive)}/items/${enc(id)}`;
+ async function init(signal){if(root)return;const r=await json(google?query(GOOGLE+'/root',{fields:gFields}):query(GRAPH+'/me/drive/root',{'$select':mFields}),signal);if(!validId(r.id)||(google?r.mimeType!=='application/vnd.google-apps.folder'||r.trashed:!r.folder||!validId(r.parentReference?.driveId)))throw Error('Cloud root unavailable');root=r.id;drive=google?'':r.parentReference.driveId;current=root;}
+ function entry(r,parent){if(!validId(r?.id)||typeof r.name!=='string'||!r.name||r.name.length>512||/[\\/\x00-\x1f\x7f]/.test(r.name)||r.trashed||r.deleted||r.remoteItem)return null;
+  if(google?!Array.isArray(r.parents)||!r.parents.includes(parent):r.parentReference?.id!==parent||r.parentReference?.driveId!==drive)return null;
+  const folder=google?r.mimeType==='application/vnd.google-apps.folder':!!r.folder;
+  if(folder)return {key:r.id,name:r.name,folder:true};
+  if(!isDirectSource(r.name)||(google?String(r.mimeType).startsWith('application/vnd.google-apps.')||r.capabilities?.canDownload===false:!r.file))return null;
+  const size=typeof r.size==='string'&&/^\d{1,12}$/.test(r.size)?Number(r.size):r.size,revision=google?r.version:r.eTag;
+  return {key:r.id,name:r.name,folder:false,size:Number.isSafeInteger(size)?size:null,revision,readable:Number.isSafeInteger(size)&&size>0&&size<=sourceLimit(r.name)&&typeof revision==='string'&&revision.length<=512&&!!revision&&(google?/^\d+$/.test(revision):/^"[\x21\x23-\x7e]{1,510}"$/.test(revision)),parent};
+ }
+ async function list({folder=null,next=false,up=false,root:reset=false,signal}={}){
+  check(signal);const gen=++generation;await init(signal);if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');let target=current,stack=[...trail],labels=[...names],page='';
+  if(reset){stack=[];labels=[];target=root;}else if(folder){if(!rows.has(folder)||!folder.folder)throw Error('Unknown cloud folder');target=folder.key;stack.push(target);labels.push(folder.name);}else if(up){stack.pop();labels.pop();target=stack.at(-1)||root;}else if(next){if(!cursor)throw Error('No further cloud page');page=cursor;}
+  const endpoint=google?GOOGLE:itemUrl(target)+'/children';let url;
+  if(google){url=query(endpoint,{q:`'${target}' in parents and trashed = false`,fields:`nextPageToken,files(${gFields})`,pageSize:'100',...(page?{pageToken:page}:{})});}
+  else if(page){const u=new URL(page);if(u.origin!=='https://graph.microsoft.com'||u.pathname!==new URL(endpoint).pathname||u.username||u.password||u.hash||u.href.length>8192)throw Error('Unexpected Graph next page URL');url=u.href;}
+  else url=query(endpoint,{'$select':mFields,'$top':'100'});
+  const result=await json(url,signal),items=google?result.files:result.value,nextPage=(google?result.nextPageToken:result['@odata.nextLink'])||'';
+  if(!Array.isArray(items)||items.length>200||typeof nextPage!=='string'||nextPage.length>8192||nextPage&&nextPage===page)throw Error('Invalid cloud listing');
+  const entries=items.map(r=>entry(r,target)).filter(Boolean).map(Object.freeze);if(new Set(entries.map(e=>e.key)).size!==entries.length)throw Error('Duplicate cloud listing item');
+  check(signal);if(gen!==generation)throw Error('Cloud listing superseded');current=target;trail=stack;names=labels;cursor=nextPage;rows=new Set(entries);return {entries,hasNext:!!cursor,canUp:stack.length>0,path:labels.length?'/'+labels.join('/'):'/',trail:[...stack]};
+ }
+ async function readStable(item,{signal}={}){
+  check(signal);if(!rows.has(item)||item.folder||!item.readable)throw Error('Cloud file unavailable');const gen=generation,url=itemUrl(item.key),fields=google?gFields:mFields+',@microsoft.graph.downloadUrl';
+  const metadata=()=>json(query(url,google?{fields}:{'$select':fields}),signal);
+  const verify=r=>{const e=entry(r,item.parent);if(!e||e.folder||!e.readable||e.key!==item.key||e.name!==item.name||e.size!==item.size||e.revision!==item.revision)throw Error('Cloud file changed; refresh the listing');};
+  const before=await metadata();verify(before);const data=await request(google?query(url,{alt:'media'}):opaqueUrl(before['@microsoft.graph.downloadUrl'],'onedrive'),signal,google);
+  const blob=await readBoundedBlob(data,item.size,signal);if(blob.size!==item.size)throw Error('Cloud file size changed');const file=new File([blob],item.name),hash=await hashBlob(file,signal);const after=await metadata();verify(after);
+  if(google&&before.sha256Checksum&&(before.sha256Checksum!==hash||after.sha256Checksum!==hash))throw Error('Cloud checksum mismatch');check(signal);if(gen!==generation||!rows.has(item))throw Error('Cloud listing superseded');
+  const stable=await remoteToken('snapshot',url,hash,file.size,JSON.stringify([identityScope,root,drive]));check(signal);if(gen!==generation)throw Error('Cloud listing superseded');return {file,token:stable};
+ }
+ return Object.freeze({list,readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){closed=true;generation++;token='';rows.clear();trail=[];cursor='';}});
+}

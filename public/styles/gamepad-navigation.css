@@ -1,0 +1,18 @@
+/* Visible focus only while a gamepad is driving the current UI; keyboard and
+   pointer interactions retain the existing theme's native focus policy. */
+body.gamepad-navigation-active :is(button,a,summary,input,textarea,select,[tabindex]):focus {
+  outline: 3px solid var(--accent-color, var(--accent, #5b87dc));
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--background-color, var(--bg, #fff));
+}
+@media (forced-colors: active) {
+  body.gamepad-navigation-active :is(button,a,summary,input,textarea,select,[tabindex]):focus {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
+body.gamepad-navigation-active .toggle input:focus+.toggle-track{outline:2px solid var(--accent,#d89950);outline-offset:3px}
+.library-gamepad-mode .library-gamepad-selected{outline:3px solid var(--accent,var(--local-accent,#d89950));outline-offset:3px;scroll-margin:12px}
+body.gamepad-navigation-active .settings-field-row:focus-within{box-shadow:inset 0 0 0 1px var(--accent,#d89950);border-radius:8px}
+body.gamepad-navigation-active .sp-section:focus-within>.setting-label-line{color:var(--accent,#d89950)}

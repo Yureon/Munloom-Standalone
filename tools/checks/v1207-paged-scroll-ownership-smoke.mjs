@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fixture} from '../test-fixtures/reader-page-dom.mjs';
+import {classifyPagedReaderScroll,clearPagedNativeScrollActivity} from '../../public/scripts/rebuild/features/reader/page-intent.mjs';
+import {buildReaderAnchorRegressionReport} from '../../public/scripts/rebuild/features/reader/anchor-regression-report.mjs';
+import {getVirtualLayoutDiagnosticsExport} from '../../public/scripts/rebuild/features/reader/virtual-layout-diagnostics-export.mjs';
+import {ensureVirtualState,restoreVirtualViewportAnchor} from '../../public/scripts/rebuild/features/reader/virtual-layout.mjs';
+let release;const pendingExtension=new Promise(r=>{release=r});
+const f=fixture(820,993,{pageCount:2,length:30000,extend:()=>pendingExtension});f.app.readerPages=f.controller;
+const v=ensureVirtualState(f.app);v.userScrollActiveUntil=Date.now()+1000;v.lastUserScrollSource='scroll';
+assert.equal(classifyPagedReaderScroll(f.app),'positioning');assert.equal(v.userScrollActiveUntil,0);assert.equal(v.lastUserScrollSource,'page-navigation');
+let pending=f.controller.turn(1,'page-button');await Promise.resolve();
+assert(f.controller.ownsActiveSpreadPosition(),'must own before first async extension');assert.equal(classifyPagedReaderScroll(f.app),'staging');
+const start=f.reader.scrollTop;const correction=restoreVirtualViewportAnchor(f.app,null,{source:'chunk-window-prune',fallbackDeltaPx:75});assert.equal(correction.reason,'committed spread owns position');assert.equal(f.reader.scrollTop,start);
+release();assert(await f.settle(pending));assert.equal(classifyPagedReaderScroll(f.app),'committed');
+const report=buildReaderAnchorRegressionReport(f.app);assert.equal(report.spreadNavigation.reportPass,'spread-report-v1207');assert.equal(report.spreadNavigation.controllerRuntimePass,'spread-controller-v1207');assert.equal(report.spreadNavigation.pageCount,2);assert.equal(report.spreadNavigation.recentTurns.length,1);assert.equal(report.spreadNavigation.scrollEvents.staging,1);assert.equal(report.spreadNavigation.scrollEvents.committed,1);assert.deepEqual(report.spreadNavigation,report.virtualDiagnostics.spreadNavigation);
+f.app.state.readerChapterPaginationProbe=true;assert.equal(classifyPagedReaderScroll(f.app),'staging');f.app.state.readerChapterPaginationProbe=false;
+f.app.state.prefs.readerReadingMode='scroll';v.lastUserScrollSource='touch-scroll';v.userScrollActiveUntil=123;assert.equal(classifyPagedReaderScroll(f.app),null);assert.equal(v.userScrollActiveUntil,123);assert.equal(v.lastUserScrollSource,'touch-scroll');
+f.controller.dispose();
+const absent=getVirtualLayoutDiagnosticsExport({state:{prefs:{readerReadingMode:'paged',readerPageCount:2}},els:{}}).spreadNavigation;assert.equal(absent.reportPass,'spread-report-v1207');assert.equal(absent.controllerAvailable,false);assert.equal(absent.controllerRuntimePass,null);
+const reader=fs.readFileSync('public/scripts/rebuild/features/reader.mjs','utf8');assert(reader.indexOf('classifyPagedReaderScroll(app)')<reader.indexOf("markVirtualScrollActivity(app, { source: 'scroll' })"));assert(reader.includes('scrollSideEffects.cancel();\n      clearPagedNativeScrollActivity(app);'));
+const docker=fs.readFileSync('Dockerfile','utf8');
+assert(docker.includes('node tools/frontend-build-proof.js --outputs-only'),'Docker build must reject stale reader runtime');
+const gateRun=spawnSync(process.execPath,['tools/frontend-build-proof.js'],{encoding:'utf8'});
+if(process.env.TXT_READER_REQUIRE_BUNDLE_PARITY==='1'){
+ assert.equal(gateRun.status,0,gateRun.stderr);
+ const chunks=fs.readdirSync('public/scripts/rebuild/bundles').filter(x=>x.endsWith('.mjs')).map(x=>fs.readFileSync('public/scripts/rebuild/bundles/'+x,'utf8'));
+ for(const marker of ['paged-scroll-ownership-v1207','spread-controller-v1207','spread-report-v1207'])assert(chunks.some(x=>x.includes(marker)),`Missing compiled ${marker}`);
+}
+if(gateRun.status!==0)assert.match(gateRun.stderr,/Frontend build proof:/);
+console.log(JSON.stringify({dockerGate:gateRun.status===0?'compiled-markers-present':'stale-bundle-rejected',pass:'v1207-paged-scroll-ownership-smoke',earlyOwnership:true,staleNativeCoastCleared:true,explicitScrollModePreserved:true,reportRuntime:true,absentControllerReport:true}));

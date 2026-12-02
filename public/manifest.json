@@ -1,0 +1,76 @@
+{
+  "id": "/",
+  "name": "Munloom",
+  "short_name": "Munloom",
+  "description": "Self-hosted reading platform",
+  "lang": "ko-KR",
+  "dir": "ltr",
+  "start_url": "/library.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": [
+    "books",
+    "productivity",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icon/favicon-32x32.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/apple-icon-180x180.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/icon-192.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/icon-512.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/maskable-192.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon/maskable-512.png?v=rebuild-v1222&brand=munloom",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Munloom 서재",
+      "short_name": "서재",
+      "description": "라이브러리와 최근 읽기 화면을 엽니다.",
+      "url": "/library.html",
+      "icons": [
+        {
+          "src": "/icon/icon-192.png?v=rebuild-v1222&brand=munloom",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

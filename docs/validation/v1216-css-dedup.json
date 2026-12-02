@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "baseline": "rebuild-v1215",
+  "policy": "same-file-top-level-identical-selector-and-declarations-keep-last",
+  "files": [
+    {
+      "path": "public/styles/admin-users.css",
+      "beforeSha256": "76902f0ae64f7d7034254ef412731d63db9377f62fb72c8b33c2283774591c0b",
+      "afterSha256": "579beff64e60bc072dc54331a268d21cc69046f6e029b549a4e7f343556cb920",
+      "removedBytes": 1029,
+      "removedRules": [
+        {
+          "start": 21368,
+          "end": 21551,
+          "line": 107,
+          "retainedLine": 273,
+          "retainedStart": 48742,
+          "retainedEnd": 48925,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line span{grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line span{grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line span",
+          "declarations": "grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35"
+        },
+        {
+          "start": 21553,
+          "end": 21649,
+          "line": 108,
+          "retainedLine": 274,
+          "retainedStart": 48927,
+          "retainedEnd": 49023,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line .muted{grid-column:2;white-space:normal}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line .muted{grid-column:2;white-space:normal}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line .muted",
+          "declarations": "grid-column:2;white-space:normal"
+        },
+        {
+          "start": 21651,
+          "end": 21739,
+          "line": 109,
+          "retainedLine": 218,
+          "retainedStart": 39716,
+          "retainedEnd": 39804,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line.folder-depth-0{padding-left:6px}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line.folder-depth-0{padding-left:6px}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line.folder-depth-0",
+          "declarations": "padding-left:6px"
+        },
+        {
+          "start": 35671,
+          "end": 35720,
+          "line": 190,
+          "retainedLine": 245,
+          "retainedStart": 43576,
+          "retainedEnd": 43625,
+          "raw": ".admin-users-page main{max-width:none;width:100%}",
+          "retainedRaw": ".admin-users-page main{max-width:none;width:100%}",
+          "selector": ".admin-users-page main",
+          "declarations": "max-width:none;width:100%"
+        },
+        {
+          "start": 39095,
+          "end": 39307,
+          "line": 214,
+          "retainedLine": 271,
+          "retainedStart": 48404,
+          "retainedEnd": 48616,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;column-gap:8px;row-gap:2px;align-items:start;min-width:0;max-width:100%}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;column-gap:8px;row-gap:2px;align-items:start;min-width:0;max-width:100%}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line",
+          "declarations": "display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;column-gap:8px;row-gap:2px;align-items:start;min-width:0;max-width:100%"
+        },
+        {
+          "start": 39309,
+          "end": 39431,
+          "line": 215,
+          "retainedLine": 272,
+          "retainedStart": 48618,
+          "retainedEnd": 48740,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line input{grid-column:1;grid-row:1 / span 2;margin-top:3px;width:auto}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line input{grid-column:1;grid-row:1 / span 2;margin-top:3px;width:auto}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line input",
+          "declarations": "grid-column:1;grid-row:1 / span 2;margin-top:3px;width:auto"
+        },
+        {
+          "start": 39433,
+          "end": 39616,
+          "line": 216,
+          "retainedLine": 273,
+          "retainedStart": 48742,
+          "retainedEnd": 48925,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line span{grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line span{grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line span",
+          "declarations": "grid-column:2;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35"
+        },
+        {
+          "start": 39618,
+          "end": 39714,
+          "line": 217,
+          "retainedLine": 274,
+          "retainedStart": 48927,
+          "retainedEnd": 49023,
+          "raw": ".admin-section[data-admin-section=\"users\"] .folder-line .muted{grid-column:2;white-space:normal}",
+          "retainedRaw": ".admin-section[data-admin-section=\"users\"] .folder-line .muted{grid-column:2;white-space:normal}",
+          "selector": ".admin-section[data-admin-section=\"users\"] .folder-line .muted",
+          "declarations": "grid-column:2;white-space:normal"
+        }
+      ]
+    },
+    {
+      "path": "public/styles/app.css",
+      "beforeSha256": "99dc6dc2f624434bf892db436ff5a3ce8d03ee373ccf1fcaf0419a5708ebb3d8",
+      "afterSha256": "b5bd6b1e69fb573f0e77261683ccf7e657976bd2eabd58bebc67444d2de35752",
+      "removedBytes": 99,
+      "removedRules": [
+        {
+          "start": 48018,
+          "end": 48072,
+          "line": 910,
+          "retainedLine": 1060,
+          "retainedStart": 56620,
+          "retainedEnd": 56670,
+          "raw": "#func-panel .status-card.wide{\n  grid-column:1 / -1;\n}",
+          "retainedRaw": "#func-panel .status-card.wide{grid-column:1 / -1;}",
+          "selector": "#func-panel .status-card.wide",
+          "declarations": "grid-column:1 / -1;"
+        },
+        {
+          "start": 48773,
+          "end": 48818,
+          "line": 929,
+          "retainedLine": 1017,
+          "retainedStart": 53333,
+          "retainedEnd": 53378,
+          "raw": "#func-panel{padding:4px 2px 12px !important;}",
+          "retainedRaw": "#func-panel{padding:4px 2px 12px !important;}",
+          "selector": "#func-panel",
+          "declarations": "padding:4px 2px 12px !important;"
+        }
+      ]
+    },
+    {
+      "path": "public/styles/deferred/common.css",
+      "beforeSha256": "36f808089caf54eec7df9da0af14d049090cb9136a8a228431e90042884cbb6f",
+      "afterSha256": "4b659739befadac6aa8012e9b160d22a8fca0261b18c11ef9e58da6dd746028d",
+      "removedBytes": 38,
+      "removedRules": [
+        {
+          "start": 1476,
+          "end": 1514,
+          "line": 3,
+          "retainedLine": 173,
+          "retainedStart": 7485,
+          "retainedEnd": 7528,
+          "raw": "#func-panel .vsp-panel {min-height:0;}",
+          "retainedRaw": "#func-panel .vsp-panel{\r\n  min-height:0;\r\n}",
+          "selector": "#func-panel .vsp-panel",
+          "declarations": "min-height:0;"
+        }
+      ]
+    },
+    {
+      "path": "public/styles/deferred/settings.css",
+      "beforeSha256": "cf0a5cfd4b255ab3575145518b23fdc60bac9092050a5c48d0a1cdca8b01837e",
+      "afterSha256": "b8de557a516b462fbfc010c1c5801625248e06f9b9c338665b0de5ecd905361a",
+      "removedBytes": 329,
+      "removedRules": [
+        {
+          "start": 18280,
+          "end": 18336,
+          "line": 153,
+          "retainedLine": 173,
+          "retainedStart": 21521,
+          "retainedEnd": 21573,
+          "raw": "#func-panel .sp-section:last-child{\n  margin-bottom:0;\n}",
+          "retainedRaw": "#func-panel .sp-section:last-child{margin-bottom:0;}",
+          "selector": "#func-panel .sp-section:last-child",
+          "declarations": "margin-bottom:0;"
+        },
+        {
+          "start": 30508,
+          "end": 30593,
+          "line": 258,
+          "retainedLine": 440,
+          "retainedStart": 37171,
+          "retainedEnd": 37256,
+          "raw": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list{\n  gap:8px;\n}",
+          "retainedRaw": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list{\n  gap:8px;\n}",
+          "selector": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list",
+          "declarations": "gap:8px;"
+        },
+        {
+          "start": 58109,
+          "end": 58203,
+          "line": 637,
+          "retainedLine": 648,
+          "retainedStart": 70056,
+          "retainedEnd": 70150,
+          "raw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "retainedRaw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "selector": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]",
+          "declarations": "display:none!important"
+        },
+        {
+          "start": 69962,
+          "end": 70056,
+          "line": 647,
+          "retainedLine": 648,
+          "retainedStart": 70056,
+          "retainedEnd": 70150,
+          "raw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "retainedRaw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "selector": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]",
+          "declarations": "display:none!important"
+        }
+      ]
+    },
+    {
+      "path": "public/styles/deferred-ui.css",
+      "beforeSha256": "7f026dc136f0fe13a71bb54ac4727eb67d9ab25d27d0ecc8c8871db52cd0f927",
+      "afterSha256": "a616484ad5793c21b2487c680ede744051a569c62d8fb5f8cc9603bd87b4c086",
+      "removedBytes": 367,
+      "removedRules": [
+        {
+          "start": 12773,
+          "end": 12811,
+          "line": 2,
+          "retainedLine": 620,
+          "retainedStart": 39052,
+          "retainedEnd": 39093,
+          "raw": "#func-panel .vsp-panel {min-height:0;}",
+          "retainedRaw": "#func-panel .vsp-panel{\n  min-height:0;\n}",
+          "selector": "#func-panel .vsp-panel",
+          "declarations": "min-height:0;"
+        },
+        {
+          "start": 38671,
+          "end": 38727,
+          "line": 605,
+          "retainedLine": 734,
+          "retainedStart": 48381,
+          "retainedEnd": 48433,
+          "raw": "#func-panel .sp-section:last-child{\n  margin-bottom:0;\n}",
+          "retainedRaw": "#func-panel .sp-section:last-child{margin-bottom:0;}",
+          "selector": "#func-panel .sp-section:last-child",
+          "declarations": "margin-bottom:0;"
+        },
+        {
+          "start": 89292,
+          "end": 89377,
+          "line": 1020,
+          "retainedLine": 1216,
+          "retainedStart": 96739,
+          "retainedEnd": 96824,
+          "raw": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list{\n  gap:8px;\n}",
+          "retainedRaw": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list{\n  gap:8px;\n}",
+          "selector": "#preprocess-editor-modal[data-preprocess-quality-pass] .pem-option-list",
+          "declarations": "gap:8px;"
+        },
+        {
+          "start": 133542,
+          "end": 133636,
+          "line": 1738,
+          "retainedLine": 1897,
+          "retainedStart": 150730,
+          "retainedEnd": 150824,
+          "raw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "retainedRaw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "selector": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]",
+          "declarations": "display:none!important"
+        },
+        {
+          "start": 150075,
+          "end": 150169,
+          "line": 1878,
+          "retainedLine": 1897,
+          "retainedStart": 150730,
+          "retainedEnd": 150824,
+          "raw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "retainedRaw": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]{display:none!important}",
+          "selector": ".settings-panel .sp-tab[hidden],\n.settings-panel .sp-tab-panel[hidden]",
+          "declarations": "display:none!important"
+        }
+      ]
+    },
+    {
+      "path": "public/styles/library-page.css",
+      "beforeSha256": "216970bdfabce94bc3ce87a930f1c7092fa9dba81e1900ac54e463dd7a24ba66",
+      "afterSha256": "8cabb38e078cec2e8c138bf721fa8dc2783d0ca77e418b5c68da9ab78e2a7022",
+      "removedBytes": 240,
+      "removedRules": [
+        {
+          "start": 43139,
+          "end": 43307,
+          "line": 536,
+          "retainedLine": 766,
+          "retainedStart": 52830,
+          "retainedEnd": 52998,
+          "raw": ".library-trash-permanent-delete:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 14%,var(--surface));border-color:var(--danger);color:var(--danger-text)}",
+          "retainedRaw": ".library-trash-permanent-delete:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 14%,var(--surface));border-color:var(--danger);color:var(--danger-text)}",
+          "selector": ".library-trash-permanent-delete:hover:not(:disabled)",
+          "declarations": "background:color-mix(in srgb,var(--danger) 14%,var(--surface));border-color:var(--danger);color:var(--danger-text)"
+        },
+        {
+          "start": 43490,
+          "end": 43562,
+          "line": 539,
+          "retainedLine": 767,
+          "retainedStart": 53000,
+          "retainedEnd": 53072,
+          "raw": ".library-trash-permanent-delete:disabled{opacity:.45;cursor:not-allowed}",
+          "retainedRaw": ".library-trash-permanent-delete:disabled{opacity:.45;cursor:not-allowed}",
+          "selector": ".library-trash-permanent-delete:disabled",
+          "declarations": "opacity:.45;cursor:not-allowed"
+        }
+      ]
+    }
+  ],
+  "legacyPreserved": [
+    {
+      "path": "public/styles/admin-users-v745.css",
+      "duplicates": 8,
+      "sha256": "9a78f72da3d1b41710d7d41cd9af5c33f98ca7eae736e21e085c2a7eac4a4c86"
+    },
+    {
+      "path": "public/styles/admin-users-v746.css",
+      "duplicates": 8,
+      "sha256": "a4bb8c132b470f9e3d3a9674cdc84650cf2ef158ee94cdbe4b357570b6931e46"
+    }
+  ],
+  "scannedFiles": 56,
+  "removedRules": 22,
+  "removedBytes": 2102
+}

@@ -1,0 +1,13 @@
+'use strict';
+const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..'),S=path.join(root,'server/services');
+const edition=require('../../server/public-edition.json');a.equal(edition.builtinMetadataPresets,false);a.equal(edition.customMetadataProviders,true);a.equal(edition.browserExtension,false);
+const registry=require(S+'/metadata-provider-registry'),adapters=require(S+'/metadata-site-adapters'),custom=require(S+'/metadata-configurable-provider');
+a.deepEqual(registry.listMetadataProviders(),[]);a.deepEqual(adapters.listMetadataSiteAdapters(),[]);a.equal(registry.getMetadataProvider('builtin-ssn'),null);
+const definition={id:'fixture-site',name:'Fixture',searchUrlTemplate:'https://books.example.com/search?q={query}',detailUrlTemplate:'https://books.example.com/book/{id}',selectors:{searchResult:'a.result',searchTitle:'.title',searchLink:':scope',detailTitle:'h1',detailAuthor:'.author'}};
+const p=custom.createConfigurableProvider(definition);a.equal(p.id,'custom-fixture-site');a.equal(p.providerKind,'custom');a.equal(p.browserProfileSupported,true);a(registry.isHostAllowed(p,'books.example.com'));a(!registry.isHostAllowed(p,'books.example.com.evil.invalid'));a(registry.isPathAllowed(p,'/book/123'));a(!registry.isPathAllowed(p,'/admin'));a.equal(p.adapter.buildSearchRequest({title:'한글'},5).url,'https://books.example.com/search?q=%ED%95%9C%EA%B8%80');
+const candidates=p.adapter.parseSearchResults('<a class="result" href="/book/123"><span class="title">Fixture novel</span></a>','https://books.example.com/search',{title:'Fixture novel'},5);a.equal(candidates.length,1);a.equal(candidates[0].sourceUrl,'https://books.example.com/book/123');a.equal(p.adapter.parseDetail('<h1>Fixture novel</h1><span class="author">Writer</span>',candidates[0].sourceUrl).author,'Writer');
+for(const dir of ['server/services/metadata-site-providers','server/services/metadata-site-provider-parsers','tools/fixtures/metadata','extensions/metadata-login-helper'])a(!fs.existsSync(path.join(root,dir)),dir);
+const src=fs.readFileSync(path.join(root,'server/config/env.js'),'utf8');a.match(src,/const METADATA_FETCH_ENABLED = parseBooleanFlag/);a.match(src,/const METADATA_PLAYWRIGHT_ENABLED = parseBooleanFlag/);
+const route=fs.readFileSync(path.join(root,'server/routes/metadata-routes.js'),'utf8');a.match(route,/metadata_browser_extension_unavailable/);a.match(route,/playwrightService\.startLogin/);a.match(route,/metadataService\.saveProviderDefinition/);a.match(route,/async function resolveScopedCollection\(/);a.match(route,/registerMetadataMoveRoutes\(/);
+console.log('PUBLIC_CUSTOM_PROVIDERS_PASS (real generic parser and allowlists; no network)');

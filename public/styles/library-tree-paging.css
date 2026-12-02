@@ -1,0 +1,10 @@
+/* v677 paged tree catalog */
+.library-tree-page-control{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:1rem;margin:.75rem 0 1.5rem;border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface) 88%,transparent);position:relative;z-index:3}
+.library-tree-page-control>span{font-size:.88rem;color:var(--text3)}
+.library-tree-load-more-btn{min-height:40px;padding:.55rem .9rem;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:inherit;font-weight:700;cursor:pointer}
+.library-tree-load-more-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:640px){.library-tree-page-control{flex-direction:column;align-items:stretch}.library-tree-load-more-btn{width:100%}}
+
+/* v695: Explorer pagination lives inside the Explorer scroll content, never below the workspace shell. */
+.library-tree-page-control.is-explorer-inline{width:100%;margin:16px 0 0;padding:.75rem;box-sizing:border-box;flex:0 0 auto}
+@media(max-width:640px){.library-tree-page-control.is-explorer-inline{margin-top:12px;margin-bottom:0;padding:.7rem}}

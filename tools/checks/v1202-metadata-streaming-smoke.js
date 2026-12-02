@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const sql=require('../../server/repositories/metadata-sqlite-shards');
+const {createMetadataAppliedShardStore}=require('../../server/services/metadata-applied-shard-store');
+const {DatabaseSync}=require('node:sqlite');
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'v1202-stream-'));try{
+ const records={r1:{data:{title:'one',synopsis:'소개'}},r2:{data:{title:'two',synopsis:'소개 2'}},r3:{data:{title:'three'}}};
+ const snap=sql.writeSnapshot(dir,0,1,records,'',0,null);let visits=[];
+ const stats=sql.visitSnapshot(dir,snap.token,0,1,(id,record)=>visits.push([id,record]));assert.deepEqual(visits,Object.entries(records));assert.equal(stats.count,3);assert.equal(stats.bytes,Object.values(records).reduce((n,x)=>n+Buffer.byteLength(JSON.stringify(x)),0));
+ visits=[];assert.throws(()=>sql.visitSnapshot(dir,snap.token,0,1,()=>visits.push(1),1),/oversized/);assert.equal(visits.length,0);assert.throws(()=>sql.visitSnapshot(dir,snap.token,0,2,()=>visits.push(1)),/Missing committed/);assert.equal(visits.length,0);assert.throws(()=>sql.visitSnapshot(dir,snap.token,0,1,()=>{throw Error('visitor failure')}),/visitor failure/);assert.equal(Object.keys(sql.readSnapshot(dir,snap.token,0,1)).length,3);
+ const db=new DatabaseSync(sql.filename(dir));db.prepare('DELETE FROM members WHERE token=? AND id=?').run(snap.token,'r2');db.close();assert.throws(()=>sql.visitSnapshot(dir,snap.token,0,1,()=>visits.push(1)),/Incomplete/);assert.equal(visits.length,0);
+ const opts={baseDir:path.join(dir,'applied'),sqlite:true,shardCount:8,maxResidentSynopsisBytes:4*1024*1024};const writer=createMetadataAppliedShardStore(opts);writer.initializeEmpty();writer.markAll(records);const manifest=await writer.flush(records,1,1);const original=sql.readSnapshot;sql.readSnapshot=()=>{throw Error('Applied startup must stream SQLite records');};const store=createMetadataAppliedShardStore(opts),loaded=store.load(manifest).applied;sql.readSnapshot=original;assert.deepEqual(JSON.parse(JSON.stringify(loaded)),JSON.parse(JSON.stringify(records)));assert.equal(typeof Object.getOwnPropertyDescriptor(loaded.r1.data,'synopsis').get,'function');loaded.r1.data.synopsis='수정';store.markRecord('r1');delete loaded.r2;store.markRecord('r2');const next=await store.flush(loaded,2,2);const restarted=createMetadataAppliedShardStore(opts).load(next).applied;assert.deepEqual(JSON.parse(JSON.stringify(restarted)),JSON.parse(JSON.stringify(loaded)));assert.equal(restarted.r1.data.synopsis,'수정');assert(!restarted.r2);
+ console.log(JSON.stringify({pass:'v1202-metadata-streaming',visitor:true,byteAndCountValidationBeforeVisit:true,visitorFailureCloses:true,noParsedShardMap:true,lazySynopsis:true,deltaAndDelete:true,restart:true}));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

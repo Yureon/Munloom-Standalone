@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {buildLocalFolderHierarchy,withoutDeletedLocalBookState} from '../../public/scripts/rebuild/features/library-local-folder.mjs';
+import {formatLocalStorageCapacity,localStorageCapacity,requestLocalPersistence} from '../../public/scripts/rebuild/local/storage-capacity.mjs';
+import {cleanupDeletedLocalProgress} from '../../public/scripts/rebuild/local/library-store.mjs';
+const books=[{id:'a',folderPath:'판타지 > 연재'},{id:'b',folderPath:'판타지\\연재'},{id:'c',folderPath:'판타지/완결'},{id:'d',folderPath:'판타지/.././연재'},{id:'e'}];
+const tree=buildLocalFolderHierarchy(books);assert.equal(tree.count,5);assert.equal(tree.folders.get('판타지').count,4);assert.deepEqual(tree.folders.get('판타지').folders.get('연재').books.map(x=>x.id),['a','b','d']);assert.equal(tree.books[0].id,'e');
+assert.deepEqual(withoutDeletedLocalBookState({recent:{a:1,b:2},favorites:['a','b'],other:3},'a'),{recent:{b:2},favorites:['b'],other:3});
+assert.equal(formatLocalStorageCapacity(null),null);assert.equal(formatLocalStorageCapacity({usage:0,quota:0}),null);assert.equal(formatLocalStorageCapacity({usage:2,quota:1}).percent,100);assert.deepEqual(formatLocalStorageCapacity({usage:2**30,quota:2**31,available:2**30}),{percent:50,usage:'1.00 GiB',quota:'2.00 GiB',available:'1.00 GiB'});
+const old=Object.getOwnPropertyDescriptor(globalThis,'navigator');try{Object.defineProperty(globalThis,'navigator',{configurable:true,value:{}});assert.equal((await localStorageCapacity()).canRequestPersistence,false);assert.deepEqual(await requestLocalPersistence(),{supported:false,granted:false});}finally{if(old)Object.defineProperty(globalThis,'navigator',old);else delete globalThis.navigator;}
+const key='txt-reader.rebuild.scope.!device-local-library-v1!.progress';let data={byNovel:{a:{ratio:.4},b:{ratio:.6}},lastRead:{novelId:'a'},other:42};let reads=0;const storage={getItem:k=>{assert.equal(k,key);reads++;return JSON.stringify(data);},setItem:(k,v)=>{assert.equal(k,key);data=JSON.parse(v);}};
+const pending=cleanupDeletedLocalProgress('a',storage);data.byNovel.b.ratio=.8;assert.equal(reads,0,'load helper before reading storage');await pending;assert.deepEqual(data,{byNovel:{b:{ratio:.8}},lastRead:null,other:42,positions:{},readMeta:{}});
+const read=rel=>fs.readFileSync(new URL('../../'+rel,import.meta.url),'utf8');const shell=read('public/fragments/library-shell.html');for(const id of ['library-view-shelf','library-view-files','library-view-explorer','library-local-page-link','library-shelf-summary','novel-list'])assert(shell.includes(`id="${id}"`));
+const entry=read('public/scripts/rebuild/local/library-shell-entry.mjs');assert.match(entry,/mountAppShell\('library'\)/);assert.match(entry,/boot\(\{profile:'library',local:true\}\)/);assert.match(entry,/installLocalLibraryTools\(app\)/);
+const manifest=JSON.parse(read('public/local-offline-assets.json'));assert.equal(manifest.build,JSON.parse(read('public/version.json')).buildId);for(const rel of ['scripts/rebuild/local/storage-capacity.mjs','scripts/rebuild/local/library-shell-entry.mjs','fragments/library-shell.html'])assert(manifest.files.some(f=>f.endsWith('/'+rel)),rel);
+console.log(JSON.stringify({pass:'v1185-local-ui-contract',folderAliases:true,capacity:true,progressRace:true,sharedViews:true,offlineInventory:true}));

@@ -1,0 +1,6 @@
+{
+  "edition": "public",
+  "builtinMetadataPresets": false,
+  "customMetadataProviders": true,
+  "browserExtension": false
+}

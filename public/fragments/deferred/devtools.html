@@ -1,0 +1,220 @@
+<input accept=".json,application/json" aria-label="복구 데이터 파일 선택" class="visually-offscreen-file" id="recovery-import-file" type="file"/>
+<div aria-hidden="true" class="settings-submodal-overlay" id="device-management-overlay"></div>
+<div aria-describedby="device-management-desc" aria-labelledby="device-management-title" aria-modal="true" class="settings-submodal device-management-modal" data-device-quality-pass="v140" data-device-ux-marker="modal-shell" data-modal-a11y-pass="v140" id="device-management-modal" role="dialog">
+<div class="settings-submodal-head">
+<div>
+<div class="settings-submodal-title" id="device-management-title">기기 관리</div>
+<div class="settings-submodal-sub" id="device-management-desc">기기 목록과 설정 동기화, 접속 알림을 관리합니다.</div>
+</div>
+<button aria-label="기기 관리 닫기" class="settings-submodal-close" id="device-management-close" type="button">✕</button>
+</div>
+<div class="settings-submodal-body device-management-body">
+<div class="settings-sync-live-panel" data-device-ux-marker="sync-panel" id="settings-sync-live-panel">
+<div class="settings-sync-live-head">
+<div class="settings-sync-live-title">기기와 동기화</div>
+<div class="settings-sync-live-sub" id="sync-device-summary">서버 동기화 상태를 불러오는 중입니다.</div>
+</div>
+<div class="device-management-overview" data-device-ux-marker="overview-cards">
+<div class="device-management-overview-card" data-state="synced" id="sync-pending-overview-card"><span class="k">설정 동기화</span><span class="v" id="sync-pending-overview-summary">대기 중인 변경사항이 없습니다.</span></div>
+</div>
+<div aria-live="polite" class="settings-sync-pending-row" data-state="synced" id="sync-pending-preferences" role="status" hidden>
+<div class="settings-sync-pending-copy">
+<strong>공유 설정</strong>
+<span id="sync-pending-preferences-summary">모든 변경사항이 서버와 동기화되었습니다.</span>
+</div>
+<button class="setting-action-btn settings-sync-pending-retry" hidden="" id="sync-pending-retry" type="button">다시 시도</button>
+</div>
+<div class="settings-sync-device-actions" data-device-ux-marker="status-actions">
+<button class="setting-action-btn" id="sync-status-refresh" type="button">상태 새로고침</button>
+</div>
+<details class="device-management-more">
+<summary>동기화 상태 자세히 보기</summary>
+<div class="device-management-note" data-device-ux-marker="scope-note"><strong>저장 범위</strong><span>기기 이름은 공유 정책에 저장됩니다. 독서 위치는 계정에 자동 병합됩니다.</span></div>
+<p class="device-management-detail-line" id="sync-device-scope-summary">서버 상태 확인 중</p>
+<div aria-label="기기 상태 요약" class="settings-sync-live-chips" id="sync-device-chips"></div>
+</details>
+<section aria-label="현재 기기 이름" class="device-management-section" data-device-ux-marker="current-device-section">
+<div class="device-management-section-head">
+<div class="device-management-section-title">현재 기기 <span class="device-management-current-name" id="sync-current-device-name">-</span></div>
+<div class="device-management-section-sub">이 브라우저를 식별할 이름입니다. 저장 후 다른 기기 목록에도 반영됩니다.</div>
+</div>
+<div class="settings-sync-device-edit">
+<label class="settings-sync-select-label" for="sync-device-name-input">기기 이름</label>
+<input autocomplete="off" class="settings-sync-text-input" id="sync-device-name-input" maxlength="60" placeholder="이 기기 이름" type="text"/>
+<button class="setting-action-btn" id="sync-device-name-save" type="button">이름 저장</button>
+<button class="setting-action-btn" id="sync-current-device-id-copy" type="button">ID 복사</button>
+</div>
+</section>
+<section aria-label="다른 기기 알림" class="device-management-section" data-device-ux-marker="notification-section">
+<div class="device-management-section-head">
+<div class="device-management-section-title">다른 기기 알림</div>
+<div class="device-management-section-sub">다른 기기의 최근 접속 상태 알림만 제어합니다.</div>
+</div>
+<div class="settings-sync-toggle-grid">
+<label class="device-share-switch"><span class="device-share-switch-copy"><strong>접속 알림</strong><small>다른 기기에서 접속하면 알려줍니다.</small></span><input id="sync-other-device-connect-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+</div>
+<div class="device-management-inline-note" data-device-ux-marker="notification-copy">독서 위치는 계정 동기화에 자동 병합되므로 별도 위치 제안이나 이동 팝업을 표시하지 않습니다.</div>
+</section>
+<section aria-label="설정 동기화" class="device-management-section">
+<div class="device-management-section-head"><div class="device-management-section-title">기기 간 설정 공유</div><div class="device-management-section-sub">이 기기에서 계정과 공유할 항목을 선택합니다. 독서 위치 동기화는 별도로 유지됩니다.</div></div>
+<div class="device-share-switches">
+<label class="device-share-switch device-share-switch--primary"><span class="device-share-switch-copy"><strong>설정 공유 사용</strong><small>이 기기의 공유 설정을 계정에 저장합니다.</small></span><input id="sync-settings-enabled-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+<label class="device-share-switch"><span class="device-share-switch-copy"><strong>글꼴 공유</strong><small><span>UI 글꼴</span> · <span>본문 글꼴</span></small></span><input id="sync-font-scope-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+<label class="device-share-switch"><span class="device-share-switch-copy"><strong>테마 공유</strong><small><span>테마 모드</span> · <span>본문 배경</span> · <span>본문 글자색</span></small></span><input id="sync-theme-scope-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+<label class="device-share-switch"><span class="device-share-switch-copy"><strong>읽기 방식·효과 공유</strong><small><span>읽기 방식</span> · <span>애니메이션</span> · <span>페이지 넘김 시간</span></small></span><input id="sync-layout-scope-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+<label class="device-share-switch"><span class="device-share-switch-copy"><strong>키보드 단축키 공유</strong><small><span>키보드</span> · <span>선택 공유</span></small></span><input id="sync-shortcuts-scope-toggle" type="checkbox"/><span class="device-share-switch-track" aria-hidden="true"><span></span></span></label>
+</div>
+<div class="device-management-inline-note"><strong>기본 공유</strong>: <span>사이트 언어</span> · <span>전처리</span> · <span>사용자 테마</span> · <span>공유 사용자 CSS</span></div>
+<div class="device-management-inline-note"><strong>항상 기기별</strong>: <span>UI 글자 크기</span> · <span>본문 글자 크기</span> · <span>줄 간격</span> · <span>본문 너비</span> · <span>좌우 여백</span> · <span>상하 여백</span> · <span>밝기</span> · <span>페이지 보기 수</span> · <span>화면 보정</span> · <span>터치 조작</span> · <span>게임패드</span></div>
+<div class="device-management-inline-note">공유를 끄면 이 기기의 값을 유지합니다. 다시 켜면 계정의 값을 가져옵니다.</div>
+</section>
+<section aria-label="등록된 기기 목록" class="device-management-section device-management-section--list" data-device-ux-marker="device-list-section">
+<div class="device-management-section-head">
+<div class="device-management-section-title">등록된 기기</div>
+<div class="device-management-section-sub">현재 기기는 삭제할 수 없습니다. 다른 기기는 다시 접속하면 재등록됩니다. 읽기 기록은 유지됩니다.</div>
+</div>
+<button class="setting-action-btn danger device-management-reset-btn" id="sync-device-reset" type="button">다른 기기 등록 초기화</button>
+<div class="settings-sync-live-list" id="sync-device-list"><div aria-hidden="true" class="settings-lazy-skeleton" data-skeleton-ui-pass="v417-settings-lazy-skeleton-pass"><div class="skeleton-line title"></div><div class="skeleton-row"></div><div class="skeleton-row mid"></div></div></div>
+</section>
+</div>
+</div>
+</div>
+<div aria-hidden="true" id="recovery-center-overlay"></div>
+<div aria-describedby="recovery-center-desc" aria-labelledby="recovery-center-title" aria-modal="true" data-modal-a11y-pass="v140" id="recovery-center-modal" role="dialog">
+<div class="recovery-center-head">
+<div class="recovery-center-head-main">
+<div class="recovery-center-title" id="recovery-center-title">복구 센터</div>
+<!-- legacy contract: 일반 복구는 요약·캐시·검색만 표시 -->
+<div class="recovery-center-desc" id="recovery-center-desc">읽기 문제를 먼저 요약하고 안전한 복구 작업만 전면에 표시합니다. 원본 로그·수동 진단·초기화는 고급 영역으로 분리합니다.</div>
+</div>
+<div class="recovery-center-head-right">
+<span class="recovery-badge warn" id="recovery-center-badge">점검 권장</span>
+<button aria-label="닫기" class="recovery-center-close-btn" id="recovery-center-close" type="button">✕</button>
+</div>
+</div>
+<div class="recovery-center-toolbar" data-recovery-toolbar-pass="v140">
+<div aria-label="복구 센터 주요 작업" class="recovery-center-primary-actions">
+<button class="devdbg-btn primary" id="recovery-center-retry" type="button">보류 저장 다시 전송</button>
+<button class="devdbg-btn" id="recovery-center-refresh" type="button">상태 다시 확인</button>
+</div>
+<details class="recovery-center-more" id="recovery-center-more">
+<summary class="recovery-center-more-summary devdbg-btn">백업 및 고급 작업 <span aria-hidden="true">▾</span></summary>
+<div class="recovery-center-more-menu">
+<span class="recovery-action-group-label">백업</span>
+<button class="devdbg-btn" id="recovery-center-export" type="button">복구 JSON 내보내기</button>
+<button class="devdbg-btn" id="recovery-center-import" type="button">복구 JSON 가져오기</button>
+<button class="devdbg-btn" id="recovery-center-regression-copy" type="button">회귀 체크리스트 복사</button>
+<span class="recovery-action-group-label">캐시 정리</span>
+<button class="devdbg-btn" id="recovery-center-clear-prefetch" type="button">프리패치만 정리</button>
+<button class="devdbg-btn recovery-risk-action" id="recovery-center-clear-cache" type="button">오프라인 캐시 전체 정리</button>
+<span class="recovery-action-group-label danger">초기화</span>
+<button class="devdbg-btn recovery-risk-action danger" id="recovery-center-clear-userdata" type="button">현재 사용자 데이터 초기화</button>
+</div>
+</details>
+</div>
+<nav aria-label="복구 센터 섹션 바로가기" class="recovery-center-nav recovery-center-nav-compact" data-recovery-general-dev-nav-pass="v421-recovery-center-general-dev-nav-pass" data-recovery-nav-pass="v140">
+<button class="recovery-center-nav-btn" data-recovery-jump="summary" type="button">복구 요약</button>
+<button class="recovery-center-nav-btn" data-recovery-jump="cache-management" type="button">캐시 관리</button>
+<button class="recovery-center-nav-btn" data-recovery-jump="search-coverage" type="button">검색 복구</button>
+<details class="recovery-center-nav-more" data-recovery-dev-diagnostics-nav-pass="v421-recovery-center-dev-diagnostics-nav-pass">
+<summary class="recovery-center-nav-more-summary">고급 진단</summary>
+<div class="recovery-center-nav-more-menu">
+<button class="recovery-center-nav-btn" data-recovery-jump="diagnostics" type="button">원본 상태</button>
+<button class="recovery-center-nav-btn" data-recovery-jump="reader-manual-diagnostics" type="button">수동 기록</button>
+<button class="recovery-center-nav-btn" data-recovery-jump="policy" type="button">정책</button>
+</div>
+</details>
+</nav>
+<div class="recovery-center-section-label"><strong>핵심 상태</strong><span>이 네 항목부터 확인하십시오.</span></div>
+<div class="recovery-center-grid recovery-center-grid-primary" data-recovery-compact-status-pass="v419-recovery-center-compact-status-pass">
+<div class="recovery-center-card"><div class="k">본문 캐시</div><div class="v" id="recovery-card-offline">-</div></div>
+<div class="recovery-center-card"><div class="k">전송 대기</div><div class="v" id="recovery-card-queue">-</div></div>
+<div class="recovery-center-card"><div class="k">서버 동기화</div><div class="v" id="recovery-card-server-sync">-</div></div>
+<div class="recovery-center-card"><div class="k">저장 실패</div><div class="v" id="recovery-card-sync-fail">-</div></div>
+</div>
+<details class="recovery-center-status-more">
+<summary>상세 상태</summary>
+<div class="recovery-center-grid recovery-center-grid-secondary">
+<div class="recovery-center-card"><div class="k">마지막 체크포인트</div><div class="v" id="recovery-card-checkpoint">-</div></div>
+<div class="recovery-center-card"><div class="k">고아 데이터</div><div class="v" id="recovery-card-orphan">-</div></div>
+</div>
+</details>
+<div class="recovery-center-body" data-recovery-manual-diagnostics-owner="v273" id="recovery-center-body">
+<section class="recovery-section recovery-manual-diagnostics-panel" data-reader-manual-diagnostics-pass="v260" data-reader-manual-diagnostics-relocated-from-settings="v260" data-recovery-section="reader-manual-diagnostics">
+<div class="recovery-section-title">수동 스크롤 진단</div>
+<div class="recovery-section-desc">설정 일반 탭에서 분리한 진단 전용 패널입니다. PC 드래그와 모바일 스크롤 체감 결과를 reader diagnostics history에 저장합니다.</div>
+<div class="recovery-action-panel" data-reader-manual-diagnostics-inline-form="v260">
+<div class="data-adv-inline-form reader-manual-diagnostics-inline-form">
+<label class="mini-check"><input checked="" id="reader-manual-diagnostics-pc-smooth" type="checkbox"/> PC 드래그 부드러움</label>
+<label class="mini-check"><input checked="" id="reader-manual-diagnostics-mobile-smooth" type="checkbox"/> 모바일 스크롤 부드러움</label>
+<input aria-label="수동 진단 메모" class="setting-inline-input" id="reader-manual-diagnostics-notes" maxlength="160" placeholder="메모 선택 입력" type="text"/>
+</div>
+<div class="recovery-action-row recovery-manual-diagnostics-actions">
+<button class="devdbg-btn" id="reader-manual-diagnostics-record-btn" type="button">스크롤 진단 기록</button>
+<button class="devdbg-btn" id="reader-manual-diagnostics-export-btn" type="button">진단 기록 내보내기</button>
+<button class="devdbg-btn" id="reader-manual-diagnostics-import-btn" type="button">진단 기록 가져오기</button>
+<input accept="application/json,.json" aria-label="수동 진단 파일 가져오기" hidden="" id="reader-manual-diagnostics-import-file" type="file"/>
+<button class="devdbg-btn" id="reader-manual-diagnostics-clear-btn" type="button">진단 기록 비우기</button>
+</div>
+<div class="recovery-cache-empty reader-manual-diagnostics-status" id="reader-manual-diagnostics-status">최근 수동 스크롤 진단 기록 없음</div>
+</div>
+</section>
+<div class="recovery-center-loading" data-skeleton-empty-state-guard-pass="v417-skeleton-empty-state-guard-pass"><div aria-hidden="true" class="settings-lazy-skeleton" data-skeleton-ui-pass="v417-recovery-skeleton-pass"><div class="skeleton-line title"></div><div class="skeleton-row"></div><div class="skeleton-row mid"></div><div class="skeleton-row short"></div></div></div>
+</div>
+</div>
+<div aria-hidden="true" id="devdbg-modal-overlay"></div>
+<div aria-describedby="devdbg-desc" aria-labelledby="devdbg-title" aria-modal="true" data-devdbg-quality-pass="v140" data-modal-a11y-pass="v140" id="devdbg-modal" role="dialog">
+<div class="devdbg-modal-head">
+<div>
+<div class="devdbg-modal-title" id="devdbg-title">개발자 디버그</div>
+<div class="devdbg-modal-sub" id="devdbg-desc">앱/리더/검색/동기화/기기/스토리지/DOM/캐시/오류/성능 상태</div>
+</div>
+<div aria-label="개발자 디버그 작업 그룹" class="devdbg-modal-actions" data-devdbg-nav-pass="v140">
+<div aria-label="스냅샷 작업" class="devdbg-action-group" data-devdbg-action-group="snapshot">
+<button class="devdbg-btn" id="devdbg-refresh-btn" type="button">새로고침</button>
+<button class="devdbg-btn" id="devdbg-copy-btn" type="button">복사</button>
+</div>
+<div aria-label="복구 센터 바로가기" class="devdbg-action-group" data-devdbg-action-group="recovery">
+<button class="devdbg-btn" id="devdbg-recovery-btn" type="button">복구 센터</button>
+<button class="devdbg-btn" id="devdbg-library-virtual-btn" type="button">개발자 진단</button>
+<button class="devdbg-btn" id="devdbg-recovery-cache-btn" type="button">캐시 관리</button>
+<button class="devdbg-btn" id="devdbg-recovery-search-btn" type="button">검색 진단</button>
+</div>
+<button class="devdbg-btn" id="devdbg-close-btn" type="button">닫기</button>
+</div>
+</div>
+<div class="devdbg-grid">
+<div class="devdbg-side">
+<div class="devdbg-toggles">
+<div class="devdbg-row"><span class="devdbg-label">디버그 표시</span><label class="toggle"><input aria-label="디버그 표시" id="devdbg-enable" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">앱 상태</span><label class="toggle"><input aria-label="앱 상태 디버그" id="devdbg-app" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">UI/테마</span><label class="toggle"><input aria-label="UI/테마 디버그" id="devdbg-ui" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">리더 상태</span><label class="toggle"><input aria-label="리더 상태 디버그" id="devdbg-reader" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">검색 상태</span><label class="toggle"><input aria-label="검색 상태 디버그" id="devdbg-search" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">동기화 상태</span><label class="toggle"><input aria-label="동기화 상태 디버그" id="devdbg-sync" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">기기/공유 상태</span><label class="toggle"><input aria-label="기기/공유 상태 디버그" id="devdbg-device" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">스토리지</span><label class="toggle"><input aria-label="스토리지 디버그" id="devdbg-storage" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">DOM/목록</span><label class="toggle"><input aria-label="DOM/목록 디버그" id="devdbg-dom" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">캐시</span><label class="toggle"><input aria-label="캐시 디버그" id="devdbg-cache" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">네트워크/API</span><label class="toggle"><input aria-label="네트워크/API 디버그" id="devdbg-network" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">오류 로그</span><label class="toggle"><input aria-label="오류 로그 디버그" id="devdbg-errors" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="devdbg-row"><span class="devdbg-label">성능</span><label class="toggle"><input aria-label="성능 디버그" id="devdbg-perf" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+</div>
+</div>
+<div class="devdbg-main">
+<div class="devdbg-stats">
+<div class="devdbg-stat"><div class="devdbg-stat-k">테마</div><div class="devdbg-stat-v" id="devdbg-stat-theme">-</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">현재 작품</div><div class="devdbg-stat-v" data-user-content="" id="devdbg-stat-novel">-</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">검색 결과</div><div class="devdbg-stat-v" id="devdbg-stat-results">0</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">로드 단위 수</div><div class="devdbg-stat-v" id="devdbg-stat-chunks">0</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">최근 오류</div><div class="devdbg-stat-v" id="devdbg-stat-errors">0</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">마지막 갱신</div><div class="devdbg-stat-v" id="devdbg-stat-updated">-</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">오프라인 캐시</div><div class="devdbg-stat-v" id="devdbg-stat-offline">0</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">보류 저장</div><div class="devdbg-stat-v" id="devdbg-stat-queue">0</div></div>
+<div class="devdbg-stat"><div class="devdbg-stat-k">검색 캐시</div><div class="devdbg-stat-v" id="devdbg-stat-cache">0</div></div>
+</div>
+<div class="devdbg-statusline" id="devdbg-statusline">대기 중</div>
+<pre class="devdbg-output" id="devdbg-output"></pre>
+</div>
+</div>
+</div>

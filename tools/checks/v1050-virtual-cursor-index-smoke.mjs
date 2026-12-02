@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {resolveVirtualCursorMountHint} from '../../public/scripts/rebuild/features/reader/paged-virtual-cursor-index.mjs';
+const rows=[{id:'a',fileCharStart:100,fileCharEnd:120,globalBlockEstimated:false},{id:'b',fileCharStart:120,fileCharEnd:140,globalBlockEstimated:false}];
+const state={rows,prefix:[0,340,920]};
+assert.deepEqual(resolveVirtualCursorMountHint(state,{rowId:'b',fileChar:133}),{rowId:'b',index:1,top:340,fileCharStart:120,fileCharEnd:140});
+assert.equal(resolveVirtualCursorMountHint(state,{rowId:'b',fileChar:111}),null);
+assert.equal(resolveVirtualCursorMountHint(state,{rowId:'c',fileChar:133}),null);
+assert.equal(resolveVirtualCursorMountHint({...state,prefix:[0,340]}, {rowId:'b',fileChar:133}),null);
+assert.equal(resolveVirtualCursorMountHint({...state,rows:[...rows,{...rows[1]}],prefix:[0,340,920,1200]},{rowId:'b',fileChar:133}),null);
+assert.equal(resolveVirtualCursorMountHint({...state,rows:[rows[0],{...rows[1],globalBlockEstimated:true}]},{rowId:'b',fileChar:133}),null);
+console.log('v1050 virtual cursor index: 6 cases passed');

@@ -1,0 +1,7 @@
+# Optional nested-Docker workaround; NOT loaded automatically.
+# Copy to docker-compose.override.yml only after reviewing the reduced AppArmor isolation.
+# The base file already contains no-new-privileges:true; do not duplicate it.
+services:
+  munloom:
+    security_opt:
+      - apparmor=unconfined

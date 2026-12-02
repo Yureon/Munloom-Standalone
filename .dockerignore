@@ -1,0 +1,68 @@
+node_modules
+npm-debug.log*
+.DS_Store
+.git
+.gitignore
+.env
+.env.*
+**/.env
+**/.env.*
+data
+sync_data.json
+chunk_indexes
+snapshots
+*.zip
+*_work
+work_*
+coverage
+.cache
+
+# Development history excluded; tools copied only into compiler stage.
+docs
+validation-*.json
+package-manifest*.json
+package-manifest*.md
+txt_reader*_audit*.json
+
+# Never copy host Sharp binaries into the production layer.
+**/node_modules
+
+# No isolated lock staging or Rust intermediate builds in image context.
+**/.lock-stage.*
+**/target
+server/native/*/*.wasm
+
+**/.bundle-stage-*
+.bundles-backup-*
+frontend-build-receipt.json.tmp-*
+
+.compose-build.json
+
+# v1215 retired duplicate provider tree; old overlay installs may still contain it.
+server/services/metadata-site-adapter-providers/
+
+# Retired full language JSON files can remain on overlay installs.
+server/resources/language-packs/*.json
+
+# Fresh-install recovery marker (not a build input).
+.install-pending
+
+# QA-only state is never part of image build input
+DEPENDENCY_REFRESH_PENDING
+dependency-refresh-plan.json
+dependency-regression-report.json
+
+server/services/metadata-site-providers/
+server/services/metadata-site-provider-parsers/
+tools/fixtures/metadata/
+extensions/metadata-login-helper/
+
+# Private host migration state
+.migration-pending
+.migration-state.json
+
+# Local Compose overrides: keep private host settings out of source releases.
+/docker-compose.override.yml
+/docker-compose.override.yaml
+/compose.override.yml
+/compose.override.yaml

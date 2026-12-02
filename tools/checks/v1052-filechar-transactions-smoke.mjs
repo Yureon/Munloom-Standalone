@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {fixture} from '../test-fixtures/reader-page-dom.mjs';
+import {createReaderPageController} from '../../public/scripts/rebuild/features/reader/paged-mode.mjs';
+const observe=process.argv.includes('--observe'),results=[];
+const check=(name,actual,expected)=>{results.push({name,actual,expected,passed:actual===expected});};
+let shift=false,f;
+f=fixture(390,844,{length:50000,pageCount:2,createController:(app,options)=>createReaderPageController(app,{...options,prepareFrame:()=>{if(shift){shift=false;app.els.reader.scrollTop+=300;}}})});
+const move=async dir=>{const p=f.controller.turn(dir,'test');for(let i=0;i<70;i++){await Promise.resolve();f.frame();}return p;};
+await move(1);const first=f.reader.scrollTop;await move(1);const second=f.reader.scrollTop;
+shift=true;const result=await move(-1);check('reverse turn must restore its exact source edge or reject',result?Math.round(f.reader.scrollTop):Math.round(second),Math.round(result?first:second));
+if(!result){f.setTime(5000);check('failed reverse keeps history available for retry',await move(-1),true);check('retry restores original previous page',Math.round(f.reader.scrollTop),Math.round(first));}
+f.controller.dispose();
+let lose=false,g;
+g=fixture(390,844,{length:50000,pageCount:2,createController:(app,options)=>createReaderPageController(app,{...options,prepareFrame:()=>{if(lose){lose=false;app.els.content.querySelectorAll()[0].dataset.fileCharExact='0';}}})});
+const moveG=async dir=>{const p=g.controller.turn(dir,'test');for(let i=0;i<70;i++){await Promise.resolve();g.frame();}return p;};
+await moveG(1);const old=g.reader.scrollTop;await moveG(1);const last=g.reader.scrollTop;
+lose=true;check('unresolved reverse rejects commit',await moveG(-1),false);check('failed reverse restores original viewport',Math.round(g.reader.scrollTop),Math.round(last));
+g.app.els.content.querySelectorAll()[0].dataset.fileCharExact='1';g.setTime(10000);
+check('retry retains reverse history',await moveG(-1),true);check('retry reaches previous source edge',Math.round(g.reader.scrollTop),Math.round(old));g.controller.dispose();
+const failures=results.filter(r=>!r.passed).length;console.log(JSON.stringify({pass:'v1052-filechar-transactions',observe,results,failures}));if(!observe)assert.equal(failures,0);

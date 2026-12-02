@@ -1,0 +1,1257 @@
+<input accept=".ttf,.otf,.woff,.woff2" aria-label="공유 글꼴 파일 선택" class="visually-offscreen-file" id="shared-font-file" multiple="" type="file"/>
+<div aria-hidden="true" class="settings-overlay" id="settings-overlay"></div>
+<section aria-describedby="settings-panel-desc" aria-labelledby="settings-panel-title" aria-modal="true" class="settings-panel" data-modal-a11y-pass="v140" data-settings-copy-pass="v565" data-settings-density-pass="v140" data-settings-information-architecture-pass="v565-settings-information-architecture-pass" data-settings-quality-pass="v140" id="settings-panel" role="dialog">
+<div class="sp-header">
+<div class="settings-heading">
+<h2 id="settings-panel-title">환경설정</h2>
+<span class="reader-settings-kind" data-reader-settings-active-label data-reader-settings-text><span class="reader-settings-icon reader-settings-icon-text" aria-hidden="true"></span><span>텍스트 리더</span></span>
+<span class="reader-settings-kind" data-reader-settings-active-label data-reader-settings-image hidden><span class="reader-settings-icon reader-settings-icon-image" aria-hidden="true"></span><span>이미지 리더</span></span>
+</div>
+<div class="sr-only" id="settings-panel-desc">앱 모양, 읽기 화면, 조작, 표시, 데이터 및 계정 설정을 탭별로 조정합니다.</div>
+<button aria-label="설정 닫기" class="sp-close" id="settings-close" type="button">✕</button>
+</div>
+<div class="reader-settings-type-picker" data-reader-settings-library-picker>
+<div id="reader-control-type-picker" class="reader-settings-type-group" role="radiogroup" aria-label="리더 유형">
+<span class="reader-settings-type-label" aria-hidden="true">리더 유형</span>
+<div class="reader-settings-type-options">
+<label class="reader-settings-choice">
+<input class="sr-only" type="radio" name="reader-control-type" value="text" checked>
+<span class="reader-settings-option"><span class="reader-settings-icon reader-settings-icon-text" aria-hidden="true"></span><span>텍스트 리더</span></span>
+</label>
+<label class="reader-settings-choice">
+<input class="sr-only" type="radio" name="reader-control-type" value="image">
+<span class="reader-settings-option"><span class="reader-settings-icon reader-settings-icon-image" aria-hidden="true"></span><span>이미지 리더</span></span>
+</label>
+</div>
+</div>
+</div>
+<div class="settings-page-layout" data-mobile-view="index" id="settings-page-layout">
+<nav aria-label="설정 분류" aria-orientation="vertical" class="sp-tabs settings-workspace-nav" role="tablist">
+<div class="settings-workspace-nav-intro" data-settings-library-only="">
+<strong>설정 분류</strong>
+<span>한 번에 한 영역만 표시합니다.</span>
+</div>
+<button aria-controls="general-panel" aria-selected="true" class="sp-tab active" data-settings-contexts="library" data-tab="general-panel" id="settings-tab-general" role="tab" tabindex="0" type="button"><strong>일반</strong><span>앱 모양 · 언어</span></button>
+<button aria-controls="viewer-panel" aria-selected="false" class="sp-tab" data-settings-contexts="library reader" data-tab="viewer-panel" id="settings-tab-viewer" role="tab" tabindex="-1" type="button"><strong>읽기 화면</strong><span data-reader-settings-text>글꼴 · 색상 · 본문</span><span data-reader-settings-image hidden>색상</span></button>
+<button aria-controls="func-panel" aria-selected="false" class="sp-tab" data-settings-contexts="library reader" data-tab="func-panel" id="settings-tab-function" role="tab" tabindex="-1" type="button"><strong>조작</strong><span>읽기 방식</span></button>
+<button aria-controls="display-panel" aria-selected="false" class="sp-tab" data-settings-contexts="library reader" data-tab="display-panel" id="settings-tab-display" role="tab" tabindex="-1" type="button"><strong>표시</strong><span>Safe-area · UI 배치</span></button>
+<button aria-controls="data-panel" aria-selected="false" class="sp-tab" data-settings-contexts="library" data-tab="data-panel" id="settings-tab-data" role="tab" tabindex="-1" type="button"><strong>데이터 · 계정</strong><span>기기 · 백업 · 계정</span></button>
+<button aria-controls="debug-panel" aria-selected="false" class="sp-tab" data-settings-contexts="reader" data-tab="debug-panel" id="settings-tab-debug" role="tab" tabindex="-1" type="button"><strong>고급</strong><span>관리 도구 · 진단</span></button>
+</nav>
+<section aria-label="설정 상세" class="settings-workspace-main">
+<div class="settings-mobile-detail-header" data-settings-library-only="" id="settings-mobile-detail-header">
+<button aria-label="설정 목록으로 돌아가기" class="settings-mobile-back" id="settings-mobile-back" type="button">←</button>
+<div class="settings-mobile-detail-copy"><strong id="settings-mobile-detail-title">설정</strong><span id="settings-mobile-detail-description">설정 항목을 조정합니다.</span></div>
+<span class="settings-mobile-scope" id="settings-mobile-scope">계정 설정</span>
+</div>
+<div aria-label="설정 세부 항목" class="sp-body" data-settings-containment-pass="v231" data-settings-main-body="tabs" data-settings-tab-panels-owner="general viewer func display data debug" id="settings-panel-body" tabindex="0">
+<!-- ===== 일반 탭 ===== -->
+<div aria-labelledby="settings-tab-general" class="sp-tab-panel active" data-settings-contexts="library" data-settings-panel-level="sp-body-child" id="general-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="general">
+<div class="setting-scope-note">읽기 위치·북마크·최근 열람은 기기 간 공유됩니다. 기기별 옵션은 각 항목의 설명과 관리 모달에서 따로 확인합니다.</div>
+<div class="setting-block">
+<div class="setting-block-title">앱 모양</div>
+<!-- 테마 -->
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label">테마 색상</div><span class="setting-sharing-status" data-setting-prefs="themeMode themeColors" ></span></div>
+<div class="setting-help tight">앱 전체 패널과 본문 색 조합을 한 번에 바꿉니다.</div>
+<button class="theme-launch-btn" id="open-theme-editor-btn" type="button">
+<span>
+<span class="theme-launch-title">색 조합 변경</span>
+<span class="theme-launch-sub">프리셋 선택 또는 직접 색상 지정</span>
+</span>
+<span class="theme-launch-preview" id="theme-launch-preview">
+<span class="theme-launch-dot" data-role="bg"></span>
+<span class="theme-launch-dot" data-role="surface"></span>
+<span class="theme-launch-dot" data-role="accent"></span>
+<span class="theme-launch-dot" data-role="reader"></span>
+</span>
+</button>
+</div>
+<!-- 사이트 언어 -->
+<div class="settings-language-font-row">
+<div class="sp-section" data-site-language-setting="v558">
+<div class="setting-label-line"><div class="sp-label">사이트 언어</div><span class="setting-sharing-status" data-setting-prefs="siteLanguage" ></span></div>
+<div class="setting-help tight settings-language-font-help">브라우저 언어, owner가 배포한 공통 언어팩, 직접 입력한 사용자 정의 언어를 선택할 수 있습니다.</div>
+<div class="site-language-combobox" data-open="false" data-site-language-combobox="v670" id="site-language-combobox">
+<button aria-controls="site-language-list" aria-expanded="false" aria-haspopup="listbox" class="site-language-trigger" id="site-language-trigger" type="button">
+<span id="site-language-trigger-label">시스템 기본</span>
+<span aria-hidden="true" class="site-language-trigger-caret">▾</span>
+</button>
+<div aria-label="사이트 언어 선택" class="site-language-list" hidden="" id="site-language-list" role="listbox"></div>
+<select aria-hidden="true" aria-label="사이트 언어 선택" class="site-language-native-select" id="site-language-select" tabindex="-1">
+<option value="auto">시스템 기본</option>
+<option value="ko">한국어</option>
+<option value="en">English</option>
+</select>
+</div>
+<div class="setting-help tight" id="site-language-status">현재: 시스템 기본 · 한국어</div>
+<div class="site-language-actions" data-site-language-editor-entry="v564">
+<button class="setting-action-btn" id="open-site-custom-language-modal-btn" type="button">사용자 정의 언어 편집</button>
+</div>
+</div>
+<div class="sp-section" data-ui-font-setting="v1011" id="setting-sharing-ui-marker">
+<div class="setting-label-line"><label class="sp-label" for="ui-font-select">UI 글꼴</label><span class="setting-sharing-status" data-setting-prefs="uiFontFamily" data-sharing-controls="ui-font-select"></span></div>
+<div class="setting-help tight settings-language-font-help">메뉴와 버튼에 적용합니다. 본문 글꼴은 유지됩니다.</div>
+<select id="ui-font-select" aria-label="UI 글꼴"><option value="var(--font-ui)">Pretendard</option></select>
+<div class="ui-font-preview" id="ui-font-preview">Aa 123 · UI</div>
+<div class="setting-help tight" id="ui-font-status"></div>
+<button class="setting-action-btn" id="ui-font-manage-btn" type="button">UI 글꼴 관리</button>
+</div>
+</div>
+<!-- UI 글자 크기 -->
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label">UI 글자 크기</div><span class="setting-sharing-status" data-setting-prefs="uiFontSize" ></span></div>
+<div class="setting-help tight">메뉴, 버튼, 설정창 같은 인터페이스 글자 크기를 조절합니다.</div>
+<div aria-label="UI 글자 크기 미세 조정" class="settings-inline-stepper ui-font-stepper" role="group">
+<button aria-label="UI 글자 크기 줄이기" class="ui-font-step-btn" id="ui-fs-minus" type="button"><span aria-hidden="true">−</span></button>
+<output aria-live="polite" class="ui-font-value" for="ui-fs-slider" id="ui-fs-val">15px</output>
+<button aria-label="UI 글자 크기 키우기" class="ui-font-step-btn" id="ui-fs-plus" type="button"><span aria-hidden="true">+</span></button>
+</div>
+<div class="settings-inline-slider-row ui-font-slider-row">
+<span class="settings-range-edge-label">작게</span>
+<input aria-label="UI 글자 크기" class="settings-range-fill" id="ui-fs-slider" max="22" min="12" step="1" type="range" value="15"/>
+<span class="settings-range-edge-label">크게</span>
+</div>
+</div>
+<!-- UI 전환 속도 -->
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label">UI 전환 속도</div><span class="setting-sharing-status" data-setting-prefs="animationsMs" ></span></div>
+<div class="setting-help tight">패널 열림, 닫힘, 강조 효과처럼 앱 전환이 느껴지는 속도를 정합니다.</div>
+<div class="btn-group settings-preset-row" role="group" aria-label="UI 전환 속도 프리셋">
+<button class="grp-btn" data-ui-animation-ms="500" type="button" aria-pressed="false">느리게 <small>500ms</small></button>
+<button class="grp-btn" data-ui-animation-ms="250" type="button" aria-pressed="false">보통 <small>250ms</small></button>
+<button class="grp-btn" data-ui-animation-ms="100" type="button" aria-pressed="false">빠르게 <small>100ms</small></button>
+</div>
+<div class="slider-wrap">
+<input aria-label="UI 전환 시간" aria-describedby="anim-range-help" class="slider" id="anim-range" max="600" min="0" step="50" type="range" value="200"/>
+<span class="slider-value" id="anim-val">220ms</span>
+</div>
+<div class="setting-help tight" id="anim-range-help">50ms 단위로 조절합니다. 0ms는 전환 효과를 끕니다.</div>
+</div>
+<!-- 서재 검색 히스토리 -->
+<div class="sp-section" data-library-search-history-setting="v776">
+<div class="setting-label-line"><div class="sp-label">서재 검색 기록</div><span class="setting-sharing-status" data-setting-prefs="librarySearchHistoryVisible" ></span></div>
+<div class="setting-help tight">검색창을 선택했을 때 최근 검색 히스토리 창을 표시합니다. 끄더라도 저장된 검색 기록은 유지됩니다.</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">최근 검색 히스토리 표시</span>
+<label class="toggle"><input aria-label="최근 검색 히스토리 표시" checked="" id="library-search-history-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 데이터 · 계정 탭 ===== -->
+<div aria-labelledby="settings-tab-data" class="sp-tab-panel" data-settings-contexts="library" data-settings-panel-level="sp-body-child" id="data-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="data">
+<div class="setting-scope-note"><strong>데이터와 계정</strong> 동기화·기기·백업·계정처럼 독서 화면과 직접 관련 없는 관리 기능을 분리했습니다.</div>
+<div class="setting-block">
+<div class="setting-block-title">데이터 · 계정</div>
+<div class="data-adv-grid">
+<div class="data-adv-card">
+<div class="data-adv-card-title">관리</div>
+<div class="data-adv-card-desc">기기와 독서 기록, 사용자 CSS, 문제 진단 도구를 한곳에서 관리합니다.</div>
+<div class="data-adv-group">
+<div class="data-adv-row"><div class="data-adv-label"><strong>기기 관리</strong><span>기기 이름과 접속 알림을 관리합니다.</span></div></div>
+<div class="data-adv-actions data-adv-actions--stack"><button class="setting-action-btn setting-action-btn--full" id="open-device-management-btn" type="button">기기 관리 열기</button></div>
+<div aria-live="polite" class="settings-pending-sync-bar" data-state="synced" id="settings-pending-sync-bar" role="status">
+<div class="settings-pending-sync-copy"><strong>설정 동기화</strong><span id="settings-pending-sync-summary">대기 중인 변경사항이 없습니다.</span></div>
+<button class="setting-action-btn settings-pending-sync-retry" hidden="" id="settings-pending-sync-retry" type="button">다시 시도</button>
+</div>
+</div>
+<div class="data-adv-group">
+<div class="data-adv-row"><div class="data-adv-label"><strong>독서 데이터</strong><span>읽기 위치·북마크·최근 열람을 확인하고 정리합니다.</span></div></div>
+<div class="data-adv-actions data-adv-actions--stack"><button class="setting-action-btn setting-action-btn--full" id="open-read-data-btn" type="button">독서 데이터 관리</button></div>
+</div>
+<div class="data-adv-group">
+<div class="data-adv-row"><div class="data-adv-label"><strong>사용자 CSS</strong><span>기본 옵션으로 부족한 화면 스타일을 직접 보정합니다.</span></div></div>
+<div class="data-adv-actions data-adv-actions--stack"><button class="setting-action-btn setting-action-btn--full" id="open-custom-css-btn" type="button">CSS 수정</button></div>
+</div>
+</div>
+<div class="data-adv-card" data-settings-server-management="v961">
+<div class="data-adv-card-title">서버 관리</div>
+<div class="data-adv-card-desc">서버 운영 도구와 19금 판별 태그를 관리합니다.</div>
+<div id="settings-server-restart-card" class="data-adv-group" hidden>
+<div class="data-adv-row"><div class="data-adv-label"><strong>서버 재시작</strong><span>저장을 마친 뒤 서버를 다시 시작합니다.</span></div></div>
+<button id="settings-server-restart-btn" class="setting-action-btn setting-action-btn--full" type="button" disabled>서버 재시작</button>
+<div id="settings-server-restart-status" class="setting-help tight" role="status" aria-live="polite"></div></div>
+<div id="settings-library-refresh-card" class="data-adv-group" hidden>
+<div class="data-adv-row"><div class="data-adv-label"><strong>라이브러리 갱신</strong><span>서버의 파일 목록을 다시 검사하여 새로 추가된 작품을 반영합니다.</span></div></div>
+<div class="data-adv-actions data-adv-actions--stack"><button class="setting-action-btn setting-action-btn--full" id="settings-library-refresh-btn" type="button">라이브러리 지금 갱신</button></div>
+<div id="settings-library-refresh-status" class="setting-help tight" role="status" aria-live="polite"></div>
+</div>
+<div class="data-adv-group" id="settings-adult-tags-card">
+<div class="data-adv-row"><div class="data-adv-label"><strong>19금 판별 태그</strong><span id="settings-adult-tags-summary">이 계정의 성인 작품 판별 태그를 관리합니다.</span></div></div>
+<button class="setting-action-btn setting-action-btn--full" id="settings-adult-tags-open" type="button">19금 태그 관리</button>
+</div>
+</div>
+<div class="data-adv-card">
+<div class="data-adv-card-title">백업 · 복원</div>
+<div class="data-adv-card-desc">현재 설정만 내보내거나 다시 불러옵니다. 가져오기 전에 변경 항목을 미리 확인하며 독서 위치·북마크·최근 항목은 변경하지 않습니다.</div>
+<div class="data-adv-actions">
+<button class="setting-action-btn setting-action-btn--flex" id="settings-export-btn" type="button">설정 내보내기</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-import-btn" type="button">설정 가져오기</button>
+</div>
+<div class="settings-file-picker"><button class="setting-action-btn" id="settings-import-file-choose" type="button" aria-controls="settings-import-file">파일 선택</button><span class="setting-help">설정 백업 파일을 선택합니다.</span></div>
+<input accept="application/json,.json" aria-label="설정 파일 가져오기" class="settings-file-input-hidden" hidden="" id="settings-import-file" type="file"/>
+<!-- v367 fixed library movement delay: data-settings-relocated-from="func-panel-v143" setting UI removed; delay is 650ms. -->
+<div class="data-adv-note">독서 위치·북마크·최근 열람·즐겨찾기는 독서 데이터 관리에서 따로 다룹니다. 이전 버전의 설정 백업에 독서 데이터가 들어 있어도 설정 가져오기에서는 적용하지 않습니다. 라이브러리 이동의 폴더 자동 펼침 지연은 650ms로 고정됩니다.</div>
+<details class="data-adv-reset">
+<summary>설정 초기화 <span class="data-adv-reset-hint">필요한 경우만 펼치기</span></summary>
+<div class="data-adv-reset-body">
+<div class="data-adv-actions">
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-appearance-btn" title="테마·글꼴·레이아웃·밝기·사용자 CSS만 기본값으로 되돌립니다." type="button">화면 설정 초기화</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-controls-btn" type="button">조작 설정 초기화</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-sync-btn" type="button">기기 · 동기화 초기화</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-shared-btn" type="button">공유 설정만 초기화</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-device-btn" type="button">이 기기 설정만 초기화</button>
+<div aria-live="polite" class="setting-help tight settings-reset-sync-status" id="settings-reset-sync-status" role="status"></div>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-preprocess-btn" type="button">전처리 설정 초기화</button>
+<button class="setting-action-btn setting-action-btn--flex" id="settings-reset-all-btn" type="button">전체 설정 초기화</button>
+</div>
+<div class="data-adv-note warn">독서 데이터는 유지되고 설정만 되돌립니다.</div>
+</div>
+</details>
+</div>
+<div class="data-adv-card" id="opds-token-card" hidden>
+<div class="data-adv-card-title">OPDS</div>
+<div class="data-adv-card-desc">외부 리더 앱에 내 서재를 연결합니다.</div>
+<details class="data-adv-reset">
+<summary>OPDS 연결 관리</summary>
+<div class="data-adv-reset-body">
+<p class="data-adv-note" id="opds-token-status" role="status"></p>
+<div class="data-adv-actions">
+<button class="setting-action-btn" id="opds-token-issue" type="button">OPDS URL 발급</button>
+<button class="setting-action-btn danger" id="opds-token-revoke" type="button" disabled>OPDS URL 폐기</button>
+</div>
+<div id="opds-token-result" hidden>
+<p class="data-adv-note">이 URL로 내 서재에 접근할 수 있습니다. 신뢰하는 리더 앱에만 등록하세요.</p>
+<label class="sr-only" for="opds-token-url">OPDS 접속 URL</label>
+<input id="opds-token-url" class="settings-text-input" type="text" readonly autocomplete="off" spellcheck="false" />
+<button class="setting-action-btn" id="opds-token-copy" type="button">URL 복사</button>
+</div>
+</div>
+</details>
+</div>
+<div class="data-adv-card" data-account-password-card="v564">
+<div class="data-adv-card-title">계정 비밀번호</div>
+<div class="data-adv-card-desc">비밀번호 변경 창을 열어 현재 계정 비밀번호를 변경합니다.</div>
+<div class="data-adv-actions data-adv-actions--stack">
+<button class="setting-action-btn setting-action-btn--full" id="open-account-password-modal-btn" type="button">비밀번호 변경 열기</button>
+</div>
+<div class="data-adv-note" id="account-password-status">현재 계정의 비밀번호를 변경할 수 있습니다.</div>
+</div>
+</div>
+</div>
+<div class="settings-bottom-actions" data-settings-bottom-actions="v564">
+<div class="settings-bottom-action-card" data-account-logout-card="v564">
+<div class="data-adv-card-title">계정</div>
+<div class="data-adv-card-desc">현재 기기에서 로그인 세션을 종료합니다.</div>
+<div class="data-adv-actions data-adv-actions--stack">
+<button class="setting-action-btn setting-action-btn--full settings-logout-btn-danger" id="settings-logout-btn" type="button">로그아웃</button>
+</div>
+<div class="data-adv-note" hidden="" id="settings-logout-status"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 고급 탭 ===== -->
+<div aria-labelledby="settings-tab-debug" class="sp-tab-panel" data-settings-contexts="reader" data-settings-panel-level="sp-body-child" id="debug-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="debug">
+
+<div class="setting-scope-note"><strong>고급</strong> 기기, 독서 데이터와 사용자 CSS를 관리하고 필요한 경우에만 개발자 진단 도구를 엽니다.</div>
+<div class="setting-block advanced-management-block">
+<div class="setting-block-title">관리 도구</div>
+<div class="advanced-management-grid">
+<article class="advanced-management-card" id="reader-offline-card"><div aria-hidden="true" class="advanced-management-icon">▣</div><div class="advanced-management-copy"><strong>오프라인 읽기</strong><span>이 브라우저에서 현재 작품을 인터넷 없이 읽도록 준비합니다.</span></div><button type="button" class="setting-action-btn setting-action-btn--full" id="reader-offline-prepare-btn">오프라인 읽기 준비</button></article>
+
+<article class="advanced-management-card">
+<div aria-hidden="true" class="advanced-management-icon">⌁</div>
+<div class="advanced-management-copy"><strong>기기 관리</strong><span>기기 이름과 접속 알림을 관리합니다.</span></div>
+<button class="setting-action-btn setting-action-btn--full" id="open-device-management-advanced-btn" type="button">기기 관리 열기</button>
+</article>
+<article class="advanced-management-card">
+<div aria-hidden="true" class="advanced-management-icon">▤</div>
+<div class="advanced-management-copy"><strong>독서 데이터 관리</strong><span>읽기 위치, 북마크, 최근 열람과 즐겨찾기를 확인합니다.</span></div>
+<button class="setting-action-btn setting-action-btn--full" id="open-read-data-advanced-btn" type="button">독서 데이터 관리</button>
+</article>
+<article class="advanced-management-card">
+<div aria-hidden="true" class="advanced-management-icon">{ }</div>
+<div class="advanced-management-copy"><strong>사용자 CSS</strong><span>공유 또는 이 기기에만 적용할 화면 스타일을 편집합니다.</span></div>
+<button class="setting-action-btn setting-action-btn--full" id="open-custom-css-advanced-btn" type="button">사용자 CSS 편집</button>
+</article>
+</div>
+</div>
+<div class="setting-block developer-debug-block">
+<div class="setting-block-title">개발자 디버그</div>
+<div class="data-adv-card dev-debug-settings-card">
+<div class="data-adv-card-title">진단 · 복구</div>
+<div class="data-adv-card-desc">문제 분석용 상태값, 리더 수동 진단, 캐시와 복구 도구를 확인합니다. 일반 사용 중에는 열 필요가 없습니다.</div>
+<div class="data-adv-actions data-adv-actions--stack">
+<button class="setting-action-btn setting-action-btn--full devdbg-launch" id="open-dev-debug-btn" type="button">개발자 디버그 열기</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 뷰어 탭 ===== -->
+<div aria-labelledby="settings-tab-viewer" class="sp-tab-panel" data-settings-contexts="library reader" data-settings-panel-level="sp-body-child" id="viewer-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="viewer">
+<div class="setting-scope-note setting-scope-note--shared"><strong>적용 범위</strong> 이 탭의 설정은 항목마다 적용 범위가 다릅니다. 배지와 상태 문구가 현재 저장 위치와 동기화 방식을 함께 설명합니다.</div>
+<div class="setting-overview"><div class="setting-overview-title">뷰어 설정</div><div class="setting-overview-sub" data-reader-settings-text>글자, 색상, 전처리 옵션을 실제 읽기 화면 기준으로 조정합니다.</div><div class="setting-overview-sub" data-reader-settings-image hidden>이미지 리더</div></div>
+<div class="viewer-preview-card" data-reader-settings-text>
+<div class="viewer-preview-head">
+<div>
+<div class="viewer-preview-title">뷰어 미리보기</div>
+<div class="viewer-preview-meta">현재 읽기 화면 설정을 미리 보고 바로 조정합니다.</div>
+</div>
+<div class="viewer-preview-stats" id="viewer-preview-stats"></div>
+</div>
+<div class="viewer-preview-body">
+<div class="viewer-preview-frame">
+<div class="viewer-preview-content" id="viewer-preview-content">
+<span class="viewer-preview-chapter">프롤로그</span>
+<div class="viewer-preview-copy">밤바람이 창문 사이로 스며들고, 페이지를 넘기는 소리만 남았다. <span class="viewer-preview-accent">지금 설정한 글자와 색상</span>이 실제 읽기 화면에서 어떤 느낌인지 짧게 확인할 수 있다.</div>
+</div>
+</div>
+<div class="viewer-preview-toolbar">
+<div class="viewer-preview-quickbar">
+<div class="viewer-preview-control-group">
+<span class="viewer-preview-label">글자</span>
+<button aria-label="글자 크기 줄이기" class="viewer-mini-btn" id="viewer-preview-size-down" type="button">−</button>
+<button aria-label="글자 크기 키우기" class="viewer-mini-btn" id="viewer-preview-size-up" type="button">+</button>
+</div>
+<div class="viewer-preview-control-group">
+<span class="viewer-preview-label">밝기</span>
+<input aria-label="읽기 화면 밝기" class="viewer-preview-range" id="viewer-preview-brightness" max="130" min="50" type="range" value="100"/>
+</div>
+</div>
+<div class="viewer-preview-swatches">
+<div class="viewer-preview-swatch-row">
+<span class="viewer-preview-label">배경</span>
+<button aria-label="배경색 기본" class="viewer-preview-swatch color-faf7f2" data-preview-bg="#faf7f2" type="button"></button>
+<button aria-label="배경색 흰색" class="viewer-preview-swatch color-ffffff" data-preview-bg="#ffffff" type="button"></button>
+<button aria-label="배경색 어두움" class="viewer-preview-swatch color-1a1612" data-preview-bg="#1a1612" type="button"></button>
+<button aria-label="배경색 남색" class="viewer-preview-swatch color-0d1117" data-preview-bg="#0d1117" type="button"></button>
+</div>
+<div class="viewer-preview-swatch-row">
+<span class="viewer-preview-label">글자</span>
+<button aria-label="글자색 기본" class="viewer-preview-swatch color-2a2118" data-preview-text="#2a2118" type="button"></button>
+<button aria-label="글자색 검정" class="viewer-preview-swatch color-000000" data-preview-text="#000000" type="button"></button>
+<button aria-label="글자색 밝은 회색" class="viewer-preview-swatch color-ddd4c4" data-preview-text="#ddd4c4" type="button"></button>
+<button aria-label="글자색 흰색" class="viewer-preview-swatch color-ffffff" data-preview-text="#ffffff" type="button"></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="viewer-section-grid">
+<div class="viewer-section-stack">
+<div class="setting-block">
+<div class="setting-block-title"><span data-reader-settings-text>글자</span><span data-reader-settings-image hidden>여백</span></div>
+<div class="sp-section" data-reader-settings-text>
+<div class="setting-label-line"><div class="sp-label">글꼴</div><span class="setting-sharing-status" data-setting-prefs="fontFamilyShared" data-sharing-effective="font"></span></div>
+<div class="setting-help tight">본문 기본 글꼴을 선택합니다.</div>
+<button id="font-modal-btn" type="button">
+<span>현재: <span id="current-font-name">Noto 명조</span></span>
+<span aria-hidden="true" class="settings-select-caret">▾</span>
+</button>
+</div>
+<div class="sp-section" data-reader-settings-text>
+<div class="setting-label-line"><div class="sp-label">글자 크기</div><span class="setting-sharing-status" data-setting-prefs="readerFontSize" ></span></div>
+<div class="setting-help tight">본문 글자 크기를 조절합니다.</div>
+<div class="font-stepper"><button id="fs-minus" type="button">−</button><span id="fs-val">18px</span><button id="fs-plus" type="button">+</button></div>
+</div>
+<div class="sp-section" data-reader-settings-text>
+<div class="setting-label-line"><div class="sp-label">행간</div><span class="setting-sharing-status" data-setting-prefs="lineHeight" ></span></div>
+<div class="setting-help tight">줄 사이 간격을 조절합니다.</div>
+<div class="btn-group">
+<button class="grp-btn" data-lh="1.7" type="button">좁게</button>
+<button class="grp-btn active" data-lh="2.1" type="button">보통</button>
+<button class="grp-btn" data-lh="2.6" type="button">넓게</button>
+</div>
+<div class="settings-inline-slider-row settings-inline-slider-row--reader">
+<input aria-label="줄 간격" class="settings-range-fill" id="lh-slider" max="3.5" min="1.2" step="0.1" type="range" value="2.1"/>
+<span class="settings-range-value settings-range-value--compact" id="lh-value">2.1</span>
+</div>
+</div>
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label"><span data-reader-settings-text>줄 길이</span><span data-reader-settings-image hidden>너비</span></div><span class="setting-sharing-status" data-setting-prefs="width" ></span></div>
+<div class="setting-help tight" data-reader-settings-text>한 줄의 최대 길이를 조절합니다.</div>
+<div class="btn-group">
+<button class="grp-btn" data-lw="480" type="button">좁게</button>
+<button class="grp-btn active" data-lw="700" type="button">보통</button>
+<button class="grp-btn" data-lw="900" type="button">넓게</button>
+<button class="grp-btn" data-lw="9999" type="button">화면 맞춤</button>
+</div>
+<div class="settings-inline-slider-row settings-inline-slider-row--reader">
+<input aria-label="본문 너비" class="settings-range-fill" id="lw-slider" max="1400" min="320" step="20" type="range" value="700"/>
+<span class="settings-range-value" id="lw-value">700px</span>
+</div>
+</div>
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label">여백</div><span class="setting-sharing-status" data-setting-prefs="padH padV" ></span></div>
+<div class="setting-help tight">본문 바깥 여백을 조절합니다.</div>
+<div class="btn-group settings-preset-row" role="group" aria-label="읽기 여백 프리셋">
+<button class="grp-btn" data-pad-h="12" data-pad-v="16" type="button" aria-pressed="false" title="좌우 12px · 상하 16px">좁게</button>
+<button class="grp-btn" data-pad-h="28" data-pad-v="40" type="button" aria-pressed="false" title="좌우 28px · 상하 40px">기본</button>
+<button class="grp-btn" data-pad-h="48" data-pad-v="64" type="button" aria-pressed="false" title="좌우 48px · 상하 64px">넓게</button>
+</div>
+<div class="settings-field-row settings-field-row--stacked">
+<span class="settings-field-label">좌우</span>
+<input aria-label="가로 여백" class="slider settings-range-fill" id="pad-h-slider" max="120" min="0" step="4" type="range" value="28"/>
+<span class="slider-value" id="pad-h-val">28px</span>
+</div>
+<div class="settings-field-row">
+<span class="settings-field-label">상하</span>
+<input aria-label="세로 여백" class="slider settings-range-fill" id="pad-v-slider" max="160" min="0" step="4" type="range" value="40"/>
+<span class="slider-value" id="pad-v-val">40px</span>
+</div>
+</div>
+<div class="sp-section" data-reader-settings-text data-reader-settings-server-only>
+<div class="setting-label-line"><div class="sp-label">텍스트 전처리</div><span class="setting-sharing-status" data-setting-prefs="preprocess" ></span></div>
+<div class="setting-help tight">줄바꿈·잡음 제거 같은 전처리를 조정합니다.</div>
+<button class="preprocess-launch-btn" id="open-preprocess-editor-btn" type="button">
+<span class="preprocess-launch-main">
+<span class="preprocess-launch-title">전처리 상세 설정</span>
+<span class="preprocess-launch-sub" id="preprocess-launch-summary">현재 작품 본문에 적용할 전처리 옵션을 조절합니다.</span>
+</span>
+<span aria-hidden="true">▾</span>
+</button>
+</div>
+</div>
+</div>
+<div class="viewer-section-stack">
+<div class="setting-block">
+<div class="setting-block-title">색상</div>
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label">밝기</div><span class="setting-sharing-status" data-setting-prefs="brightness" ></span></div>
+<div class="setting-help tight">현재 기기 화면에서 읽기 편한 체감 밝기로 조정합니다.</div>
+<div class="slider-wrap">
+<input aria-label="리더 밝기" class="slider" id="brightness-range" max="130" min="50" type="range" value="100"/>
+<span class="slider-value" id="brightness-val">100%</span>
+</div>
+</div>
+<div class="sp-section">
+<div class="setting-label-line"><div class="sp-label"><span data-reader-settings-text>배경색 · 글자색</span><span data-reader-settings-image hidden>배경색</span></div><span class="setting-sharing-status" data-reader-settings-text data-setting-prefs="readerBg readerText" ></span><span class="setting-sharing-status" data-reader-settings-image hidden data-setting-prefs="readerBg"></span></div>
+<div class="setting-help tight" data-reader-settings-text>본문 배경과 글자색을 직접 맞춰 눈의 피로를 줄입니다.</div>
+<div class="palette-row">
+<span class="palette-label">배경</span>
+<div class="swatches" id="bg-swatches">
+<div class="swatch color-faf7f2" data-c="#faf7f2"></div>
+<div class="swatch color-ffffff" data-c="#ffffff"></div>
+<div class="swatch color-f5f0e8" data-c="#f5f0e8"></div>
+<div class="swatch color-eaf0e8" data-c="#eaf0e8"></div>
+<div class="swatch color-e8eaf5" data-c="#e8eaf5"></div>
+<div class="swatch color-1a1612" data-c="#1a1612"></div>
+<div class="swatch color-0d1117" data-c="#0d1117"></div>
+<label class="swatch-custom" title="직접 선택"><input id="custom-bg" type="color"/>+</label>
+</div>
+</div>
+<div class="palette-row" data-reader-settings-text>
+<span class="palette-label">글자</span>
+<div class="swatches" id="text-swatches">
+<div class="swatch color-2a2118" data-c="#2a2118"></div>
+<div class="swatch color-000000" data-c="#000000"></div>
+<div class="swatch color-3d3530" data-c="#3d3530"></div>
+<div class="swatch color-1a2a3a" data-c="#1a2a3a"></div>
+<div class="swatch color-ddd4c4" data-c="#ddd4c4"></div>
+<div class="swatch color-e8e0d5" data-c="#e8e0d5"></div>
+<div class="swatch color-ffffff" data-c="#ffffff"></div>
+<label class="swatch-custom" title="직접 선택"><input id="custom-text" type="color"/>+</label>
+</div>
+</div>
+</div>
+<div class="viewer-inline-note" data-reader-settings-text>
+              미리보기는 현재 글자 크기, 글꼴, 행간, 줄 길이, 여백, 배경색, 글자색, 밝기를 함께 반영합니다.
+            </div>
+</div>
+<div class="setting-block" data-reader-settings-image hidden id="image-reader-display-settings">
+<div class="setting-block-title">이미지 보정</div>
+<div class="setting-help tight">원본은 변경하지 않으며 이 기기의 이미지 리더에만 적용합니다.</div>
+<div data-image-work-controls hidden inert><div class="toggle-row compact-row"><label class="toggle-label" for="imageWorkProfile">이 작품 전용 보정</label><label class="toggle"><input id="imageWorkProfile" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><div class="setting-help tight">끄면 이 기기의 공통 이미지 설정을 사용합니다. 최근 수정한 작품 32개까지 보관합니다.</div></div>
+<div class="sp-section"><label class="sp-label" for="imageFit">이미지 맞춤</label><select id="imageFit" data-image-display-pref="imageFit"><option value="default">기본</option><option value="screen">화면 맞춤</option><option value="native">원본 크기 이하</option></select></div>
+<div class="sp-section"><label class="sp-label" for="imageDirection">읽기 방향</label><select id="imageDirection" data-image-display-pref="imageDirection"><option value="ltr">왼쪽에서 오른쪽</option><option value="rtl">오른쪽에서 왼쪽</option></select></div>
+<div class="btn-group settings-preset-row"><button type="button" class="setting-action-btn" data-image-display-preset="original">원래 색상</button><button type="button" class="setting-action-btn" data-image-display-preset="night">색상 반전</button><button type="button" class="setting-action-btn" data-image-display-preset="mono">흑백</button></div>
+<div class="toggle-row compact-row"><label for="imageInvert" class="toggle-label">색상 반전</label><label class="toggle"><input id="imageInvert" data-image-display-pref="imageInvert" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="sp-section"><label class="sp-label" for="imageBrightness">이미지 밝기</label><div class="slider-wrap"><input class="slider" id="imageBrightness" data-image-display-pref="imageBrightness" type="range" min="50" max="150" step="1" value="100"/><output class="slider-value" data-image-display-value="imageBrightness" for="imageBrightness">100%</output></div></div><div class="sp-section"><label class="sp-label" for="imageContrast">이미지 대비</label><div class="slider-wrap"><input class="slider" id="imageContrast" data-image-display-pref="imageContrast" type="range" min="50" max="200" step="1" value="100"/><output class="slider-value" data-image-display-value="imageContrast" for="imageContrast">100%</output></div></div><div class="sp-section"><label class="sp-label" for="imageGamma">이미지 감마</label><div class="slider-wrap"><input class="slider" id="imageGamma" data-image-display-pref="imageGamma" type="range" min="50" max="200" step="1" value="100"/><output class="slider-value" data-image-display-value="imageGamma" for="imageGamma">100%</output></div></div><div class="sp-section"><label class="sp-label" for="imageSaturation">이미지 채도</label><div class="slider-wrap"><input class="slider" id="imageSaturation" data-image-display-pref="imageSaturation" type="range" min="0" max="200" step="1" value="100"/><output class="slider-value" data-image-display-value="imageSaturation" for="imageSaturation">100%</output></div></div>
+<div class="sp-section"><label class="sp-label" for="imageSepia">세피아</label><div class="slider-wrap"><input class="slider" id="imageSepia" data-image-display-pref="imageSepia" type="range" min="0" max="100" step="1" value="0"/><output class="slider-value" data-image-display-value="imageSepia" for="imageSepia">0%</output></div></div>
+<div class="sp-section"><label class="sp-label" for="imageWarmth">색온도 보정</label><div class="slider-wrap"><input class="slider" id="imageWarmth" data-image-display-pref="imageWarmth" type="range" min="-100" max="100" step="1" value="0"/><output class="slider-value" data-image-display-value="imageWarmth" for="imageWarmth">0%</output></div></div>
+<div class="sp-section"><label class="sp-label" for="imageSharpness">선명도</label><div class="slider-wrap"><input class="slider" id="imageSharpness" data-image-display-pref="imageSharpness" type="range" min="0" max="100" step="1" value="0"/><output class="slider-value" data-image-display-value="imageSharpness" for="imageSharpness">0%</output></div><div class="setting-help tight">선명도 보정은 기기 부하를 높일 수 있습니다.</div></div>
+<div data-image-server-only><div class="toggle-row compact-row"><label class="toggle-label" for="imageAdaptive">서버 이미지 전송량 절약</label><label class="toggle"><input id="imageAdaptive" data-image-display-pref="imageAdaptive" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><div class="setting-help tight">새로 읽는 서버 페이지에 화면 크기에 맞춘 저용량 이미지를 요청합니다. 원본 및 오프라인 저장은 유지됩니다.</div></div>
+<div class="toggle-row compact-row"><label class="toggle-label" for="imageRememberZoom">확대 비율 기억</label><label class="toggle"><input id="imageRememberZoom" data-image-display-pref="imageRememberZoom" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="toggle-row compact-row"><label class="toggle-label" for="imageSplit">양면 스캔 자동 분할</label><label class="toggle"><input id="imageSplit" data-image-display-pref="imageSplit" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><div class="setting-help tight">단면에서는 가로형 이미지를 두 번에 걸쳐 읽습니다. 원본 크기를 알 수 있는 이미지의 양면·스크롤 모드도 분할합니다. 지원하지 않는 경우 원본을 표시합니다.</div>
+<div class="toggle-row compact-row"><label class="toggle-label" for="imageInlineZoom">본문 확대 유지</label><label class="toggle"><input id="imageInlineZoom" data-image-display-pref="imageInlineZoom" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><div class="setting-help tight">페이지 및 스크롤 모드에서 손을 떼어도 확대를 유지합니다. 한 손가락으로 이동하고 한 번 탭하면 확대를 해제합니다. 확대 비율 기억을 켜면 페이지 이동 시 다음 기본 페이지에도 적용됩니다.</div>
+<div class="setting-block-title">페이지 잘라내기</div><div class="toggle-row compact-row"><label class="toggle-label" for="imageAutoCrop">페이지별 자동 여백 가리기</label><label class="toggle"><input id="imageAutoCrop" data-image-display-pref="imageAutoCrop" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div><div class="setting-help tight">로드된 각 페이지의 여백을 감지합니다. 지원되는 브라우저에서는 모든 이미지 맞춤 방식에서 재맞춤하며, 지원하지 않는 경우에는 가립니다.</div><div data-image-preview-controls hidden inert><button type="button" class="setting-action-btn" data-image-sample>현재 페이지 미리보기</button><button type="button" class="setting-action-btn" data-image-detect>현재 페이지 여백 감지</button><div class="image-crop-preview" hidden><canvas data-image-crop-preview aria-hidden="true"></canvas><div data-image-crop-guide></div></div><div class="setting-help tight" data-image-sample-status role="status"></div><div class="setting-help tight">감지한 여백은 현재 페이지 기준으로 모든 페이지에 적용합니다. 잘린 내용이 없는지 확인하세요.</div></div>
+<div class="setting-help tight">모든 이미지의 가장자리를 같은 비율로 잘라냅니다. 원본 보기는 그대로 유지됩니다.</div>
+<div data-image-manual-crop class="toggle-row compact-row"><label class="toggle-label" for="imageCropEnabled">잘라내기 사용</label><label class="toggle"><input id="imageCropEnabled" data-image-display-pref="imageCropEnabled" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div data-image-crop-fields hidden inert><div class="sp-section"><label class="sp-label" for="imageCropTop">위쪽 잘라내기</label><div class="slider-wrap"><input class="slider" id="imageCropTop" data-image-display-pref="imageCropTop" type="range" min="0" max="40" step="1" value="0"/><output class="slider-value" data-image-display-value="imageCropTop" for="imageCropTop">0%</output></div></div><div class="sp-section"><label class="sp-label" for="imageCropRight">오른쪽 잘라내기</label><div class="slider-wrap"><input class="slider" id="imageCropRight" data-image-display-pref="imageCropRight" type="range" min="0" max="40" step="1" value="0"/><output class="slider-value" data-image-display-value="imageCropRight" for="imageCropRight">0%</output></div></div><div class="sp-section"><label class="sp-label" for="imageCropBottom">아래쪽 잘라내기</label><div class="slider-wrap"><input class="slider" id="imageCropBottom" data-image-display-pref="imageCropBottom" type="range" min="0" max="40" step="1" value="0"/><output class="slider-value" data-image-display-value="imageCropBottom" for="imageCropBottom">0%</output></div></div><div class="sp-section"><label class="sp-label" for="imageCropLeft">왼쪽 잘라내기</label><div class="slider-wrap"><input class="slider" id="imageCropLeft" data-image-display-pref="imageCropLeft" type="range" min="0" max="40" step="1" value="0"/><output class="slider-value" data-image-display-value="imageCropLeft" for="imageCropLeft">0%</output></div></div></div>
+<div class="setting-help tight" data-image-crop-fallback hidden>이 브라우저에서는 잘라낸 부분을 가리며 자동 확대하지 않습니다.</div>
+<button type="button" class="setting-action-btn" data-image-display-preset="reset">보정 및 잘라내기 초기화</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 조작 탭 ===== -->
+<div aria-labelledby="settings-tab-function" class="sp-tab-panel" data-settings-contexts="library reader" data-settings-panel-level="sp-body-child" id="func-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="func">
+<div class="setting-scope-note setting-scope-note--shared"><strong>조작 설정</strong> <span data-reader-settings-text>읽기 방식, 탭·스와이프, 제스처와 화 이동을 조정합니다.</span><span data-reader-settings-image hidden>이미지 리더</span></div>
+<h3 class="settings-group-heading" id="func-reading-controls-tab">읽기 조작</h3>
+<div class="func-reading-controls" id="fcontrol-panel" aria-labelledby="func-reading-controls-tab">
+<div class="func-group-shell">
+<section class="sp-section func-card reader-view-card">
+
+<div class="reader-control-heading">읽기 화면</div>
+<div class="reader-view-fields">
+<div class="reader-view-field">
+<div class="setting-label-line"><label class="sp-label" for="reader-reading-mode">읽기 방식</label><span class="setting-sharing-status" data-setting-prefs="readerReadingMode" data-sharing-controls="reader-reading-mode"></span></div>
+<select id="reader-reading-mode" aria-describedby="reader-reading-mode-help">
+<option value="scroll">세로 스크롤</option><option value="paged">좌우 페이지 넘김</option>
+</select>
+</div>
+<div class="reader-view-field" id="reader-page-count-section" hidden>
+<div class="setting-label-line"><label class="sp-label" for="reader-page-count">페이지 보기</label><span class="setting-sharing-status" data-setting-prefs="readerPageCount" data-sharing-controls="reader-page-count"></span></div>
+<select id="reader-page-count" aria-describedby="reader-page-count-help">
+<option value="1">한 페이지</option><option value="2">두 페이지</option>
+</select>
+</div>
+</div>
+<div class="setting-help tight" id="reader-reading-mode-help">페이지 보기에서는 좌우로 쓸거나 가장자리를 탭해 이동합니다. 가운데 탭은 상하단 바를 표시합니다.</div>
+<div class="reader-page-animation-field" id="reader-page-animation-section" hidden>
+<div class="reader-view-fields">
+<div class="reader-view-field"><div class="setting-label-line"><label class="sp-label" for="reader-single-page-animation">한 페이지 전환 효과</label><span class="setting-sharing-status" data-setting-prefs="readerSinglePageAnimation" data-sharing-controls="reader-single-page-animation"></span></div><select id="reader-single-page-animation"><option value="slide">밀어 넘기기</option><option value="fade">부드럽게 전환</option><option value="lift">위로 넘기기</option><option value="zoom">확대 전환</option><option value="none">사용 안 함</option></select></div>
+<div class="reader-view-field"><div class="setting-label-line"><label class="sp-label" for="reader-spread-page-animation">두 페이지 전환 효과</label><span class="setting-sharing-status" data-setting-prefs="readerSpreadPageAnimation" data-sharing-controls="reader-spread-page-animation"></span></div><select id="reader-spread-page-animation"><option value="paper-sweep">책장 넘김</option><option value="book-flip">입체 회전</option><option value="slide">밀어 넘기기</option><option value="fade">부드럽게 전환</option><option value="none">사용 안 함</option></select></div>
+</div>
+<div class="setting-help tight">한 페이지와 두 페이지의 효과를 따로 저장합니다.</div>
+<div class="reader-animation-label"><div class="setting-label-line"><label class="sp-label" for="reader-page-animation-slider">페이지 넘김 시간</label><span class="setting-sharing-status" data-setting-prefs="readerPageAnimationMs" data-sharing-controls="reader-page-animation-slider"></span></div><output id="reader-page-animation-val" for="reader-page-animation-slider">300ms</output></div>
+<input aria-label="페이지 넘김 시간" aria-describedby="reader-page-animation-help" class="settings-range-fill" id="reader-page-animation-slider" max="800" min="0" step="50" type="range" value="300"/>
+<div class="reader-animation-edges"><span>사용 안 함</span><span>느리게</span></div>
+<div class="setting-help tight" id="reader-page-animation-help"><span>페이지 넘김 시간</span> <span data-reader-settings-text>· <span>읽기 방식·효과 공유</span></span></div>
+</div>
+<details class="reader-view-help"><summary>보기와 이동 안내</summary><div class="setting-help tight" id="reader-page-count-help">두 페이지는 왼쪽부터 오른쪽 순서로 읽고, 한 번 넘길 때 두 페이지씩 이동합니다. 작은 화면에서도 선택한 보기 수를 유지합니다. 하단 이전·다음 버튼과 방향키도 사용할 수 있습니다. </div></details>
+</section>
+<div class="reader-control-group">
+<h3 class="reader-control-heading">탭과 스와이프</h3>
+<section class="sp-section func-card func-card-primary">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">탭 내비게이션</div><span class="setting-sharing-status" data-setting-prefs="tapNavEnabled" ></span></div>
+<div class="setting-help tight">화면을 탭해서 위아래 또는 좌우로 이동합니다.</div>
+</div>
+<span class="func-chip">핵심</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">탭 기능 사용</span>
+<label class="toggle"><input aria-label="탭 기능 사용" checked="" id="tap-nav-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+</section>
+<section class="sp-section func-card func-dependent-control" data-control-dependent="tap-nav" id="tap-nav-details-section">
+<div class="setting-label-line"><div class="sp-label">탭 방향 · 이동 거리</div><span class="setting-sharing-status" data-setting-prefs="tapDirection tapScrollPercent" ></span></div>
+<div class="setting-help tight">탭 이동 방향과 거리를 정합니다.</div>
+<div class="func-segment-row" id="reader-tap-direction-group">
+<button class="grp-btn active" data-dir="vertical" id="tap-dir-v" type="button">상하</button>
+<button class="grp-btn" data-dir="horizontal" id="tap-dir-h" type="button">좌우</button>
+</div>
+<div class="func-inline-range" id="tap-scroll-section">
+<span class="func-inline-label">이동 거리</span>
+<input aria-label="탭 스크롤 거리" class="settings-range-fill" id="tap-scroll-slider" max="100" min="30" step="5" type="range" value="90"/>
+<span class="func-inline-value" id="tap-scroll-val">90%</span>
+</div>
+</section>
+<section class="sp-section func-card" id="reader-scroll-animation-section">
+<div class="setting-label-line"><div class="sp-label">스크롤 애니메이션</div><span class="setting-sharing-status" data-setting-prefs="tapAnim tapSpeed" ></span></div>
+<div class="setting-help tight">탭 이동을 즉시 또는 부드럽게 처리합니다.</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">애니메이션 사용</span>
+<label class="toggle"><input aria-label="탭 애니메이션 사용" checked="" id="tap-anim-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-speed-box func-dependent-control" data-control-dependent="tap-anim" id="tap-speed-section">
+<div class="func-inline-range dual-edge">
+<span class="func-inline-edge">빠름</span>
+<input aria-label="탭 스크롤 속도" class="settings-range-fill" id="tap-speed-slider" max="800" min="100" step="50" type="range" value="400"/>
+<span class="func-inline-edge">느림</span>
+</div>
+<div class="func-speed-value"><span id="tap-speed-val">400ms</span></div>
+</div>
+</section>
+<section class="sp-section func-card">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">스와이프 내비게이션</div><span class="setting-sharing-status" data-setting-prefs="swipeNav swipeThreshold" ></span></div>
+<div class="setting-help tight">모바일에서 스와이프로 이동합니다.</div>
+</div>
+<span class="func-chip subtle">모바일</span>
+</div> <div class="toggle-row compact-row">
+<span class="toggle-label">스와이프 기능 사용</span>
+<label class="toggle"><input aria-label="스와이프 기능 사용" checked="" id="swipe-nav-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-inline-range func-inline-range--spaced func-dependent-control" data-control-dependent="swipe-nav" id="swipe-threshold-section">
+<span class="func-inline-label">스와이프 감도</span>
+<input aria-label="스와이프 감도" class="settings-range-fill" id="swipe-threshold-slider" max="100" min="24" step="2" type="range" value="50"/>
+<span class="func-inline-value" id="swipe-threshold-val">50px</span>
+</div>
+</section>
+</div>
+<details class="reader-control-advanced">
+<summary><span class="reader-control-heading" data-reader-settings-text>본문 제스처와 추가 동작</span><span class="reader-control-heading" data-reader-settings-image hidden>밝기</span><span class="reader-control-summary-note" data-reader-settings-text>밝기 · 선택 · 일러스트 · 화 경계</span></summary>
+<div class="reader-control-extra">
+<section class="sp-section func-card" data-reader-appearance-gestures="v918">
+<div class="func-card-head"><div><div class="setting-label-line"><div class="sp-label"><span data-reader-settings-text>본문 조절 제스처</span><span data-reader-settings-image hidden>밝기</span></div><span class="setting-sharing-status" data-reader-settings-text data-setting-prefs="readerAppearanceGestures readerBrightnessGesture" ></span><span class="setting-sharing-status" data-reader-settings-image hidden data-setting-prefs="readerBrightnessGesture"></span></div><div class="setting-help tight" data-reader-settings-text>두 손가락으로 설정 창 없이 본문을 조절합니다. 이 기기에만 적용되는 사용 설정입니다.</div></div><span class="func-chip subtle">터치</span></div>
+<div class="toggle-row compact-row" data-text-reader-control><span class="toggle-label">글자 크기·행간 제스처</span><label class="toggle"><input aria-label="글자 크기·행간 제스처" checked="" id="reader-appearance-gestures-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="setting-help tight" data-text-reader-control>두 손가락 벌리기·오므리기: 글자 크기 조절.<br/>두 손가락을 함께 위로: 행간 확대, 아래로: 행간 축소.</div>
+<div class="toggle-row compact-row"><span class="toggle-label">오른쪽 밝기 제스처</span><label class="toggle"><input aria-label="오른쪽 밝기 제스처" checked="" id="reader-brightness-gesture-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="setting-help tight">본문 오른쪽 끝에서 12~52px 안쪽을 위로 쓸면 밝아지고, 아래로 쓸면 어두워집니다. 본문 밝기 50~130%를 조절합니다. 기기의 화면 밝기는 변경하지 않습니다. 텍스트 선택 모드에서는 조절 제스처가 꺼집니다.</div>
+</section>
+<section class="sp-section func-card" data-reader-text-selection-mode="v748" data-text-reader-control>
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">텍스트 선택 모드</div><span class="setting-sharing-status" data-setting-prefs="textSelectionMode" ></span></div>
+<div class="setting-help tight">본문을 드래그해 선택·복사하거나 사전 검색할 때 사용합니다. 활성화하면 탭·스와이프·마우스 드래그 이동을 잠시 끕니다. <span>문장을 선택해 하이라이트와 메모도 저장할 수 있습니다.</span></div>
+</div>
+<span class="func-chip subtle">선택</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">본문 텍스트 선택 허용</span>
+<label class="toggle"><input aria-label="본문 텍스트 선택 허용" id="reader-text-selection-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+</section>
+<section class="sp-section func-card">
+<div class="setting-label-line"><div class="sp-label"><span data-reader-settings-text>본문 일러스트</span><span data-reader-settings-image hidden>크기</span></div><span class="setting-sharing-status" data-reader-settings-text data-setting-prefs="showIllustrations" ></span></div>
+<div class="setting-help tight" data-reader-settings-text>일러스트가 포함된 작품에서 그림을 표시합니다. 텍스트 위치와 읽기 기록에는 영향을 주지 않습니다.</div>
+<div class="toggle-row compact-row" data-reader-settings-text><span class="toggle-label">일러스트 표시</span><label class="toggle"><input aria-label="일러스트 표시" checked="" id="reader-illustrations-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="reader-illustration-size-control" id="reader-illustration-size-section" hidden>
+<div class="reader-animation-label"><div class="setting-label-line"><label class="sp-label" for="reader-illustration-size-slider"><span data-reader-settings-text>일러스트 크기</span><span data-reader-settings-image hidden>크기</span></label><span class="setting-sharing-status" data-setting-prefs="readerIllustrationWidthPercent" data-sharing-controls="reader-illustration-size-slider"></span></div><output aria-live="polite" id="reader-illustration-size-val" for="reader-illustration-size-slider">100%</output></div>
+<input aria-label="일러스트 크기" aria-describedby="reader-illustration-size-help" class="settings-range-fill" id="reader-illustration-size-slider" type="range" min="25" max="100" step="5" value="100"/>
+<div class="reader-illustration-size-presets" id="reader-illustration-size-presets" role="group" aria-label="일러스트 크기 프리셋">
+<button class="grp-btn" type="button" data-illustration-size="25" aria-pressed="false">작게</button>
+<button class="grp-btn" type="button" data-illustration-size="50" aria-pressed="false">보통</button>
+<button class="grp-btn" type="button" data-illustration-size="75" aria-pressed="false">크게</button>
+<button class="grp-btn" type="button" data-illustration-size="100" aria-pressed="true">꽉 채우기</button>
+</div>
+<div class="setting-help tight" id="reader-illustration-size-help">본문 가로폭의 25~100%로 조절합니다. 이 기기에만 저장되며 다른 기기와 공유하지 않습니다.</div>
+</div>
+</section>
+<section class="sp-section func-card" data-reader-episode-boundary-mode="v362" data-text-reader-control>
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">화 경계 이동</div><span class="setting-sharing-status" data-setting-prefs="readerEpisodeBoundaryMode" ></span></div>
+<div class="setting-help tight">다중파일 작품과 목차가 확인된 작품에서 화 경계 이동 방식을 선택합니다.</div>
+</div>
+<span class="func-chip subtle">화 단위</span>
+</div>
+<div aria-label="화 경계 이동 방식" class="btn-group func-segment-row" role="group">
+<button class="grp-btn active" data-reader-episode-boundary-mode-value="manual" id="reader-episode-boundary-manual-btn" type="button">수동</button>
+<button class="grp-btn" data-reader-episode-boundary-mode-value="scrollBeyond" id="reader-episode-boundary-auto-btn" type="button">자동</button>
+</div>
+<div class="setting-help tight"><strong>수동</strong>: 다음 화는 하단 다음 버튼이나 단축키로만 이동합니다.</div>
+<div class="setting-help tight"><strong>자동</strong>: 현재 화가 실제 100% 바닥에 있을 때 한 번 더 아래로 스크롤하면 다음 화로 이동합니다.</div>
+<div class="setting-help tight" id="reader-episode-boundary-mode-status">현재: 수동 — 다음 화는 하단 다음 버튼이나 단축키로만 이동합니다.</div>
+</section>
+</div>
+</details>
+</div>
+</div>
+<div class="setting-block operation-shortcut-section" id="operation-shortcuts-section">
+<h3 class="settings-group-heading">키보드 · 단축키</h3>
+<p class="setting-help tight">키보드·게임패드 단축키와 버튼 할당을 관리합니다.</p>
+<div id="library-shortcut-settings-card" data-settings-contexts="library">
+<div class="settings-bottom-action-card shortcut-settings-card">
+<div class="data-adv-card-title">단축키</div>
+<div class="data-adv-card-desc">키보드·게임패드 버튼을 지정합니다.</div>
+<div class="setting-label-line"><span>키보드</span><span class="setting-sharing-status" data-setting-prefs="shortcuts"></span><span>게임패드</span><span class="setting-sharing-status" data-setting-prefs="gamepad"></span></div><div class="data-adv-actions data-adv-actions--stack"><button class="setting-action-btn setting-action-btn--full" id="open-shortcut-btn" type="button">키보드·게임패드 설정</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 표시 탭 ===== -->
+<div aria-labelledby="settings-tab-display" class="sp-tab-panel" data-settings-contexts="library reader" data-settings-panel-level="sp-body-child" id="display-panel" role="tabpanel">
+<div class="sp-tab-body" data-settings-tab-body="display">
+<div class="setting-scope-note setting-scope-note--shared"><strong>표시 설정</strong> Safe-area 상태 정보와 UI 구성 요소의 위치·크기를 각각 관리합니다.</div>
+<nav aria-label="표시 세부 메뉴" class="vsp-tabs display-submenu-tabs" role="tablist">
+<button aria-controls="fstatusbar-panel" aria-selected="true" class="vsp-tab active" data-ftab="fstatusbar-panel" id="func-status-display-tab" role="tab" tabindex="0" type="button">Safe-area</button>
+<button aria-controls="ftoolbar-panel" aria-selected="false" class="vsp-tab" data-ftab="ftoolbar-panel" id="display-toolbar-tab" role="tab" tabindex="-1" type="button">UI 배치</button>
+</nav>
+<div aria-labelledby="func-status-display-tab" class="vsp-panel vsp-panel--flush-top active" id="fstatusbar-panel" role="tabpanel">
+<div class="safe-area-layout-note" data-safe-area-ux-marker="slot-guide"><strong>상단 safe-area 표시</strong><span>시계 · 독서 진행률 · 네트워크 상태는 상단 안전영역 내부 슬롯에 배치됩니다. 네트워크 상태의 자동 배치는 시계와 진행률 위치를 피해 안쪽 슬롯으로 이동합니다.</span></div>
+<div class="func-group-shell status-grid">
+<section class="sp-section func-card status-card wide">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">시계</div><span class="setting-sharing-status" data-setting-prefs="showClock safeClockPos" ></span></div>
+<div class="setting-help tight">상단 safe-area 내부 슬롯에 현재 시간을 표시합니다.</div>
+</div>
+<span class="func-chip">시간</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">시계 기능 사용</span>
+<label class="toggle"><input aria-label="시계 기능 사용" checked="" id="safe-clock-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-expand-wrap" id="safe-clock-pos-wrap">
+<div class="func-field-grid two-up">
+<div class="func-field">
+<div class="func-field-label">표시 위치</div>
+<select aria-label="시계 위치" id="safe-clock-pos">
+<option value="left">왼쪽 외곽 슬롯</option><option value="center">가운데 슬롯</option><option value="right">오른쪽 외곽 슬롯</option>
+</select>
+</div>
+<div class="func-field">
+<div class="setting-label-line"><div class="func-field-label">시계 형식</div><span class="setting-sharing-status" data-setting-prefs="clockHour12" ></span></div>
+<select aria-label="시계 형식" id="clock-format-select">
+<option value="24">24시간 (14:30)</option><option value="12">12시간 (2:30)</option>
+</select>
+</div>
+</div>
+<div class="func-expand-wrap nested-collapsed" id="clock-ampm-wrap">
+<div class="toggle-row compact-row nested-row">
+<div class="setting-label-line"><span class="toggle-label">오전/오후 표기</span><span class="setting-sharing-status" data-setting-prefs="clockAmPm" ></span></div>
+<label class="toggle"><input aria-label="오전/오후 표기" id="clock-ampm-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+</div>
+<div class="func-field single-line">
+<div class="setting-label-line"><div class="func-field-label">타임존</div><span class="setting-sharing-status" data-setting-prefs="timezone" ></span></div>
+<select aria-label="시간대 선택" id="timezone-select">
+<option value="Asia/Seoul">한국 (KST, UTC+9)</option>
+<option value="Asia/Tokyo">일본 (JST, UTC+9)</option>
+<option value="Asia/Shanghai">중국 (CST, UTC+8)</option>
+<option value="Asia/Singapore">싱가포르 (SGT, UTC+8)</option>
+<option value="Asia/Bangkok">태국 (ICT, UTC+7)</option>
+<option value="Asia/Kolkata">인도 (IST, UTC+5:30)</option>
+<option value="Europe/London">영국 (GMT/BST)</option>
+<option value="Europe/Paris">유럽 중부 (CET)</option>
+<option value="America/New_York">미국 동부 (EST/EDT)</option>
+<option value="America/Chicago">미국 중부 (CST/CDT)</option>
+<option value="America/Los_Angeles">미국 서부 (PST/PDT)</option>
+<option value="UTC">UTC</option>
+<option value="custom">기타 (직접 입력)</option>
+</select>
+</div>
+<div class="func-expand-wrap nested-collapsed" id="tz-custom-wrap">
+<div class="func-field single-line nested-field">
+<div class="setting-label-line"><div class="func-field-label">UTC 오프셋 (분 단위, 예: 540 = UTC+9)</div><span class="setting-sharing-status" data-setting-prefs="timezoneOffset" ></span></div>
+<input aria-label="사용자 시간대" id="tz-custom-input" placeholder="예: 540" type="number"/>
+</div>
+</div>
+</div>
+</section>
+<section class="sp-section func-card status-card">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">독서 진행률</div><span class="setting-sharing-status" data-setting-prefs="showProgress safeProgressPos" ></span></div>
+<div class="setting-help tight">상단 safe-area 내부 슬롯에 현재 읽기 위치를 퍼센트로 표시합니다.</div>
+</div>
+<span class="func-chip">진행률</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">독서 진행률 사용</span>
+<label class="toggle"><input aria-label="독서 진행률 사용" checked="" id="safe-progress-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-expand-wrap collapsed" id="safe-progress-pos-wrap">
+<div class="func-field single-line">
+<div class="func-field-label">표시 위치</div>
+<select aria-label="진행률 위치" id="safe-progress-pos">
+<option value="left">왼쪽 외곽 슬롯</option><option value="center">가운데 슬롯</option><option value="right">오른쪽 외곽 슬롯</option>
+</select>
+</div>
+</div>
+</section>
+<section class="sp-section func-card status-card">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">네트워크 상태</div><span class="setting-sharing-status" data-setting-prefs="showNetwork safeNetworkPos" ></span></div>
+<div class="setting-help tight">네트워크와 프리패치 모드를 상단 safe-area 내부 배지로 표시합니다.</div>
+</div>
+<span class="func-chip">상태</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">네트워크 상태 표시</span>
+<label class="toggle"><input aria-label="네트워크 상태 표시" checked="" id="safe-network-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-expand-wrap collapsed" id="safe-network-pos-wrap">
+<div class="func-field single-line">
+<div class="func-field-label">표시 위치</div>
+<select aria-label="네트워크 표시 위치" id="safe-network-pos">
+<option value="auto">자동 배치 (시계/진행률 겹침 회피)</option><option value="left">왼쪽 외곽 슬롯</option><option value="left-inner">왼쪽 안쪽 슬롯</option><option value="center">가운데 보조 슬롯</option><option value="right-inner">오른쪽 안쪽 슬롯</option><option value="right">오른쪽 외곽 슬롯</option>
+</select>
+</div>
+</div>
+</section>
+<section class="sp-section func-card status-card">
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">남은 시간</div><span class="setting-sharing-status" data-setting-prefs="safeRemainingShow" ></span></div>
+<div class="setting-help tight">현재 읽기 속도를 기준으로 남은 예상 시간을 함께 보여줍니다.</div>
+</div>
+<span class="func-chip subtle">보조</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">독서율 옆에 남은 시간 표시</span>
+<label class="toggle"><input aria-label="독서율 옆 남은 시간 표시" id="safe-remaining-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+</section>
+<section class="sp-section func-card status-card wide" id="safe-area-fit-card">
+<div class="toggle-row compact-row"><span class="toggle-label">안전영역 사용 (검정색 표시줄 포함)</span><label class="toggle"><input aria-label="안전영역 사용 (검정색 표시줄 포함)" id="safe-area-enabled-toggle" type="checkbox" checked/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="func-card-head">
+<div>
+<div class="setting-label-line"><div class="sp-label">브라우저 전체화면 보정</div><span class="setting-sharing-status" data-setting-prefs="safeViewportAutoFit safeTopInsetExtra safeBottomInsetExtra" ></span></div>
+<div class="setting-help tight">브라우저마다 전체화면 viewport가 다르게 잡힐 수 있어 기본은 수동 보정 중심으로 둡니다.</div>
+</div>
+<span class="func-chip">보정</span>
+</div>
+<div class="toggle-row compact-row">
+<span class="toggle-label">자동 보정 사용(선택)</span>
+<label class="toggle"><input aria-label="safe-area 자동 보정 사용" id="safe-viewport-auto-toggle" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label>
+</div>
+<div class="func-field-grid two-up safe-fit-fields">
+<div class="func-field">
+<div class="func-field-label">상단 추가 보정 <span id="safe-top-extra-val">0px</span></div>
+<input aria-label="상단 안전영역 추가 높이" id="safe-top-extra-slider" max="180" min="-12" step="1" type="range" value="0"/>
+</div>
+<div class="func-field">
+<div class="func-field-label">하단 추가 보정 <span id="safe-bottom-extra-val">0px</span></div>
+<input aria-label="하단 안전영역 추가 높이" id="safe-bottom-extra-slider" max="240" min="-12" step="1" type="range" value="0"/>
+</div>
+</div>
+<div class="safe-inset-preset-row" id="safe-inset-preset-btns">
+<button class="setting-action-btn safe-preset-btn" data-safe-preset="0,0" type="button">기본</button>
+<button class="setting-action-btn safe-preset-btn" data-safe-preset="24,28" type="button">약하게</button>
+<button class="setting-action-btn safe-preset-btn" data-safe-preset="48,56" type="button">보통</button>
+<button class="setting-action-btn safe-preset-btn" data-safe-preset="72,84" type="button">강하게</button>
+</div>
+<details class="safe-profile-box safe-profile-advanced">
+<summary class="safe-profile-summary">
+<span>
+<span class="sp-label micro">사용자 프리셋 / 고급 보정</span>
+<span class="setting-help tight safe-profile-summary-context" id="safe-viewport-context">현재 화면 모드 확인 중</span>
+</span>
+<span class="safe-profile-summary-action">열기</span>
+</summary>
+<div class="safe-profile-advanced-body">
+<div class="safe-profile-head">
+<div>
+<div class="sp-label micro">브라우저별 사용자 프리셋</div>
+<div class="setting-help tight">기본 보정값으로 부족할 때만 열어 브라우저/PWA별 값을 저장합니다.</div>
+</div>
+</div>
+<select aria-label="전체화면 보정 프리셋" class="safe-profile-select" id="safe-viewport-profile-select"></select>
+<div class="safe-profile-actions">
+<button class="setting-action-btn" id="safe-viewport-profile-save" type="button">현재값 저장</button>
+<button class="setting-action-btn" id="safe-viewport-profile-new" type="button">새 프리셋</button>
+<button class="setting-action-btn" id="safe-viewport-profile-rename" type="button">이름 변경</button>
+<button class="setting-action-btn danger" id="safe-viewport-profile-delete" type="button">삭제</button>
+</div>
+<div class="safe-profile-status" id="safe-viewport-profile-status">현재 컨텍스트에 맞는 프리셋을 확인 중입니다.</div>
+<div class="safe-template-box">
+<div class="safe-template-head">
+<div>
+<div class="sp-label micro">권장 템플릿</div>
+<div class="setting-help tight">현재 브라우저/화면 모드에 맞는 사용자 프리셋을 만듭니다. 이후 슬라이더로 미세 조정하세요.</div>
+</div>
+</div>
+<div class="safe-template-actions" id="safe-viewport-template-btns">
+<button class="setting-action-btn" data-safe-template="current-soft" type="button">현재 모드 약하게</button>
+<button class="setting-action-btn" data-safe-template="current-balanced" type="button">현재 모드 보통</button>
+<button class="setting-action-btn" data-safe-template="current-strong" type="button">현재 모드 강하게</button>
+<button class="setting-action-btn" data-safe-template="browser-punchhole" type="button">브라우저 펀치홀</button>
+<button class="setting-action-btn" data-safe-template="pwa-punchhole" type="button">PWA 펀치홀</button>
+</div>
+</div>
+<div class="safe-debug-box">
+<div class="safe-debug-head">
+<span>Viewport 디버그</span>
+<button class="setting-action-btn mini" id="safe-viewport-debug-copy" type="button">복사</button>
+</div>
+<pre class="safe-debug-output" id="safe-viewport-debug">측정 대기 중</pre>
+</div>
+</div>
+</details>
+<div class="setting-help tight safe-fit-help">기본/약하게/보통/강하게 보정만으로 충분하면 고급 사용자 프리셋은 열지 않아도 됩니다. 브라우저별 편차가 클 때만 사용자 프리셋을 저장하세요.</div>
+</section>
+</div>
+</div>
+<div aria-labelledby="display-toolbar-tab" class="vsp-panel" hidden id="ftoolbar-panel" role="tabpanel">
+<div class="ui-layout-options" aria-label="인터페이스 배치 설정">
+<section class="sp-section control-layout-settings-entry" aria-label="상단바 버튼 편집">
+<div class="control-layout-entry-copy"><strong>상단바</strong><span>리더·서재 상단 버튼의 순서, 표시 여부 및 크기를 조절합니다.</span></div>
+<button type="button" class="setting-action-btn control-layout-open" id="open-control-layout-toolbar-btn" data-layout-editor="toolbar">상단바 조절</button>
+</section>
+<section class="sp-section control-layout-settings-entry" aria-label="액션창 편집">
+<div class="control-layout-entry-copy"><strong>액션창</strong><span>목록 액션창의 위치와 크기를 조절합니다. 이 기기에만 적용됩니다.</span></div>
+<button type="button" class="setting-action-btn control-layout-open" id="open-control-layout-sheet-btn" data-layout-editor="sheet">액션창 조절</button>
+</section>
+</div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="custom-css-overlay" id="custom-css-overlay"></div>
+<div aria-describedby="custom-css-desc" aria-labelledby="custom-css-title" aria-modal="true" class="custom-css-panel" data-custom-css-quality-pass="v140" data-modal-a11y-pass="v140" id="custom-css-panel" role="dialog">
+<div class="custom-css-head">
+<div class="custom-css-title-wrap">
+<span class="custom-css-title" id="custom-css-title">사용자 CSS 편집</span>
+<span class="custom-css-desc" id="custom-css-desc">공유 CSS와 기기 전용 CSS를 분리해 편집합니다. 전체 탭은 합산 미리보기입니다.</span>
+</div>
+<div class="custom-css-head-actions">
+<button class="custom-css-btn" id="reset-custom-css-btn" type="button">초기화</button>
+<button class="custom-css-btn custom-css-btn--primary" id="apply-custom-css-btn" type="button">적용</button>
+<button aria-label="사용자 CSS 편집 닫기" class="custom-css-close" id="close-custom-css-btn" type="button">×</button>
+</div>
+</div>
+<div aria-label="사용자 CSS 저장 범위" class="custom-css-scope-tabs" data-custom-css-ux-marker="scope-tabs" role="tablist">
+<span class="custom-css-scope-label">범위</span>
+<button aria-controls="css-body" aria-selected="true" class="custom-css-tab is-active" id="css-theme-shared-tab" role="tab" type="button">공유</button>
+<button aria-controls="css-body" aria-selected="false" class="custom-css-tab" id="css-theme-device-tab" role="tab" type="button">기기</button>
+<button aria-controls="css-body" aria-selected="false" class="custom-css-tab" id="css-theme-all-tab" role="tab" type="button">전체</button>
+</div>
+<div class="setting-sharing-detail"><span class="setting-sharing-status" data-setting-prefs="customCssShared customCssDevice" data-sharing-effective="css"></span></div><div aria-live="polite" class="custom-css-scope-status" data-custom-css-ux-marker="scope-status" id="custom-css-scope-status">공유 CSS를 편집합니다.</div>
+<div class="custom-css-view-tabs" data-custom-css-ux-marker="mobile-view-tabs" id="css-view-tabs">
+<div aria-label="사용자 CSS 모바일 보기" class="custom-css-view-tabs-inner" role="tablist">
+<button aria-controls="css-editor-pane" aria-selected="true" class="custom-css-view-btn is-active" id="css-view-editor-btn" role="tab" type="button">편집기</button>
+<button aria-controls="css-guide-pane" aria-selected="false" class="custom-css-view-btn" id="css-view-guide-btn" role="tab" type="button">가이드</button>
+</div>
+</div>
+<div aria-labelledby="css-theme-shared-tab" class="custom-css-body" data-custom-css-ux-marker="editor-guide-layout" id="css-body" role="tabpanel">
+<div aria-labelledby="css-view-editor-btn" class="custom-css-editor-pane" id="css-editor-pane" role="tabpanel">
+<textarea aria-label="사용자 CSS 코드 편집기" class="custom-css-editor" id="custom-css-editor" spellcheck="false"></textarea>
+<div class="custom-css-editor-help">Ctrl+S 로 적용 · Tab 키로 들여쓰기 · Shift+Tab으로 이전 컨트롤 이동 · Esc 로 닫기</div>
+</div>
+<div aria-labelledby="css-view-guide-btn" class="custom-css-guide-pane css-guide-pane" id="css-guide-pane" role="tabpanel">
+<div class="custom-css-guide-title">가이드</div>
+<div class="custom-css-guide-body">
+<div class="custom-css-guide-block"><strong>핵심 예시</strong><br/><code>:root { --rd-pad-v: 40px; }</code></div>
+<div class="custom-css-guide-block"><strong>저장 규칙</strong><br/>
+<code>공유</code>: <span class="custom-css-muted">모든 기기 공통</span><br/>
+<code>기기</code>: <span class="custom-css-muted">이 기기만</span><br/>
+<code>전체</code>: <span class="custom-css-muted">공유+기기 합산, 보기 전용</span>
+</div>
+<div class="custom-css-guide-subtitle">주요 변수</div>
+<div class="custom-css-var-grid">
+<div><code>--accent</code> <span>강조색</span></div>
+<div><code>--bg</code> <span>앱 배경</span></div>
+<div><code>--border</code> <span>테두리</span></div>
+<div><code>--reader-bg</code> <span>뷰어 배경</span></div>
+<div><code>--reader-text</code> <span>뷰어 글자</span></div>
+<div><code>--ui-fs</code> <span>UI 크기</span></div>
+<div><code>--rd-pad-v</code> <span>상하 여백</span></div>
+<div><code>--rd-pad-h</code> <span>좌우 여백</span></div>
+<div><code>--sidebar-w</code> <span>사이드바</span></div>
+<div><code>--safe-h</code> <span>안전영역</span></div>
+<div><code>--text</code> <span>메인 글자</span></div>
+<div><code>--text2</code> <span>보조 글자</span></div>
+<div><code>--text3</code> <span>약한 글자</span></div>
+<div><code>--bg2</code> <span>패널 배경</span></div>
+<div><code>--bg3</code> <span>서브 배경</span></div>
+<div><code>--surface</code> <span>모달 표면</span></div>
+<div><code>--brightness</code> <span>밝기</span></div>
+<div><code>--tr</code> <span>전환속도</span></div>
+<div><code>--font-ui</code> <span>UI 폰트</span></div>
+<div><code>--font-rd</code> <span>뷰어 폰트</span></div>
+<div><code>--font-coding</code> <span>코드 폰트</span></div>
+<div><code>--font-nanum-g</code> <span>나눔고딕</span></div>
+<div><code>--font-nanum-m</code> <span>나눔명조</span></div>
+<div><code>--font-nanum-bg</code> <span>나눔바른</span></div>
+<div><code>--font-noto-sans</code> <span>NotoSans</span></div>
+<div><code>--font-ibm</code> <span>IBM Plex</span></div>
+<div><code>--cat-bg</code> <span>카테고리 배경</span></div>
+<div><code>--cat-text</code> <span>카테고리 글자</span></div>
+<div><code>--accent2</code> <span>보조 강조색</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="settings-submodal-overlay" id="site-language-editor-overlay"></div>
+<div aria-describedby="site-language-editor-desc" aria-labelledby="site-language-editor-title" aria-modal="true" class="settings-submodal site-language-editor-modal" data-modal-a11y-pass="v140" data-site-custom-language-setting="v564" id="site-language-editor-modal" role="dialog">
+<div class="settings-submodal-head">
+<div>
+<div class="setting-label-line"><div class="settings-submodal-title" id="site-language-editor-title">사용자 정의 언어</div><span class="setting-sharing-status" data-setting-prefs="siteCustomLanguages" ></span></div>
+<div class="settings-submodal-sub" id="site-language-editor-desc">언어 이름과 코드를 만들고, 표시할 문구를 직접 입력합니다. 공통 언어팩과 같은 코드를 쓰면 개인 문구가 우선 적용됩니다.</div>
+</div>
+<button aria-label="사용자 정의 언어 닫기" class="settings-submodal-close" id="site-language-editor-close" type="button">✕</button>
+</div>
+<div class="settings-submodal-body">
+<div class="site-custom-language-panel">
+<div class="site-custom-language-grid">
+<label class="site-custom-language-field">
+<span>언어 이름</span>
+<input class="setting-input" id="site-custom-language-name" maxlength="40" placeholder="예: Español, 日本語" type="text"/>
+</label>
+<label class="site-custom-language-field">
+<span>언어 코드</span>
+<input class="setting-input" id="site-custom-language-code" maxlength="32" placeholder="예: es, ja-custom" type="text"/>
+</label>
+</div>
+<textarea aria-label="사용자 정의 언어 표시 문구" class="setting-textarea site-custom-language-map" data-i18n-skip="" id="site-custom-language-map" rows="8" spellcheck="false"></textarea>
+<div class="setting-help tight">예: <code>설정=Settings</code> 또는 JSON <code>{"설정":"Settings"}</code>. 입력하지 않은 문구는 기본 한국어/영어 fallback을 사용합니다. 사용자 정의 언어는 최대 12개, 언어별 문구는 최대 600개입니다.</div>
+<div class="site-custom-language-actions">
+<button class="grp-btn" id="site-custom-language-template" type="button">기본 템플릿 채우기</button>
+<button class="grp-btn" id="site-custom-language-save" type="button">언어 저장</button>
+<button class="grp-btn" id="site-custom-language-use" type="button">저장 후 사용</button>
+<button class="grp-btn danger" disabled="" id="site-custom-language-delete" type="button">삭제</button>
+</div>
+<div class="setting-help tight" data-i18n-skip="" id="site-custom-language-status"></div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" class="legacy-modal-overlay shortcut-modal-overlay" data-inline-cleanup-pass="v140" id="shortcut-overlay"></div>
+<div aria-hidden="true" class="settings-submodal-overlay" id="account-password-overlay"></div>
+<div aria-labelledby="account-password-modal-title" aria-modal="true" class="settings-submodal" data-modal-a11y-pass="v140" id="account-password-modal" role="dialog">
+<div class="settings-submodal-head">
+<div>
+<div class="settings-submodal-title" id="account-password-modal-title">계정 비밀번호 변경</div>
+<div class="settings-submodal-sub">현재 세션은 유지하고 다른 기기의 기존 세션은 만료합니다.</div>
+</div>
+<button aria-label="비밀번호 변경 닫기" class="settings-submodal-close" id="account-password-modal-close" type="button">✕</button>
+</div>
+<div class="settings-submodal-body">
+<div class="data-adv-actions data-adv-actions--stack account-password-fields">
+<label class="sr-only" for="account-current-password">현재 비밀번호</label><input autocomplete="current-password" class="settings-text-input settings-password-input" data-credential-autofill="allow" id="account-current-password" placeholder="현재 비밀번호" type="password"/>
+<label class="sr-only" for="account-new-password">새 비밀번호</label><input autocomplete="new-password" class="settings-text-input settings-password-input" data-credential-autofill="allow" id="account-new-password" minlength="8" placeholder="새 비밀번호" type="password"/>
+<label class="sr-only" for="account-new-password-confirm">새 비밀번호 확인</label><input autocomplete="new-password" class="settings-text-input settings-password-input" data-credential-autofill="allow" id="account-new-password-confirm" minlength="8" placeholder="새 비밀번호 확인" type="password"/>
+<button class="setting-action-btn setting-action-btn--full" id="account-password-change-btn" type="button">비밀번호 변경</button>
+</div>
+</div>
+</div>
+<div aria-describedby="shortcut-desc" aria-labelledby="shortcut-title" aria-modal="true" class="legacy-modal-panel shortcut-modal-panel" data-inline-cleanup-pass="v140" data-modal-a11y-pass="v140" id="shortcut-panel" role="dialog"><div class="shortcut-panel-head"><span class="shortcut-panel-title" id="shortcut-title">키보드·게임패드 설정</span><span class="sr-only" id="shortcut-desc">키보드·게임패드 버튼을 지정합니다.</span><div class="shortcut-panel-actions"><button aria-label="단축키 설정 닫기" class="shortcut-panel-close" id="close-shortcut-btn" type="button">×</button></div></div><div class="hardware-tabs" role="tablist" aria-label="입력 장치">
+<button type="button" role="tab" id="hardware-keyboard-tab" aria-controls="hardware-keyboard-panel" aria-selected="true" data-hardware-tab="keyboard">키보드</button>
+<button type="button" role="tab" id="hardware-gamepad-tab" aria-controls="gamepad-settings" aria-selected="false" tabindex="-1" data-hardware-tab="gamepad">게임패드</button></div>
+<div class="shortcut-panel-body"><section id="hardware-keyboard-panel" role="tabpanel" aria-labelledby="hardware-keyboard-tab"><div class="hardware-preset-bar"><label for="keyboard-preset-select">키보드 프리셋</label><select id="keyboard-preset-select" class="settings-select"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><label for="keyboard-copy-target">복사 대상</label><select id="keyboard-copy-target" class="settings-select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select><button type="button" class="sc-key-btn" id="keyboard-preset-copy">프리셋 복사</button></div><div class="gamepad-toolbar"><button class="shortcut-panel-reset" id="reset-shortcut-btn" type="button">기본값 복원</button><button type="button" class="shortcut-panel-reset shortcut-clear-all" id="clear-keyboard-shortcuts-btn" data-clear-bindings="keyboard">전체 삭제</button></div><div class="setting-sharing-detail"><span class="setting-sharing-status" data-setting-prefs="shortcuts"></span></div><div class="shortcut-panel-help">키를 선택하고 입력하세요. Esc: 취소, Backspace: 해제.</div><div class="hardware-tabs" role="tablist" aria-label="키보드 단축키">
+<button type="button" role="tab" id="keyboard-scope-library" data-keyboard-scope="library" aria-controls="shortcut-list" aria-selected="false" tabindex="-1">서재</button>
+<button type="button" role="tab" id="keyboard-scope-reader" data-keyboard-scope="reader" aria-controls="shortcut-list" aria-selected="true">리더</button>
+<button type="button" role="tab" id="keyboard-scope-ui" data-keyboard-scope="ui" aria-controls="shortcut-list" aria-selected="false" tabindex="-1">화면 조작</button>
+</div><div id="shortcut-list" role="tabpanel" aria-labelledby="keyboard-scope-reader"></div></section>
+<section class="gamepad-settings" id="gamepad-settings" role="tabpanel" aria-labelledby="hardware-gamepad-tab" hidden>
+<h3 class="hardware-section-title" id="gamepad-settings-title">게임패드</h3>
+<div class="setting-label-line"><label class="gamepad-enable"><input type="checkbox" id="gamepad-enabled"> 이 기기에서 게임패드 사용</label><span class="setting-sharing-status" data-setting-prefs="gamepadBindings" ></span></div>
+<p id="gamepad-status" role="status" aria-live="polite"></p><div class="hardware-preset-bar"><label for="gamepad-device-select">게임패드 프로필</label><select id="gamepad-device-select" class="settings-select"></select><button type="button" class="sc-key-btn" id="gamepad-device-delete" hidden>저장된 프로필 삭제</button><span id="gamepad-device-hint" class="shortcut-panel-help">연결된 게임패드를 자동 인식합니다.</span></div>
+<p class="shortcut-panel-help"><span>지정 후 버튼·스틱을 입력하세요. 표준 패드 기본값이며, 일반 리더 버튼은 사용자 지정 할당을 따릅니다.</span> <span>설정·모달에서도 아래에 지정한 화면 조작 단축키(다음·이전 항목, 선택, 뒤로, 값 증가·감소)를 그대로 사용합니다. 버튼과 스틱에 별도의 고정 조작은 적용되지 않습니다.</span> <span>버튼 매핑과 게임패드 모델별 프로필은 서버 공유 설정에 저장되며, 사용 여부는 이 기기에만 저장됩니다. 전체 설정 동기화를 끄면 서버 전송을 중단합니다.</span> <span>HTTPS·지원 브라우저에서 연결 후 버튼을 눌러 주세요. 운영체제 예약 키는 제한됩니다.</span></p>
+<div class="hardware-preset-bar"><label for="gamepad-binding-mode">입력 방식</label><select id="gamepad-binding-mode" class="settings-select" aria-describedby="gamepad-chord-help"><option value="single">단일 키</option><option value="chord">조합 키</option></select></div>
+<p class="shortcut-panel-help" id="gamepad-chord-help">조합 키는 함께 누른 뒤 모두 놓아 등록합니다. 조합과 겹치는 단일 키는 놓을 때 실행됩니다.</p>
+<div class="gamepad-toolbar"><button type="button" class="sc-key-btn" id="gamepad-cancel" hidden>입력 대기 취소</button><button type="button" class="sc-key-btn" id="gamepad-reset">게임패드 기본값 복원</button><button type="button" class="shortcut-panel-reset shortcut-clear-all" id="clear-gamepad-shortcuts-btn" data-clear-bindings="gamepad">전체 삭제</button></div>
+<div id="gamepad-mapping-list"></div></section></div>
+</div>
+<div aria-hidden="true" id="preprocess-editor-overlay"></div>
+<div aria-describedby="preprocess-editor-desc" aria-labelledby="preprocess-editor-title" aria-modal="true" data-modal-a11y-pass="v140" data-preprocess-quality-pass="v140" id="preprocess-editor-modal" role="dialog">
+<div class="pem-head">
+<div class="pem-head-main">
+<h3 id="preprocess-editor-title">텍스트 전처리 설정</h3>
+<div class="pem-head-sub" id="preprocess-editor-desc">프리셋 적용과 세부 옵션 변경은 명시적인 버튼 동작으로만 반영됩니다.</div>
+</div>
+<button aria-label="텍스트 전처리 설정 닫기" class="pem-close" id="preprocess-editor-close" type="button">✕</button>
+</div>
+<div class="pem-body">
+<div class="pem-section pem-preset-section" data-preprocess-ux-marker="preset-zone">
+<div class="pem-section-head">
+<div>
+<div class="setting-label-line"><div class="pem-label">1. 프리셋</div><span class="setting-sharing-status" data-setting-prefs="preprocessPresets" ></span></div>
+<div class="pem-section-sub">프리셋을 고른 뒤 적용 범위를 선택합니다. 현재 옵션은 적용 버튼을 누르기 전까지 유지됩니다.</div>
+</div>
+<span class="pem-section-badge">명시적 적용</span>
+</div>
+<div class="pem-preset-row">
+<select aria-label="전처리 프리셋 선택" class="pem-preset-select" id="preprocess-preset-select"></select>
+<button class="pem-btn" id="preprocess-preset-apply" type="button">선택 항목 적용</button>
+<button class="pem-btn" id="preprocess-preset-apply-all" type="button">전체 적용</button>
+</div>
+<div aria-live="polite" class="pem-preset-meta" id="preprocess-preset-meta">프리셋을 선택하세요.</div>
+<div class="pem-preset-help" data-preprocess-ux-marker="partial-apply-help">‘선택 항목 적용’은 아래 체크된 항목만 프리셋 값으로 덮어쓰고, 체크 해제 항목은 현재 옵션을 그대로 둡니다. ‘전체 적용’은 모든 전처리 옵션을 프리셋 값으로 바꿉니다.</div>
+<div class="pem-preset-actions">
+<button class="pem-btn" id="preprocess-preset-save" type="button">현재값 저장</button>
+<button class="pem-btn" id="preprocess-preset-rename" type="button">이름 변경</button>
+<button class="pem-btn danger" id="preprocess-preset-delete" type="button">삭제</button>
+</div>
+<div class="pem-preset-partial">
+<div class="pem-preset-partial-title"><span>부분 적용 항목</span><small>체크된 항목만 덮어쓰기</small></div>
+<label><input id="preprocess-preset-key-remove-noise" type="checkbox"/> 광고·링크</label>
+<label><input id="preprocess-preset-key-chapter-spacing" type="checkbox"/> 장 제목</label>
+<label><input id="preprocess-preset-key-collapse-breaks" type="checkbox"/> 줄바꿈</label>
+<label><input id="preprocess-preset-key-split-dense" type="checkbox"/> 문장 띄우기</label>
+<label><input id="preprocess-preset-key-dialogue-break" type="checkbox"/> 대화문</label>
+<label><input id="preprocess-preset-key-paragraph-optimize" type="checkbox"/> 문단 밀도</label>
+<label><input id="preprocess-preset-key-aggressive" type="checkbox"/> 후기·공지</label>
+</div>
+</div>
+<div class="pem-section" data-preprocess-ux-marker="fine-settings-zone">
+<div class="pem-section-head">
+<div>
+<div class="setting-label-line"><div class="pem-label">2. 세부 옵션</div><span class="setting-sharing-status" data-setting-prefs="preprocess" ></span></div>
+<div class="pem-section-sub">현재 열람 중인 작품에 적용할 전처리 규칙을 직접 조정합니다.</div>
+</div>
+</div>
+<div class="pem-option-list">
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">광고·링크성 줄 제거</div><div class="pem-option-desc">URL, 메신저 홍보, 배포 문구처럼 본문이 아닌 줄을 보수적으로 제거합니다.</div></div><label class="toggle"><input aria-label="광고·링크성 줄 제거" id="pre-opt-remove-noise" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">장·화 제목 앞 여백 정리</div><div class="pem-option-desc">프롤로그, 제1화 같은 제목 앞뒤 간격을 읽기 좋게 맞춥니다.</div></div><label class="toggle"><input aria-label="장·화 제목 앞 여백 정리" id="pre-opt-chapter-spacing" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">과도한 줄바꿈 보정</div><div class="pem-option-desc">빈 줄이 지나치게 많을 때 최대 두 줄까지만 유지합니다.</div></div><label class="toggle"><input aria-label="과도한 줄바꿈 보정" id="pre-opt-collapse-breaks" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">붙어 있는 문장 사이 띄우기</div><div class="pem-option-desc">마침표나 느낌표 뒤 공백이 전혀 없는 문장을 자연스럽게 띄웁니다.</div></div><label class="toggle"><input aria-label="붙어 있는 문장 사이 띄우기" id="pre-opt-split-dense" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">대화문 기준 줄바꿈</div><div class="pem-option-desc">따옴표 대화문이나 대사 시작 패턴이 길게 이어질 때 줄을 나눠 읽기 쉽게 정리합니다.</div></div><label class="toggle"><input aria-label="대화문 기준 줄바꿈" id="pre-opt-dialogue-break" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">문단 밀도 자동 최적화</div><div class="pem-option-desc">너무 빽빽한 긴 줄만 적당히 나누고, 과도하게 잘게 쪼개진 줄은 자연스럽게 이어 붙입니다.</div></div><label class="toggle"><input aria-label="문단 밀도 자동 최적화" id="pre-opt-paragraph-optimize" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+<div class="pem-option"><div class="pem-option-main"><div class="pem-option-title">후기·공지 제거 강화</div><div class="pem-option-desc">작가 후기, 공지, 배포 관련 안내처럼 본문 외 요소를 더 강하게 걷어냅니다.</div></div><label class="toggle"><input aria-label="후기·공지 제거 강화" id="pre-opt-aggressive" type="checkbox"/><span class="toggle-track"><span class="toggle-thumb"></span></span></label></div>
+</div>
+</div>
+<div class="pem-section" data-preprocess-ux-marker="preview-zone">
+<div class="pem-section-head">
+<div>
+<div class="pem-label">3. 미리보기</div>
+<div class="pem-section-sub">현재 chunk를 다시 불러와 전처리 결과 샘플과 적용 요약을 확인합니다.</div>
+</div>
+</div>
+<div class="pem-preview-box">
+<div class="pem-preview-head">
+<div aria-live="polite" class="pem-preview-meta" id="preprocess-preview-meta">현재 위치의 본문을 기준으로 전처리 결과를 미리 봅니다.</div>
+<button class="pem-btn" id="preprocess-preview-refresh" type="button">미리보기 새로고침</button>
+</div>
+<div class="pem-preview-body" id="preprocess-preview-body">작품을 열면 현재 위치 기준 미리보기가 표시됩니다.</div>
+<div class="pem-preview-stats" id="preprocess-preview-stats">적용 예정 옵션 요약이 여기에 표시됩니다.</div>
+</div>
+</div>
+</div>
+<div class="pem-actions">
+<button class="pem-btn" id="preprocess-editor-cancel" type="button">취소</button>
+<button class="pem-btn primary" id="preprocess-editor-apply" type="button">적용</button>
+</div>
+</div>
+<input accept=".ttf,.otf,.woff,.woff2" aria-label="공유 글꼴 파일 선택" class="visually-offscreen-file" id="ui-font-file" multiple="" type="file"/>
+<div aria-hidden="true" class="ui-font-modal-overlay" id="ui-font-modal-overlay"></div>
+<section aria-describedby="ui-font-modal-desc" aria-labelledby="ui-font-modal-title" aria-modal="true" class="ui-font-modal" data-modal-a11y-pass="v140" id="ui-font-modal" role="dialog">
+<header class="ui-font-modal-header">
+<div><div class="setting-label-line"><h2 id="ui-font-modal-title">UI 글꼴 관리</h2><span class="setting-sharing-status" data-setting-prefs="uiFontFamily" ></span></div><p class="setting-help" id="ui-font-modal-desc">메뉴와 버튼에 적용합니다. 본문 글꼴은 유지됩니다.</p></div>
+<button aria-label="닫기" class="ui-font-modal-close" id="ui-font-modal-close" type="button">✕</button>
+</header>
+<div class="ui-font-modal-content">
+<div class="ui-font-modal-summary"><div><span>적용 중</span><strong data-i18n-skip="" id="ui-font-active-name">Pretendard</strong></div><button class="setting-action-btn" id="ui-font-reset" type="button">기본 글꼴</button></div>
+<div class="ui-font-modal-body" id="ui-font-modal-body">
+<section class="ui-font-modal-panel" aria-labelledby="ui-font-builtin-title"><h3 id="ui-font-builtin-title">기본 글꼴</h3><div class="font-choice-list" id="ui-font-modal-builtin"></div></section>
+<section class="ui-font-modal-panel" aria-labelledby="ui-font-custom-title"><h3 id="ui-font-custom-title">내 계정 전용 글꼴</h3>
+<p class="setting-help">본문에서 사용 중인 글꼴은 여기서 삭제할 수 없습니다.</p>
+<button class="font-upload-btn" id="ui-font-add" type="button">+ 내 계정 글꼴 추가 (.ttf · .otf · .woff · .woff2)</button>
+<div class="font-empty" id="ui-font-modal-empty">내 계정에 업로드된 글꼴이 없습니다.</div>
+<div class="font-choice-list" id="ui-font-modal-custom"></div>
+<div class="ui-font-modal-footer"><span class="font-library-status" id="ui-font-modal-status" aria-live="polite" role="status"></span><button class="setting-action-btn" id="ui-font-modal-refresh" type="button">새로고침</button></div>
+</section>
+</div>
+</div>
+</section>
+<div aria-hidden="true" id="font-modal-overlay"></div>
+<div aria-describedby="font-modal-desc" aria-labelledby="font-modal-title" aria-modal="true" data-modal-a11y-pass="v140" id="font-modal" role="dialog">
+<div id="font-modal-header">
+<div>
+<span id="font-modal-title">글꼴 선택</span>
+<div class="font-modal-subtitle" id="font-modal-desc">시스템 글꼴, 내 계정 기본 글꼴, 이 기기 전용 글꼴을 구분해 적용합니다.</div>
+</div>
+<button aria-label="글꼴 선택 닫기" id="font-modal-close" type="button">✕</button>
+</div>
+<div class="font-modal-content">
+<div class="font-modal-summary">
+<div class="font-modal-current">
+<span class="font-modal-current-k">적용 중</span>
+<strong id="font-active-name">Noto Serif KR</strong>
+<span class="font-scope-chip" id="font-active-scope">내 계정 기본</span>
+</div>
+<button class="font-clear-device" id="clear-device-font-btn" type="button">이 기기 전용 해제</button>
+</div>
+<div class="setting-sharing-detail font-modal-sharing-detail">
+  <span class="font-sharing-current">현재 상태: <span class="setting-sharing-status" data-setting-prefs="fontFamilyShared" data-sharing-effective="font"></span></span>
+  <span class="font-sharing-explain">
+    <span class="font-sharing-scope"><span>내 계정 적용</span><span class="setting-sharing-status" data-setting-prefs="fontFamilyShared"></span></span>
+    <span class="font-sharing-scope"><span>이 기기 적용</span><span class="setting-sharing-status" data-setting-prefs="fontFamilyDevice"></span></span>
+  </span>
+</div><div id="font-modal-body">
+<section aria-labelledby="font-system-title" class="fmp font-panel-system">
+<div class="fmp-title-row">
+<div class="fmp-title" id="font-system-title">시스템 글꼴</div>
+<span class="fmp-badge">내장</span>
+</div>
+<div class="fmp-help">앱에 정의된 기본 글꼴입니다.</div>
+<div class="font-choice-list" id="font-modal-builtin"></div>
+<div id="font-preview">가나다라마바사 아름다운 한글 폰트 미리보기입니다. The quick brown fox jumps.</div>
+</section>
+<section aria-labelledby="font-custom-title" class="fmp font-panel-custom">
+<div class="fmp-title-row">
+<div class="fmp-title" id="font-custom-title">내 계정 전용 글꼴</div>
+<span class="fmp-badge" data-font-account-scope-marker="v427">계정 전용</span>
+</div>
+<div class="fmp-help">업로드한 글꼴은 현재 로그인한 계정의 전용 글꼴 라이브러리에 저장됩니다. owner와 다른 일반 사용자에게 공유되지 않으며, 삭제 시 적용 중인 사용자 글꼴은 안전하게 기본값으로 되돌립니다.</div>
+<div class="font-empty" id="shared-font-empty">내 계정에 업로드된 글꼴이 없습니다.</div>
+<div class="font-choice-list" id="shared-font-btns"></div>
+<button class="font-upload-btn" id="add-shared-font-btn" type="button">+ 내 계정 글꼴 추가 (.ttf · .otf · .woff · .woff2)</button>
+<div class="font-library-status" id="shared-font-status"></div>
+</section>
+</div>
+</div>
+</div>
+<div aria-hidden="true" id="theme-editor-overlay"></div>
+<div aria-describedby="theme-editor-desc" aria-labelledby="theme-editor-title" aria-modal="true" data-modal-a11y-pass="v140" data-theme-quality-pass="v140" id="theme-editor-modal" role="dialog">
+<div class="tem-head">
+<div class="tem-head-main">
+<h3 id="theme-editor-title">테마 색상</h3>
+<div class="tem-head-sub" id="theme-editor-desc">프리셋, 저장된 사용자 테마, 직접 지정 색상을 한 화면에서 조정합니다.</div>
+</div>
+<button aria-label="테마 색상 닫기" class="tem-close" id="theme-editor-close" type="button">✕</button>
+</div>
+<div class="tem-body">
+<div class="tem-section" data-theme-ux-marker="preset-custom-section">
+<div class="setting-label-line"><div class="tem-label">프리셋</div><span class="setting-sharing-status" data-setting-prefs="themePresetId" ></span></div>
+<div class="tem-section-sub">기본 프리셋을 선택하면 오른쪽 미리보기에 먼저 반영됩니다. 적용 전까지 저장값은 바뀌지 않습니다.</div>
+<div class="tem-preset-grid" id="theme-preset-grid"></div>
+<div class="setting-label-line"><div class="tem-label tem-label--spaced">사용자 테마</div><span class="setting-sharing-status" data-setting-prefs="themeCustomThemes" ></span></div>
+<div class="tem-custom-box">
+<div class="tem-custom-row">
+<select aria-label="저장된 사용자 테마" class="tem-select" id="theme-custom-select"></select>
+<button class="tem-btn" id="theme-custom-save" type="button">현재값 저장</button>
+</div>
+<div class="tem-custom-actions">
+<button class="tem-btn" id="theme-custom-rename" type="button">이름 변경</button>
+<button class="tem-btn danger" id="theme-custom-delete" type="button">삭제</button>
+<button class="tem-btn" id="theme-custom-export" type="button">내보내기</button>
+<button class="tem-btn" id="theme-custom-import" type="button">가져오기</button>
+<input accept="application/json,.json" aria-label="사용자 테마 파일 가져오기" class="theme-import-file" hidden="" id="theme-custom-import-file" type="file"/>
+</div>
+<div class="tem-help" id="theme-custom-empty">저장된 사용자 테마가 없습니다.</div>
+</div>
+<div class="setting-label-line"><div class="tem-label tem-label--spaced">직접 지정</div><span class="setting-sharing-status" data-setting-prefs="themeColors" ></span></div>
+<div class="tem-color-grid">
+<div class="tem-color-field"><label for="theme-color-bg">앱 배경</label><input id="theme-color-bg" type="color"/><span class="tem-color-code" data-color-code="theme-color-bg"></span></div>
+<div class="tem-color-field"><label for="theme-color-surface">패널</label><input id="theme-color-surface" type="color"/><span class="tem-color-code" data-color-code="theme-color-surface"></span></div>
+<div class="tem-color-field"><label for="theme-color-text">글자</label><input id="theme-color-text" type="color"/><span class="tem-color-code" data-color-code="theme-color-text"></span></div>
+<div class="tem-color-field"><label for="theme-color-accent">강조</label><input id="theme-color-accent" type="color"/><span class="tem-color-code" data-color-code="theme-color-accent"></span></div>
+<div class="tem-color-field"><label for="theme-color-reader-bg">본문 배경</label><input id="theme-color-reader-bg" type="color"/><span class="tem-color-code" data-color-code="theme-color-reader-bg"></span></div>
+<div class="tem-color-field"><label for="theme-color-reader-text">본문 글자</label><input id="theme-color-reader-text" type="color"/><span class="tem-color-code" data-color-code="theme-color-reader-text"></span></div>
+</div>
+</div>
+<div class="tem-section" data-theme-ux-marker="preview-section">
+<div class="tem-label">미리보기 <span class="tem-current-name" id="theme-current-name">현재 색상</span></div>
+<div class="tem-section-sub">색상 입력 변경은 즉시 미리보기만 갱신하고, 실제 적용은 하단 적용 버튼으로 실행됩니다.</div>
+<div class="tem-preview-card" id="theme-preview-card">
+<div class="tem-preview-toolbar" id="theme-preview-toolbar">
+<div class="tem-preview-dots"><span></span><span></span><span></span></div>
+<span class="tem-preview-pill" id="theme-preview-pill">미리보기</span>
+</div>
+<div class="tem-preview-reader" id="theme-preview-reader">
+<div class="tem-preview-meta">소설 뷰어 · 미리보기</div>
+          밤바람이 살짝 스며들고, 페이지는 현재 선택한 색 조합으로 표시됩니다.
+        </div>
+</div>
+</div>
+</div>
+<div class="tem-actions" data-theme-editor-dirty-contract="v738">
+<span aria-live="polite" class="tem-dirty-status" id="theme-editor-dirty-status" role="status">저장된 테마와 동일</span>
+<button class="tem-btn" id="theme-editor-reset" type="button">현재 테마 다시 읽기</button>
+<button class="tem-btn" id="theme-editor-cancel" type="button">취소</button>
+<button class="tem-btn primary" id="theme-editor-apply" type="button">적용</button>
+</div>
+</div>
+
+<div id="settings-adult-tags-overlay" class="ui-dialog-overlay adult-tags-overlay" hidden><section id="settings-adult-tags-panel" class="ui-dialog-panel adult-tags-panel" aria-labelledby="settings-adult-tags-title" tabindex="-1">
+<div class="adult-tags-heading"><h2 id="settings-adult-tags-title">19금 판별 태그 관리</h2><button id="settings-adult-tags-close" class="ui-dialog-btn secondary" type="button" aria-label="19금 태그 관리 닫기">닫기</button></div>
+<p class="setting-help">성인 표시를 끄면 이 태그에 해당하는 작품을 숨깁니다. 같은 계정의 모든 기기에 적용됩니다.</p>
+<label for="settings-adult-tags-input">판별 태그 목록</label>
+<textarea class="settings-adult-tags-input" id="settings-adult-tags-input" rows="4" maxlength="6500" placeholder="19세" disabled aria-describedby="settings-adult-tags-help"></textarea>
+<div class="setting-help" id="settings-adult-tags-help">기본 태그는 19세입니다. 사이트에서 확인한 성인 이용등급을 이 태그로 수집합니다. 메타데이터 태그·장르와 내 사용자 태그를 비교합니다. 줄바꿈 또는 쉼표로 구분하며 최대 64개, 각 100자입니다. 빈 목록을 저장하면 성인 판별을 사용하지 않습니다.</div>
+<div class="data-adv-actions data-adv-actions--stack">
+<button class="ui-dialog-btn primary adult-tags-action" id="settings-adult-tags-save" type="button" disabled>태그 저장</button>
+<button class="ui-dialog-btn secondary adult-tags-action" id="settings-adult-tags-defaults" type="button" disabled>기본 태그 입력</button>
+<button class="ui-dialog-btn secondary adult-tags-action" id="settings-adult-tags-refresh" type="button">다시 불러오기</button>
+</div>
+<div class="setting-help tight" id="settings-adult-tags-status" role="status" aria-live="polite"></div>
+</section></div>
+

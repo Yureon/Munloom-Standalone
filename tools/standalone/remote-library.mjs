@@ -1,0 +1,120 @@
+// Read-only remote catalog. No durable credentials, writes, or background requests.
+import {s3BucketUrl,s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
+import {readBoundedBlob} from './remote-crypto.mjs';
+import {remoteToken,createRangeReader,isRangeSource} from './remote-range.mjs';
+import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
+const S3_NS='http://s3.amazonaws.com/doc/2006-03-01/',DAV_NS='DAV:';
+const maxListBytes=4*1024**2, maxDavRows=2000;
+const options={mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'};
+const strongTag=value=>typeof value==='string'&&/^"[\x21\x23-\x7e]{1,256}"$/.test(value);
+const sizeValue=value=>typeof value==='string'&&/^\d{1,12}$/.test(value)?Number(value):null;
+const child=(node,name,ns)=>Array.from(node.children||[]).find(c=>c.localName===name&&c.namespaceURI===ns);
+const children=(node,name,ns)=>Array.from(node.children||[]).filter(c=>c.localName===name&&c.namespaceURI===ns);
+const text=(node,name,ns)=>child(node,name,ns)?.textContent??'';
+const decode=value=>decodeURIComponent(value);
+const safeSegment=s=>!!s&&s!=='.'&&s!=='..'&&!/[\\/\x00-\x1f\x7f]/.test(s);
+function xmlRoot(xml,name,ns,parseXml){
+ if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Unexpected XML declaration');
+ const root=parseXml(xml).documentElement;
+ if(root?.localName!==name||root.namespaceURI!==ns||root.querySelector?.('parsererror'))throw Error('Invalid remote XML response');return root;
+}
+const defaultXml=xml=>new DOMParser().parseFromString(xml,'application/xml');
+export function parseS3List(xml,prefix,parseXml=defaultXml){
+ const root=xmlRoot(xml,'ListBucketResult',S3_NS,parseXml);
+ if(text(root,'EncodingType',S3_NS)!=='url'||decode(text(root,'Prefix',S3_NS))!==prefix)throw Error('Unexpected S3 listing prefix or encoding');
+ const entries=[],seen=new Set();
+ function add(key,folder,node){
+  if(!key.startsWith(prefix))throw Error('S3 response escaped the requested prefix');
+  const rest=key.slice(prefix.length);if(!rest||rest==='/'||!folder&&rest.endsWith('/'))return;
+  const name=folder?rest.slice(0,-1):rest;if(!safeSegment(name)||folder&&!rest.endsWith('/'))return;
+  try{s3KeyPath(folder?key.slice(0,-1):key);}catch{return;}
+  if(seen.has(key))throw Error('Duplicate S3 listing key');seen.add(key);
+  if(folder)entries.push({key,name,folder:true});else if(isDirectSource(name))entries.push({key,name,folder:false,size:sizeValue(text(node,'Size',S3_NS)),etag:text(node,'ETag',S3_NS)});
+ }
+ for(const node of children(root,'CommonPrefixes',S3_NS))add(decode(text(node,'Prefix',S3_NS)),true,node);
+ for(const node of children(root,'Contents',S3_NS))add(decode(text(node,'Key',S3_NS)),false,node);
+ if(root.children.length>410||entries.length>200)throw Error('S3 listing exceeds page limit');
+ const truncated=text(root,'IsTruncated',S3_NS);if(!['true','false'].includes(truncated))throw Error('Invalid S3 pagination');
+ const next=truncated==='true'?text(root,'NextContinuationToken',S3_NS):'';
+ if(truncated==='true'&&(!next||next.length>4096||/[\x00-\x1f\x7f]/.test(next)))throw Error('Missing S3 continuation token');return {entries,next};
+}
+function davUrl(raw,origin,base,folder){
+ const url=new URL(raw,base);
+ if(url.protocol!=='https:'||url.origin===origin||url.username||url.password||url.search||url.hash||folder&&!url.pathname.endsWith('/'))throw Error('Use an external HTTPS collection URL ending in /');
+ // Canonicalize percent escapes without allowing encoded path separators.
+ const parts=url.pathname.split('/');for(let i=1;i<parts.length;i++){if(i===parts.length-1&&!parts[i])continue;const s=decode(parts[i]);if(!safeSegment(s))throw Error('Unsupported WebDAV path');parts[i]=encodeURIComponent(s);}
+ url.pathname=parts.join('/');return url;
+}
+export function parseDavList(xml,collection,origin,parseXml=defaultXml){
+ const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();
+ const responses=children(root,'response',DAV_NS);if(responses.length>maxDavRows+1)throw Error('WebDAV folder exceeds 2000 entries; use a smaller folder');
+ for(const response of responses){
+  const href=text(response,'href',DAV_NS);if(!href)continue;let url;
+  try{url=davUrl(href,origin,base.href,false);}catch{continue;}
+  if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))continue;
+  const suffix=url.pathname.slice(base.pathname.length);if(!suffix)continue;
+  const props=children(response,'propstat',DAV_NS).filter(p=>/^HTTP\/\S+ 200(?:\s|$)/.test(text(p,'status',DAV_NS))).map(p=>child(p,'prop',DAV_NS)).filter(Boolean);
+  const prop=name=>props.map(p=>child(p,name,DAV_NS)).find(Boolean);
+  const type=prop('resourcetype');if(!type)continue;
+  const folder=!!child(type,'collection',DAV_NS),name=decode(folder?suffix.replace(/\/$/,''):suffix);
+  if(!safeSegment(name))continue;
+  if(folder&&!url.pathname.endsWith('/'))url.pathname+='/';
+  if(!folder&&url.pathname.endsWith('/'))continue;
+  if(seen.has(url.href))throw Error('Duplicate WebDAV listing path');seen.add(url.href);
+  if(folder)entries.push({key:url.href,name,folder:true});else if(isDirectSource(name))entries.push({key:url.href,name,folder:false,size:sizeValue(prop('getcontentlength')?.textContent),etag:prop('getetag')?.textContent||''});
+ }
+ return {entries,next:''};
+}
+function davHeaders({username='',password='',bearer=''}){
+ if(typeof username!=='string'||typeof password!=='string'||typeof bearer!=='string'||username.length>1024||password.length>4096||username.includes(':')||bearer.length>4096||bearer&&(!/^[A-Za-z0-9._~+/-]+=*$/.test(bearer)||username||password))throw Error('Invalid storage credentials');
+ const h=new Headers();if(bearer)h.set('Authorization','Bearer '+bearer);else if(username||password)h.set('Authorization','Basic '+btoa(Array.from(new TextEncoder().encode(username+':'+password),v=>String.fromCharCode(v)).join('')));return h;
+}
+export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},origin,parseXml=defaultXml,identityScope='' },fetcher){
+ const s3=provider==='s3';if(!s3&&provider!=='dav')throw Error('Unsupported remote library provider');
+ const base=s3?s3BucketUrl(endpoint,origin):davUrl(endpoint,origin,undefined,true);
+ // Root is scoped to the user-selected collection or bucket prefix.
+ if(s3&&prefix){if(!prefix.endsWith('/'))throw Error('S3 prefix must end in /');s3KeyPath(prefix.slice(0,-1));}
+ if(!s3&&prefix)throw Error('WebDAV does not use an S3 prefix');
+ if(typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid reading profile');
+ const auth=s3?validateS3Credentials(credentials):davHeaders(credentials),rootKey=s3?prefix:base.href;
+ const scope=identityScope||(!s3?credentials.username||'':'');
+ let closed=false,current=rootKey,cursor='',generation=0,entries=new Set(),folders=[rootKey],range=null;
+ const objectUrl=entry=>s3?base.href+s3KeyPath(entry.key):entry.key;
+ function close(){if(closed)return;closed=true;generation++;entries.clear();folders=[];cursor='';range?.close();range=null;if(s3){auth.accessKey=auth.secretKey=auth.sessionToken='';}else auth.delete('authorization');}
+ const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
+ async function request(url,init,signal){check(signal);const response=await fetcher(url,{...options,...init,signal});try{check(signal);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
+ async function requireStatus(response,status){if(response.status!==status){await response.body?.cancel().catch(()=>{});throw Error(`Remote library HTTP ${response.status}`);}return response;}
+ async function list({folder=null,next=false,up=false,root:reset=false,signal}={}){
+  check(signal);if(range)throw Error('Close remote reader before navigation');const gen=++generation;let trail=[...folders],target=current,pageCursor='';
+  if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');
+  if(reset){trail=[rootKey];target=rootKey;}else if(folder){if(!entries.has(folder)||!folder.folder)throw Error('Unknown remote folder');target=folder.key;trail.push(target);}
+  else if(up){if(trail.length>1)trail.pop();target=trail.at(-1);}
+  else if(next){if(!cursor)throw Error('No further remote page');pageCursor=cursor;}
+  let result;
+  if(s3){const signed=await signS3List({bucket:base.href,prefix:target,cursor:pageCursor,credentials:auth,origin,signal});const r=await requireStatus(await request(signed.url,{method:'GET',headers:signed.headers},signal),200);result=parseS3List(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,parseXml);if(result.next&&result.next===pageCursor)throw Error('Repeated S3 page token');}
+  else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';const r=await requireStatus(await request(target,{method:'PROPFIND',headers,body},signal),207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
+  check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);
+  return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1)};
+ }
+ async function read(entry,{signal}={}){
+  check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;
+  const url=objectUrl(entry);let headers=new Headers({'If-Match':entry.etag});
+  if(s3)headers=await signS3({url,method:'GET',headers,credentials:auth,origin,signal});else for(const [k,v] of auth)headers.set(k,v);
+  const response=await requireStatus(await request(url,{method:'GET',headers},signal),200);
+  if(response.headers.get('etag')!==entry.etag){await response.body?.cancel().catch(()=>{});throw Error('Remote file changed or ETag not exposed; refresh the listing');}
+  const blob=await readBoundedBlob(response,entry.size,signal);check(signal);if(gen!==generation||blob.size!==entry.size)throw Error('Remote file changed or listing superseded');return new File([blob],entry.name,{type:'application/octet-stream'});
+ }
+ async function readStable(entry,{signal}={}){
+  const gen=generation,file=await read(entry,{signal}),hash=await hashBlob(file,signal),token=await remoteToken('snapshot',objectUrl(entry),hash,file.size,scope);check(signal);if(gen!==generation||!entries.has(entry))throw Error('Remote listing superseded');return {file,token};
+ }
+ async function openRange(entry,{signal}={}){
+  check(signal);if(range||!entries.has(entry)||!entry.readable||!isRangeSource(entry.name))throw Error('Remote range source unavailable');
+  const gen=generation,url=objectUrl(entry),token=await remoteToken('range',url,entry.etag,entry.size,scope);check(signal);if(gen!==generation||range)throw Error('Remote listing superseded');
+  range=createRangeReader({name:entry.name,size:entry.size,etag:entry.etag,token,onClose:close,request:async(start,end,signal)=>{
+   let headers=new Headers({'If-Match':entry.etag,'Range':`bytes=${start}-${end-1}`});
+   if(s3)headers=await signS3({url,method:'GET',headers,credentials:auth,origin,signal});else for(const [k,v] of auth)headers.set(k,v);
+   return request(url,{method:'GET',headers},signal);
+  }});return range;
+ }
+ return Object.freeze({list,read,readStable,openRange,close,supportsRange:true});
+}

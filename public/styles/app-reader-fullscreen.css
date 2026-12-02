@@ -1,0 +1,194 @@
+/* v838-app-reader-fullscreen-ownership-pass: extracted from app.css without selector reordering. */
+/* v425: mobile PWA fullscreen status pill height guard */
+#ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v425-status-pill-fullscreen-compact-pass"],
+.ui-status-pill[data-status-pill-compact-pass="v425-status-pill-fullscreen-compact-pass"]{
+  flex:0 0 30px !important;
+  height:30px !important;
+  min-height:30px !important;
+  max-height:30px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  align-items:center !important;
+  overflow:hidden !important;
+  line-height:1 !important;
+}
+.ui-status-pill[data-status-pill-compact-pass="v425-status-pill-fullscreen-compact-pass"] .txt{
+  min-height:0 !important;
+  max-height:18px !important;
+  line-height:18px !important;
+  overflow:hidden !important;
+  white-space:nowrap !important;
+  text-overflow:ellipsis !important;
+}
+body[class~="reader-mobile"][class~="reader-bars-hidden"] #ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v425-status-pill-fullscreen-compact-pass"]{
+  flex-basis:30px !important;
+  height:30px !important;
+  max-height:30px !important;
+}
+
+/* v456-reader-ipad-pseudo-fullscreen-pass: iPad Safari/PWA fallback when document fullscreen is unavailable. */
+body.fullscreen-fallback{overflow:hidden !important;overscroll-behavior:none;}
+body.fullscreen-fallback #app{position:fixed !important;inset:0 !important;width:100vw !important;max-width:100vw !important;height:100vh !important;height:100dvh !important;z-index:2147483000 !important;background:var(--bg) !important;}
+/* v963: body-level dialogs must paint above the pinned reader workspace. */
+body.fullscreen-fallback.modal-layer-open #app{z-index:0 !important;}
+body.fullscreen-fallback .sidebar,
+body.fullscreen-fallback #overlay{display:none !important;}
+body.fullscreen-fallback .main{width:100vw !important;max-width:100vw !important;min-width:0 !important;flex:1 1 auto !important;}
+body.fullscreen-fallback #reader{min-height:0 !important;height:100% !important;}
+
+/* v462 UI style fix: fullscreen/pseudo-fullscreen status pill height lock and safe-area collision fit. */
+body.browser-fullscreen-fit #ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"],
+body.fullscreen-fallback #ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"],
+#ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"],
+.ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"]{
+  flex:0 0 30px !important;
+  height:30px !important;
+  min-height:30px !important;
+  max-height:30px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  align-items:center !important;
+  overflow:hidden !important;
+  line-height:1 !important;
+  box-sizing:border-box !important;
+}
+.ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"] .txt{
+  min-height:0 !important;
+  max-height:18px !important;
+  line-height:18px !important;
+  overflow:hidden !important;
+  white-space:nowrap !important;
+  text-overflow:ellipsis !important;
+}
+body[class~="reader-mobile"][class~="reader-bars-hidden"] #ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"],
+body.fullscreen-fallback #ui-status-dock[data-reader-overlay-pass] .ui-status-pill[data-status-pill-compact-pass="v462-status-pill-fullscreen-height-lock-pass"]{
+  flex-basis:30px !important;
+  height:30px !important;
+  max-height:30px !important;
+}
+#safe-area-bar[data-safe-collision-fit-pass="v462-safe-area-collision-fit-pass"]{
+  --safe-collision-progress-max:min(40vw,260px);
+  --safe-collision-network-max:min(26vw,150px);
+}
+#safe-area-bar[data-safe-collision-fit-pass="v462-safe-area-collision-fit-pass"] [data-safe-slot="clock"],
+#safe-area-bar[data-safe-collision-fit-pass="v462-safe-area-collision-fit-pass"] [data-safe-slot="progress"]{
+  max-width:var(--safe-collision-progress-max);
+}
+#safe-area-bar[data-safe-collision-fit-pass="v462-safe-area-collision-fit-pass"] [data-safe-slot="network"]{
+  max-width:var(--safe-collision-network-max);
+}
+#safe-area-bar[data-safe-collision-mode="compact"]{
+  --safe-collision-progress-max:min(32vw,150px);
+  --safe-collision-network-max:min(21vw,104px);
+  --safe-slot-min-width:48px;
+}
+#safe-area-bar[data-safe-collision-mode="compact"] [data-safe-slot="clock"],
+#safe-area-bar[data-safe-collision-mode="compact"] [data-safe-slot="progress"]{
+  font-size:9.5px;
+  padding-inline:2px;
+}
+#safe-area-bar[data-safe-collision-mode="compact"] #toolbar-network-mode{
+  padding-inline:5px;
+  gap:3px;
+  font-size:9.5px;
+}
+#safe-area-bar[data-safe-collision-mode="minimal"]{
+  --safe-collision-progress-max:min(34vw,118px);
+  --safe-collision-network-max:26px;
+  --safe-slot-min-width:44px;
+}
+#safe-area-bar[data-safe-collision-mode="minimal"] [data-safe-slot="clock"],
+#safe-area-bar[data-safe-collision-mode="minimal"] [data-safe-slot="progress"]{
+  font-size:9px;
+  padding-inline:1px;
+}
+#safe-area-bar[data-safe-collision-mode="minimal"] #toolbar-network-mode{
+  width:24px;
+  min-width:24px;
+  padding:0;
+  justify-content:center;
+  gap:0;
+}
+#safe-area-bar[data-safe-collision-mode="minimal"] #toolbar-network-mode .label{
+  display:none;
+}
+#safe-area-bar[data-safe-collision-mode="hide-network"] #toolbar-network-mode{
+  display:none !important;
+}
+
+/* v464 UI/reader realtime fix: lock fullscreen pill/toast height and use iterative safe-area collision modes. */
+html[data-viewport-fit="fullscreen"] #ui-status-dock .ui-status-pill,
+html[data-viewport-fit="browser-fullscreen"] #ui-status-dock .ui-status-pill,
+body.browser-fullscreen-fit #ui-status-dock .ui-status-pill,
+body.fullscreen-fallback #ui-status-dock .ui-status-pill,
+#ui-status-dock .ui-status-pill[data-pill-toast-compact-pass="v464-pill-toast-fullscreen-height-lock-pass"]{block-size:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;flex:0 0 30px!important;align-self:flex-end!important;align-items:center!important;box-sizing:border-box!important;overflow:hidden!important;line-height:1!important;padding-block:0!important}
+#ui-status-dock .ui-status-pill[data-pill-toast-compact-pass="v464-pill-toast-fullscreen-height-lock-pass"] .txt{line-height:18px!important;max-height:18px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html[data-viewport-fit="fullscreen"] #toast-wrap .toast:not(.toast-progress-sync),
+html[data-viewport-fit="browser-fullscreen"] #toast-wrap .toast:not(.toast-progress-sync),
+body.browser-fullscreen-fit #toast-wrap .toast:not(.toast-progress-sync),
+body.fullscreen-fallback #toast-wrap .toast:not(.toast-progress-sync),
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-toast-compact-pass="v464-pill-toast-fullscreen-height-lock-pass"]{block-size:34px!important;min-height:34px!important;max-height:34px!important;display:flex!important;align-items:center!important;gap:8px!important;box-sizing:border-box!important;overflow:hidden!important;padding-block:0!important;line-height:1!important}
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-toast-compact-pass="v464-pill-toast-fullscreen-height-lock-pass"] .toast-title,
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-toast-compact-pass="v464-pill-toast-fullscreen-height-lock-pass"] .toast-msg{min-width:0!important;max-height:18px!important;margin-block:0!important;line-height:18px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#safe-area-bar[data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"] [data-safe-slot]{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#safe-area-bar[data-safe-collision-mode="compact"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"]{--safe-inner-offset:clamp(64px,17vw,118px);--safe-network-max:clamp(72px,19vw,132px)}
+#safe-area-bar[data-safe-collision-mode="minimal"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"]{--safe-inner-offset:clamp(74px,20vw,140px);--safe-network-max:clamp(0px,0vw,0px)}
+#safe-area-bar[data-safe-collision-mode="minimal"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"] #toolbar-network-mode{display:none!important}
+#safe-area-bar[data-safe-collision-mode="hide-network"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"] #toolbar-network-mode{display:none!important}
+#safe-area-bar[data-safe-collision-mode="hide-network"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"] #safe-clock,
+#safe-area-bar[data-safe-collision-mode="hide-network"][data-safe-iterative-collision-fit-pass="v464-safe-area-iterative-collision-fit-pass"] #safe-progress{max-width:min(44vw,148px)!important}
+
+/* v465: strict fullscreen status pill lock, safe-area overflow trim, and slider/direct-anchor guards. */
+html:fullscreen #ui-status-dock .ui-status-pill,
+html:-webkit-full-screen #ui-status-dock .ui-status-pill,
+html[data-viewport-fit="fullscreen"] #ui-status-dock .ui-status-pill,
+html[data-viewport-fit="browser-fullscreen"] #ui-status-dock .ui-status-pill,
+body.browser-fullscreen-fit #ui-status-dock .ui-status-pill,
+body.fullscreen-fallback #ui-status-dock .ui-status-pill,
+#ui-status-dock .ui-status-pill[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"]{display:inline-flex!important;flex:0 0 auto!important;inline-size:auto!important;block-size:30px!important;width:auto!important;height:30px!important;min-height:30px!important;max-height:30px!important;min-block-size:30px!important;max-block-size:30px!important;padding:0 12px!important;align-self:flex-end!important;align-items:center!important;justify-content:flex-start!important;overflow:hidden!important;white-space:nowrap!important;line-height:1!important;contain:layout paint!important}
+#ui-status-dock .ui-status-pill[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"] .dot{flex:0 0 6px!important;inline-size:6px!important;block-size:6px!important}
+#ui-status-dock .ui-status-pill[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"] .txt{display:block!important;min-width:0!important;max-width:min(68vw,280px)!important;height:18px!important;min-height:0!important;max-height:18px!important;line-height:18px!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+html:fullscreen #toast-wrap .toast:not(.toast-progress-sync),
+html:-webkit-full-screen #toast-wrap .toast:not(.toast-progress-sync),
+html[data-viewport-fit="fullscreen"] #toast-wrap .toast:not(.toast-progress-sync),
+html[data-viewport-fit="browser-fullscreen"] #toast-wrap .toast:not(.toast-progress-sync),
+body.browser-fullscreen-fit #toast-wrap .toast:not(.toast-progress-sync),
+body.fullscreen-fallback #toast-wrap .toast:not(.toast-progress-sync),
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"]{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;block-size:34px!important;min-height:34px!important;max-height:34px!important;padding-block:0!important;overflow:hidden!important;line-height:1!important;contain:layout paint!important}
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"] .toast-title,
+#toast-wrap .toast:not(.toast-progress-sync)[data-pill-status-fullscreen-strict-lock-pass="v465-pill-status-fullscreen-strict-lock-pass"] .toast-msg{min-width:0!important;max-height:18px!important;line-height:18px!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"]{--safe-slot-font-size:8.5px;--safe-slot-min-width:42px;--safe-collision-progress-max:min(31vw,112px);--safe-network-max:0px}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"] #toolbar-network-mode{display:none!important}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"] #safe-clock{left:var(--safe-edge-pad,8px)!important;right:auto!important;transform:none!important;max-width:min(36vw,116px)!important}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"] #safe-progress{right:var(--safe-edge-pad,8px)!important;left:auto!important;transform:none!important;max-width:min(42vw,128px)!important}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"] [data-safe-slot]{font-size:8.5px!important;min-width:0!important;padding-inline:1px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+
+/* v471: fullscreen status pill DOM lock, safe-area badge-only mode, and boundary pull confirm overlay. */
+#ui-status-dock[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"]{display:flex!important;flex-direction:column!important;align-items:flex-end!important;align-content:flex-end!important;justify-content:flex-end!important;grid-auto-rows:30px!important;contain:layout paint style!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
+#ui-status-dock[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"] .ui-status-pill[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"]{display:inline-flex!important;align-items:center!important;align-self:flex-end!important;justify-content:flex-start!important;block-size:30px!important;height:30px!important;min-height:30px!important;max-height:30px!important;line-height:1!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;transform-origin:right bottom!important;overflow:hidden!important}
+#ui-status-dock[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"] .ui-status-pill[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"][data-status-pill-role="bars-visibility"]{padding-inline:12px!important;max-inline-size:min(76vw,320px)!important}
+#ui-status-dock[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"] .ui-status-pill[data-pill-status-fullscreen-dom-lock-pass="v471-pill-status-fullscreen-dom-lock-pass"] .txt{display:block!important;line-height:18px!important;max-height:18px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#safe-area-bar[data-safe-badge-only-collision-pass="v471-safe-area-badge-only-collision-pass"][data-safe-collision-mode="badge-only"]{--safe-collision-progress-max:min(34vw,124px);--safe-collision-network-max:26px;--safe-slot-min-width:44px}
+#safe-area-bar[data-safe-badge-only-collision-pass="v471-safe-area-badge-only-collision-pass"][data-safe-collision-mode="badge-only"] [data-safe-slot="clock"],
+#safe-area-bar[data-safe-badge-only-collision-pass="v471-safe-area-badge-only-collision-pass"][data-safe-collision-mode="badge-only"] [data-safe-slot="progress"]{font-size:9px;padding-inline:1px}
+#safe-area-bar[data-safe-badge-only-collision-pass="v471-safe-area-badge-only-collision-pass"][data-safe-collision-mode="badge-only"] #toolbar-network-mode{display:inline-flex!important;width:24px;min-width:24px;padding:0;justify-content:center;gap:0}
+#safe-area-bar[data-safe-badge-only-collision-pass="v471-safe-area-badge-only-collision-pass"][data-safe-collision-mode="badge-only"] #toolbar-network-mode .label{display:none!important}
+#episode-boundary-pull-indicator[data-boundary-pull-pass="v471-reader-episode-boundary-pull-confirm-pass"]{--boundary-pull-progress:0;position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px) + var(--safe-browser-bottom-extra,0px));transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:none;z-index:var(--z-reader-status-pill,120);transition:opacity .18s ease,transform .18s ease;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#episode-boundary-pull-indicator[data-boundary-pull-pass="v471-reader-episode-boundary-pull-confirm-pass"][data-state="visible"]{opacity:1;transform:translateX(-50%) translateY(0)}
+#episode-boundary-pull-indicator .boundary-pull-card{display:flex;align-items:center;gap:12px;min-width:min(84vw,280px);padding:10px 14px;border-radius:18px;background:rgba(22,24,28,.92);color:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 28px rgba(0,0,0,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#episode-boundary-pull-indicator .boundary-pull-ring{position:relative;inline-size:42px;block-size:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent,#c9955f) calc(var(--boundary-pull-progress) * 1turn), rgba(255,255,255,.14) 0)}
+#episode-boundary-pull-indicator .boundary-pull-ring::after{content:'';position:absolute;inset:4px;border-radius:50%;background:rgba(12,13,16,.96)}
+#episode-boundary-pull-indicator .boundary-pull-ring-inner{position:relative;z-index:1;font-size:18px;font-weight:700;line-height:1;color:#fff;transform:translateY(-1px)}
+#episode-boundary-pull-indicator .boundary-pull-copy{display:flex;flex-direction:column;min-width:0}
+#episode-boundary-pull-indicator .boundary-pull-title{font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
+#episode-boundary-pull-indicator .boundary-pull-meta{font-size:11px;line-height:1.3;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#episode-boundary-pull-indicator[data-armed="true"] .boundary-pull-card{border-color:color-mix(in srgb,var(--accent) 48%,transparent);box-shadow:0 12px 30px rgba(0,0,0,.28),0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
+#episode-boundary-pull-indicator[data-armed="true"] .boundary-pull-ring-inner{color:var(--accent,#c9955f)}
+@media (max-width:700px){#episode-boundary-pull-indicator[data-boundary-pull-pass="v471-reader-episode-boundary-pull-confirm-pass"]{bottom:calc(78px + env(safe-area-inset-bottom,0px) + var(--safe-browser-bottom-extra,0px))}#episode-boundary-pull-indicator .boundary-pull-card{min-width:min(88vw,300px);padding:10px 12px}#episode-boundary-pull-indicator .boundary-pull-meta{font-size:10.5px}}
+
+/* v473: previous-episode pull indicator top placement. */
+#episode-boundary-pull-indicator[data-prev-boundary-top-indicator-pass="v473-reader-prev-boundary-top-indicator-pass"][data-direction="next"]{top:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px) + var(--safe-browser-bottom-extra,0px));transform:translateX(-50%) translateY(18px)}
+#episode-boundary-pull-indicator[data-prev-boundary-top-indicator-pass="v473-reader-prev-boundary-top-indicator-pass"][data-direction="prev"]{top:calc(22px + env(safe-area-inset-top,0px) + var(--safe-browser-top-extra,0px));bottom:auto;transform:translateX(-50%) translateY(-18px)}
+#episode-boundary-pull-indicator[data-prev-boundary-top-indicator-pass="v473-reader-prev-boundary-top-indicator-pass"][data-state="visible"]{transform:translateX(-50%) translateY(0)}
+@media (max-width:700px){#episode-boundary-pull-indicator[data-prev-boundary-top-indicator-pass="v473-reader-prev-boundary-top-indicator-pass"][data-direction="next"]{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px) + var(--safe-browser-bottom-extra,0px))}#episode-boundary-pull-indicator[data-prev-boundary-top-indicator-pass="v473-reader-prev-boundary-top-indicator-pass"][data-direction="prev"]{top:calc(18px + env(safe-area-inset-top,0px) + var(--safe-browser-top-extra,0px));bottom:auto}}
+

@@ -1,0 +1,61 @@
+.reader-chapter-overlay{position:fixed;inset:0;z-index:205;background:rgba(0,0,0,.38);overscroll-behavior:contain}
+.reader-chapter-overlay[hidden]{display:none!important}
+.reader-chapter-drawer{display:flex;flex-direction:column;width:min(400px,calc(100vw - 28px));height:100%;max-height:100dvh;box-sizing:border-box;background:var(--surface);color:var(--text);border-right:1px solid var(--border);box-shadow:8px 0 32px rgba(0,0,0,.18);padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));animation:readerChapterIn .22s cubic-bezier(.22,.61,.36,1)}
+.reader-chapter-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.reader-chapter-head h2{margin:0 0 4px;font-size:20px;letter-spacing:-.03em}
+.reader-chapter-count{font-size:12px;color:var(--text3)}
+.reader-chapter-close{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);color:var(--text);font-size:24px;cursor:pointer}
+.reader-chapter-search{width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit;font-size:14px}
+.reader-chapter-hint{margin:10px 0 12px;font-size:11px;line-height:1.55;color:var(--text3)}
+.reader-chapter-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:6px}
+.reader-chapter-item{display:flex;flex:0 0 auto;align-items:baseline;gap:12px;width:100%;min-height:48px;padding:12px 10px;box-sizing:border-box;text-align:left;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.reader-chapter-ep{flex:0 0 70px;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--accent)}
+.reader-chapter-name{min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.reader-chapter-item:hover{background:var(--bg2)}
+.reader-chapter-item[aria-current]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.reader-chapter-more{min-height:44px;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit;font-size:12px;cursor:pointer;flex:0 0 auto}
+.reader-chapter-more[hidden]{display:none!important}
+.reader-chapter-empty,.reader-chapter-error{padding:12px;font-size:13px;line-height:1.5;color:var(--text3)}
+.reader-chapter-item:focus-visible,.reader-chapter-close:focus-visible,.reader-chapter-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@keyframes readerChapterIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.reader-chapter-drawer{animation:none}}
+body.reduce-motion .reader-chapter-drawer{animation:none}
+
+.reader-chapter-pagination{display:flex;gap:8px}.reader-chapter-pagination>button{flex:1;min-width:0}.reader-chapter-list>[role=listitem]{flex:0 0 auto}
+
+.reader-chapter-list{position:relative;overflow-anchor:none}.reader-chapter-ep{flex-basis:80px}
+
+.reader-chapter-pattern-form{display:grid;gap:8px;flex:0 1 auto;max-height:min(45dvh,260px);overflow:auto;overscroll-behavior:contain;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.reader-chapter-pattern-form[hidden],.reader-chapter-search[hidden],.reader-chapter-hint[hidden],.reader-chapter-error[hidden]{display:none}
+.reader-chapter-pattern-form label{font-size:13px;font-weight:700}
+.reader-chapter-pattern-form textarea{resize:none}
+.reader-chapter-pattern-form .reader-chapter-hint,.reader-chapter-pattern-form .reader-chapter-more{margin:0}
+.reader-chapter-pattern-form .reader-chapter-error{margin:0;padding:0;color:var(--text)}
+
+/* v1222: compact left drawer inside the same safe visual viewport as settings.
+   Only the list scrolls in normal use; the panel can scroll in short/IME views. */
+.reader-chapter-overlay{
+  inset:auto;top:var(--viewport-offset-top,0px);left:var(--viewport-offset-left,0px);
+  width:var(--app-vw,100vw);height:var(--app-vh,100dvh);box-sizing:border-box;
+  padding:var(--modal-safe-top,8px) var(--modal-safe-right,8px) var(--modal-safe-bottom,8px) var(--modal-safe-left,8px);
+  overflow:hidden;
+}
+.reader-chapter-drawer{
+  width:min(340px,78%);max-width:100%;height:100%;max-height:100%;min-height:0;
+  padding:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  border:1px solid var(--border);border-radius:14px;
+  scrollbar-width:thin;
+}
+.reader-chapter-head{flex:none;margin-bottom:10px;gap:8px;}
+.reader-chapter-head>div{min-width:0;overflow-wrap:anywhere;}
+.reader-chapter-head h2{font-size:18px;}
+.reader-chapter-search,.reader-chapter-hint,.reader-chapter-pagination{flex-shrink:0;}
+.reader-chapter-hint{margin:8px 0;}
+.reader-chapter-list{min-height:min(120px,35%);}
+.reader-chapter-item{gap:8px;padding:8px 6px;min-height:44px;}
+.reader-chapter-ep{flex-basis:58px;overflow-wrap:anywhere;}
+.reader-chapter-name{flex:1;}
+.reader-chapter-more{margin-top:6px;padding:6px;white-space:normal;overflow-wrap:anywhere;}
+.reader-chapter-pagination{flex-wrap:wrap;gap:6px;}
+.reader-chapter-pagination>button{flex:1 1 95px;}
+.reader-chapter-pattern-form{flex:0 1 auto;min-height:90px;max-height:min(260px,calc(var(--modal-safe-height,100dvh)*.45));}

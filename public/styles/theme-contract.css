@@ -1,0 +1,111 @@
+/* rebuild-v726: shared user-theme contract for user-facing surfaces.
+   Keep semantic state colors, native controls and every visible scrollbar derived from
+   the active palette instead of browser/default or historical fixed colors. */
+:root,
+body[data-theme]{
+  --muted:var(--text3);
+  --line:var(--border);
+  --panel:var(--surface);
+  --panel2:var(--bg2);
+  --danger:#c94b4b;
+  --success:#33805a;
+  --warn:#d29a34;
+  --info:color-mix(in srgb,var(--accent) 58%,#5b8cff 42%);
+  --danger-text:color-mix(in srgb,var(--danger) 82%,var(--text) 18%);
+  --success-text:color-mix(in srgb,var(--success) 78%,var(--text) 22%);
+  --warn-text:color-mix(in srgb,var(--warn) 82%,var(--text) 18%);
+  --info-text:color-mix(in srgb,var(--info) 78%,var(--text) 22%);
+  --danger-soft:color-mix(in srgb,var(--danger) 10%,var(--surface));
+  --success-soft:color-mix(in srgb,var(--success) 10%,var(--surface));
+  --warn-soft:color-mix(in srgb,var(--warn) 10%,var(--surface));
+  --info-soft:color-mix(in srgb,var(--info) 10%,var(--surface));
+  --danger-border:color-mix(in srgb,var(--danger) 40%,var(--border));
+  --success-border:color-mix(in srgb,var(--success) 40%,var(--border));
+  --warn-border:color-mix(in srgb,var(--warn) 42%,var(--border));
+  --info-border:color-mix(in srgb,var(--info) 40%,var(--border));
+  --on-accent:#fff;
+  --accent-contrast:var(--on-accent);
+  --on-danger:#fff;
+  --on-success:#fff;
+  --on-warn:#17120d;
+  --on-info:#fff;
+  --theme-scrollbar-track:color-mix(in srgb,var(--bg2) 68%,transparent);
+  --theme-scrollbar-thumb:color-mix(in srgb,var(--text3) 56%,var(--border));
+  --theme-scrollbar-thumb-hover:color-mix(in srgb,var(--accent2) 72%,var(--text3));
+  --theme-focus-ring:color-mix(in srgb,var(--accent2) 62%,transparent);
+}
+html[data-theme="dark"],
+body[data-theme="dark"]{
+  --danger:#ef7a7a;
+  --success:#78c79a;
+  --warn:#e5b85c;
+  --on-accent:#17120d;
+  --on-danger:#17120d;
+  --on-success:#17120d;
+  --on-warn:#17120d;
+  --on-info:#17120d;
+}
+
+/* Firefox inherits scrollbar-color, while Chromium/WebKit needs pseudo-elements. */
+:where(html[data-theme],body[data-theme],html[data-theme] *){
+  scrollbar-color:var(--theme-scrollbar-thumb) var(--theme-scrollbar-track);
+}
+:where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar{width:9px;height:9px}
+:where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar-track{background:var(--theme-scrollbar-track);border-radius:999px}
+:where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar-thumb{
+  min-width:28px;min-height:28px;border:2px solid transparent;border-radius:999px;
+  background:var(--theme-scrollbar-thumb);background-clip:padding-box
+}
+:where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar-thumb:hover{
+  background:var(--theme-scrollbar-thumb-hover);background-clip:padding-box
+}
+:where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar-corner{background:transparent}
+
+/* Native browser controls otherwise retain OS/browser accent colors. */
+:where(html[data-theme]) :where(input[type="checkbox"],input[type="radio"],input[type="range"],progress){accent-color:var(--accent)}
+:where(html[data-theme]) :where(input,select,textarea,button):focus-visible{outline-color:var(--theme-focus-ring)}
+
+/* The library metadata dialog is created at runtime and previously fell through to the
+   browser default scrollbar. Keep all of its independently scrolling surfaces explicit. */
+.library-metadata-modal,
+.library-metadata-body,
+.library-metadata-modal .metadata-copy p,
+.library-metadata-modal .metadata-provider-actions textarea{
+  scrollbar-width:thin;
+  scrollbar-color:var(--theme-scrollbar-thumb) var(--theme-scrollbar-track)
+}
+
+/* Cross-surface semantic states. These selectors historically carried fixed red/green/yellow
+   values and therefore failed custom palettes/dark-mode contrast checks. */
+.library-metadata-status.error,.metadata-page-status.error{background:var(--danger-soft);border-color:var(--danger-border);color:var(--danger-text)}
+.metadata-btn.danger,.metadata-page-button.danger,.user-tag-status.error,.library-variant-representative-status.error,.library-variant-group-status.error{color:var(--danger-text)}
+.metadata-btn.danger,.metadata-page-button.danger{border-color:var(--danger-border)}
+.metadata-job-failed{border-left-color:var(--danger)}
+.metadata-job-completed{border-left-color:var(--success)}
+.metadata-provider-diagnostic.ok{color:var(--success-text)}
+.metadata-provider-diagnostic.error,.metadata-provider-auth-method small.error{color:var(--danger-text)}
+.metadata-provider-auth-state.status-ready{border-color:var(--success-border);background:var(--success-soft);color:var(--success-text)}
+.metadata-provider-auth-state.status-expired{border-color:var(--danger-border);background:var(--danger-soft);color:var(--danger-text)}
+.metadata-provider-auth-state.status-verification_required{border-color:var(--warn-border);background:var(--warn-soft);color:var(--warn-text)}
+.metadata-page-toast.error{background:color-mix(in srgb,var(--danger) 72%,var(--surface));color:var(--text);border-color:var(--danger-border)}
+.metadata-btn.primary,.metadata-page-button.primary,.library-variant-representative-current,.library-variant-representative-button.primary,.library-variant-group-row-action.primary{color:var(--on-accent)}
+.library-variant-group-row-action.danger-soft{color:var(--danger-text);border-color:var(--danger-border)}
+.library-variant-exclusion-note{border-color:var(--warn-border);background:var(--warn-soft)}
+.library-variant-group-row-action.caution{border-color:var(--warn-border);background:var(--warn-soft)}
+
+@media(pointer:coarse){
+  :where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar{width:7px;height:7px}
+  :where(html[data-theme],body[data-theme],html[data-theme] *)::-webkit-scrollbar-thumb{border-width:1px}
+}
+
+/* v743 metadata before/after comparison */
+.metadata-comparison{margin-block:12px;padding:12px;border:1px solid currentColor;border-radius:8px;overflow-wrap:anywhere}
+.metadata-comparison summary{cursor:pointer;padding:6px 0}
+.metadata-compare-field{margin-top:8px}
+.metadata-compare-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.metadata-compare-value{display:flex;flex-direction:column;gap:6px;min-width:0;white-space:pre-wrap;max-height:280px;overflow:auto}
+.metadata-compare-value img{max-width:120px;max-height:180px;object-fit:contain}
+@media(max-width:480px){.metadata-compare-values{grid-template-columns:minmax(0,1fr)}}
+
+/* Minimum safe inset for the Samsung installed window measured on Galaxy Z Flip3. */
+:root{--app-safe-top:max(env(safe-area-inset-top,0px),var(--pwa-status-bar-overlap,0px))}

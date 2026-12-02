@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "origin": "public CI run 125404895322",
+  "files": {
+    "package.json": "b8b8e38f8d210481c78329a53197aa9ae7608a9d10cea2a962d70825bc1f2792",
+    "package-lock.json": "f20fe3576ee762d53b4fd8f8e313b5ef5bf5334f34f5558cb831a35c7e97ca16",
+    "native-image-deps/package.json": "1ce8828b39961f5434f3bde52f605dcc6ad6967e61f429a79d038eecbaf69a59",
+    "native-image-deps/package-lock.json": "857038d4e10747a7d61ed67c5da59c261cd4ed99ff7ffc66a2287bf57e837ec7"
+  },
+  "public_integration": {
+    "status": "REAL_BASELINE_TO_CANDIDATE_PASS",
+    "candidate": {
+      "baseline_lock_sha256": "58bd7ee8f382d53bd41efd800d919db5e2307cc98c11f89a576004563a8e15da",
+      "candidate_deploy_sha256": "a9255222aacc3a27cfcf8d1ab887b2a297c8823ebd9efad200d238df67602485",
+      "candidate_lock_sha256": "f20fe3576ee762d53b4fd8f8e313b5ef5bf5334f34f5558cb831a35c7e97ca16",
+      "candidate_native_lock_sha256": "857038d4e10747a7d61ed67c5da59c261cd4ed99ff7ffc66a2287bf57e837ec7",
+      "edition": {
+        "browserExtension": false,
+        "builtinMetadataPresets": false,
+        "customMetadataProviders": true,
+        "edition": "public"
+      },
+      "regression_passed": 191
+    },
+    "image_id": "sha256:22fb3a0d0861537f1bb3f0746142354b14fb4a78433386a047d433de1a146694"
+  },
+  "notes": "Evidence of the prior public run only. Private edition and new base images require fresh qualification."
+}

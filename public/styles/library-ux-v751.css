@@ -1,0 +1,196 @@
+/* v872: Library-only continuation of ux-v751.css. Keep loaded immediately after ux-v751.css on library.html to preserve cascade order. */
+/* rebuild-v755: keep manual metadata cover file controls inside the active theme. */
+.metadata-manual-cover-upload input[type=file]{
+  width:100%;
+  max-width:100%;
+  padding:6px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--text2);
+  font:inherit;
+  box-sizing:border-box;
+}
+.metadata-manual-cover-upload input[type=file]::file-selector-button{
+  min-height:36px;
+  margin-right:10px;
+  padding:7px 12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--bg2);
+  color:var(--text);
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.metadata-manual-cover-upload input[type=file]:hover::file-selector-button{
+  border-color:color-mix(in srgb,var(--accent) 44%,var(--border));
+  background:color-mix(in srgb,var(--accent) 10%,var(--bg2));
+  color:var(--accent2);
+}
+.metadata-manual-cover-upload input[type=file]:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--accent) 52%,transparent);
+  outline-offset:2px;
+}
+.metadata-manual-cover-upload input[type=file]::-webkit-file-upload-button{
+  min-height:36px;
+  margin-right:10px;
+  padding:7px 12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--bg2);
+  color:var(--text);
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+}
+
+/* v776: search history anchoring is shared by library and reader sidebar shells. */
+.library-search-wrap{
+  grid-area:search;
+  position:relative;
+  z-index:64;
+  min-width:0;
+  width:100%;
+  align-self:center;
+}
+.library-search-wrap>#search{
+  grid-area:auto;
+  display:block;
+  width:100%;
+}
+.library-search-wrap>.search-history-box{
+  position:absolute;
+  z-index:72;
+  top:calc(100% + 7px);
+  left:0;
+  right:auto;
+  width:min(100%,560px);
+  min-width:0;
+  max-width:100%;
+  max-height:min(360px,48vh);
+  margin-top:0;
+  padding:8px;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--accent) 20%,var(--border));
+  border-radius:13px;
+  background:color-mix(in srgb,var(--surface) 97%,var(--accent) 3%);
+  color:var(--text);
+  box-shadow:0 16px 38px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.07);
+}
+.library-search-wrap .search-history-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:0;
+  padding:2px 2px 8px 4px;
+  border-bottom:1px solid color-mix(in srgb,var(--border) 76%,transparent);
+}
+.library-search-wrap .search-history-head strong{color:var(--text2);font-size:11px;font-weight:850;letter-spacing:.01em}
+.library-search-wrap .search-history-clear{
+  min-height:32px;
+  padding:5px 9px;
+  border:1px solid color-mix(in srgb,var(--border) 86%,transparent);
+  border-radius:8px;
+  background:var(--bg2);
+  color:var(--text2);
+  font:750 11px/1 var(--font-ui);
+  cursor:pointer;
+}
+.library-search-wrap .search-history-clear:hover,
+.library-search-wrap .search-history-clear:focus-visible{
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--border));
+  background:color-mix(in srgb,var(--accent) 9%,var(--bg2));
+  color:var(--accent);
+}
+.library-search-wrap .search-history-list{
+  display:grid;
+  gap:4px;
+  max-height:min(286px,40vh);
+  margin-top:6px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--accent) 42%,var(--border)) transparent;
+}
+.library-search-wrap .search-history-item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:stretch;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  overflow:hidden;
+  border:1px solid transparent;
+  border-radius:9px;
+  background:transparent;
+}
+.library-search-wrap .search-history-item:hover,
+.library-search-wrap .search-history-item:focus-within{
+  border-color:color-mix(in srgb,var(--accent) 18%,var(--border));
+  background:color-mix(in srgb,var(--accent) 7%,var(--bg2));
+}
+.library-search-wrap .search-history-item .search-history-chip{
+  min-width:0;
+  min-height:40px;
+  padding:8px 10px;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--text2);
+  font:700 12px/1.35 var(--font-ui);
+  text-align:left;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.library-search-wrap .search-history-item .search-history-chip:hover,
+.library-search-wrap .search-history-item .search-history-chip:focus-visible{color:var(--text)}
+.library-search-wrap .search-history-delete{
+  display:grid;
+  place-items:center;
+  min-width:40px;
+  min-height:40px;
+  padding:0;
+  border:0;
+  border-left:1px solid color-mix(in srgb,var(--border) 72%,transparent);
+  border-radius:0;
+  background:transparent;
+  color:var(--text3);
+  font:800 16px/1 var(--font-ui);
+  cursor:pointer;
+}
+.library-search-wrap .search-history-delete:hover,
+.library-search-wrap .search-history-delete:focus-visible{
+  background:color-mix(in srgb,var(--danger,#d15b5b) 10%,transparent);
+  color:var(--danger,#d15b5b);
+}
+.library-search-wrap .search-history-clear:focus-visible,
+.library-search-wrap .search-history-chip:focus-visible,
+.library-search-wrap .search-history-delete:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--accent) 50%,transparent);
+  outline-offset:-2px;
+}
+@media(max-width:700px){
+  .library-search-wrap>.search-history-box{
+    top:calc(100% + 6px);
+    left:0!important;
+    right:0!important;
+    width:100%;
+    max-width:none;
+    max-height:min(390px,48svh);
+    padding:7px;
+    border-radius:12px;
+    box-shadow:0 15px 34px rgba(0,0,0,.24),0 2px 7px rgba(0,0,0,.08);
+  }
+  .library-search-wrap .search-history-head{padding:2px 2px 7px 4px}
+  .library-search-wrap .search-history-clear,
+  .library-search-wrap .search-history-item .search-history-chip,
+  .library-search-wrap .search-history-delete{min-height:44px}
+  .library-search-wrap .search-history-delete{min-width:44px}
+  .library-search-wrap .search-history-list{max-height:min(324px,39svh)}
+  .library-search-wrap .search-history-item .search-history-chip{font-size:12px;padding-inline:11px}
+}

@@ -1,0 +1,80 @@
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme:dark;
+  --bg:#161c24;
+  --surface:#202936;
+  --surface2:#141b25;
+  --border:#344256;
+  --text:#e0e8f8;
+  --text2:#bfcce0;
+  --text3:#a4b2c8;
+  --accent:#8ea6de;
+  --accent2:#b2c4ec;
+  --danger:#f87171;
+  --warn:#fbbf24;
+  --font:'Pretendard',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --tr:.22s cubic-bezier(.4,0,.2,1)
+}
+html,body{min-height:100%;background:var(--bg);font-family:var(--font);color:var(--text)}
+body{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:24px;
+  background:
+    radial-gradient(circle at top left,rgba(142,166,222,.09),transparent 36%),
+    radial-gradient(circle at 88% 94%,rgba(142,166,222,.04),transparent 30%),
+    var(--bg)
+}
+.card{
+  position:relative;z-index:1;width:100%;max-width:430px;margin-block:auto;padding:36px 34px 32px;
+  border:1px solid var(--border);border-radius:18px;
+  background:rgba(25,33,45,.97);
+  box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.025);
+  animation:fadeUp .38s cubic-bezier(.22,1,.36,1) both
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.logo-wrap{display:flex;flex-direction:column;align-items:center;gap:13px;margin-bottom:25px}
+.logo-img-wrap{position:relative;width:78px;height:78px}
+.logo-img-wrap::before{content:'';position:absolute;inset:-8px;border-radius:24px;background:rgba(142,166,222,.09);border:1px solid rgba(142,166,222,.15)}
+.logo-img{width:78px;height:78px;border-radius:18px;object-fit:cover;position:relative;z-index:1;border:1px solid rgba(142,166,222,.34);box-shadow:0 10px 28px rgba(0,0,0,.38)}
+.logo-title{font-size:1.6rem;font-weight:800;letter-spacing:-.025em}.logo-title span{color:var(--accent)}
+.logo-sub{font-size:.75rem;color:var(--text3);letter-spacing:.08em;margin-top:-7px;font-weight:800}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.tab-btn{min-height:44px;border:1px solid var(--border);background:#1b2430;color:var(--text3);border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;transition:background var(--tr),border-color var(--tr),color var(--tr)}
+.tab-btn:hover{background:#293548;color:var(--text)}
+.tab-btn.active{border-color:rgba(142,166,222,.48);background:rgba(142,166,222,.10);color:var(--accent)}
+.intro-copy{text-align:center;margin:0 0 18px;color:var(--text3);line-height:1.6;font-size:.9rem}
+.login-site-notice{margin:0 0 18px;padding:14px 16px;border:1px solid rgba(142,166,222,.35);border-radius:12px;background:rgba(142,166,222,.07);line-height:1.55}
+.login-site-notice[hidden]{display:none}
+.login-site-notice h2{font-size:.95rem;color:var(--accent);margin:0 0 5px}
+.login-site-notice p{font-size:.85rem;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.form{display:grid;gap:13px}
+.input-wrap{display:flex;align-items:center;min-height:58px;padding:0 15px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);transition:border-color var(--tr),background var(--tr),box-shadow var(--tr)}
+.input-wrap:hover{border-color:#53657e}
+.input-wrap:focus-within{border-color:rgba(142,166,222,.78);background:#111b2a;box-shadow:0 0 0 3px rgba(142,166,222,.12)}
+.icon{width:25px;color:var(--text3);filter:saturate(.72)}
+input{width:100%;min-height:44px;padding:12px 4px;background:transparent;border:0;color:var(--text);font:inherit;font-size:.92rem;outline:none;caret-color:var(--accent)}
+input::placeholder{color:#9baac2}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:var(--text);box-shadow:0 0 0 1000px var(--surface2) inset;transition:background-color 9999s ease-out 0s}
+.hint{font-size:.78rem;color:var(--text3);line-height:1.5}
+.message{display:none;align-items:flex-start;gap:7px;padding:10px 13px;border-radius:11px;font-size:.8rem;margin-bottom:4px;white-space:pre-wrap;line-height:1.5}
+.message.show{display:flex}.message.error{background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.34);color:#fecaca}.message.ok{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.32);color:#bbf7d0}
+.btn-login{width:100%;min-height:48px;padding:13px 14px;margin-top:2px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#111927;font:inherit;font-size:.933rem;font-weight:900;cursor:pointer;transition:filter var(--tr),transform var(--tr),box-shadow var(--tr);letter-spacing:.02em;box-shadow:0 8px 24px rgba(142,166,222,.18)}
+.btn-login:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 10px 30px rgba(142,166,222,.24)}
+.btn-login:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.panel[hidden]{display:none}.caps-msg{display:none;color:var(--warn);font-size:.78rem}.caps-msg.show{display:block}
+.footer{text-align:center;margin-top:21px;color:#9baac2;font-size:.75rem;letter-spacing:.03em}
+.offline-banner{margin-top:12px;color:var(--text3);font-size:.78rem;text-align:center;line-height:1.45}
+.login-local-library-link{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;color:inherit;text-underline-offset:.2em}
+@media(max-width:480px){body{padding:14px}.card{padding:29px 21px 26px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.btn-login,.tab-btn,.input-wrap{transition:none}}
+
+.tab-btn{min-width:0;overflow-wrap:anywhere}
+.input-wrap,input{min-width:0}
+
+body[data-offline-page] .offline-actions{display:grid;gap:12px;margin-top:18px}
+body[data-offline-page] .offline-actions .btn-login{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;text-align:center;text-decoration:none;min-height:48px;margin:0;white-space:normal;overflow-wrap:anywhere}
+body[data-offline-page] .offline-status{margin:16px 0 0;font-size:.85rem;line-height:1.6;text-align:center;overflow-wrap:anywhere}
+
+/* The image is a decorative layer, not an inline style. The overlay and opaque card protect contrast. */
+.login-background{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;z-index:0;filter:brightness(.48) saturate(.82)}
+.login-background[hidden]{display:none}
+

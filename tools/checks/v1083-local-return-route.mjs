@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {buildLibraryPageUrlForReader as target} from '../../public/scripts/rebuild/features/library-navigation-context.mjs';
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}});
+const local={isLocalLibrary:true,state:{userAccessSnapshot:{offlineRestored:true,localOnly:true}}},at=query=>({locationObject:{origin:'https://reader.test',href:'https://reader.test/local-reader.html?novelId=local-id'+query}});
+assert.equal(target(local,at('&from=server-library&returnView=shelf&returnLocal=1')),'/library.html?from=local-reader&view=shelf&local=1');
+for(const view of ['files','explorer'])assert.equal(target(local,at('&from=server-library&returnView='+view)),'/library.html?from=local-reader&view='+view);
+assert.match(target(local,at('')),/^\/local-library\.html/);
+assert.match(target(local,at('&from=evil&returnUrl=https://elsewhere.test')),/^\/local-library\.html/);
+assert.equal(target(local,at('&from=server-library&returnView=https://elsewhere.test&returnUrl=https://elsewhere.test')),'/library.html?from=local-reader&view=shelf');
+globalThis.navigator.onLine=false;assert.match(target(local,at('&from=server-library')),/^\/local-library\.html/);
+globalThis.navigator.onLine=true;assert.match(target({state:{userAccessSnapshot:{offlineRestored:true}}},at('&from=server-library')),/^\/local-library\.html/);
+assert.match(target({state:{current:{novel:{id:'server-book'}}}},at('')),/^\/library\.html\?/);
+console.log(JSON.stringify({pass:'v1083-local-return-route',serverShelf:true,serverTreeAndExplorer:true,standalone:true,offline:true,fixedSameOriginTarget:true}));

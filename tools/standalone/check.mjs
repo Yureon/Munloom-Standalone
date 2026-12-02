@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {createHash,webcrypto} from 'node:crypto';
+const root=path.resolve(process.argv[2]||'standalone-dist');
+const read=name=>fs.readFileSync(path.join(root,name));
+const manifest=JSON.parse(read('standalone-assets.json'));
+const {base,files,revision}=manifest;
+assert.equal(manifest.schema,1);
+const digest=b=>createHash('sha256').update(b).digest('hex');
+for(const [name,hash] of Object.entries(files)){assert(!name.startsWith('/')&&!name.split('/').includes('..'));assert.equal(digest(read(name)),hash,name);}
+assert(!fs.existsSync(path.join(root,'server'))&&!fs.existsSync(path.join(root,'login.html'))&&!fs.existsSync(path.join(root,'library.html')));
+const ctx=vm.createContext({}),mods=new Map(),all=new Set();
+function resolve(spec,from){assert(spec.startsWith('.'),`nonrelative: ${from} ${spec}`);const resolved=path.posix.normalize(path.posix.join(path.posix.dirname(from),spec));assert(files[resolved],`missing ${from} -> ${resolved}`);return resolved;}
+function get(name){assert(files[name],name);if(!mods.has(name))mods.set(name,new vm.SourceTextModule(read(name).toString(),{context:ctx,identifier:name}));return mods.get(name);}
+function walk(name){if(all.has(name))return;all.add(name);const module=get(name);for(const spec of module.dependencySpecifiers)walk(resolve(spec,name));for(const m of read(name).toString().matchAll(/\bimport\(\s*(['"])(\.[^'"\n]+)\1\s*\)/g))walk(resolve(m[2],name));}
+for(const name of ['local-library.html','local-reader.html','index.html','microsoft-oauth-return.html']){
+ const html=read(name).toString();for(const [,url] of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)){assert(url.startsWith(base),url);const rel=new URL(url,'https://test.invalid').pathname.slice(base.length);assert(files[rel],rel);if(rel.endsWith('.mjs'))walk(rel);}
+}
+for(const name of all){const module=get(name);if(module.status==='unlinked')await module.link((spec,from)=>get(resolve(spec,from.identifier)));}
+assert(all.has('standalone-library.mjs')&&all.has('scripts/rebuild/local/reader-api.mjs'));
+const pwa=JSON.parse(read('manifest.json'));assert.equal(pwa.start_url,base+'local-library.html');assert.equal(pwa.scope,base);
+// Run the actual generated worker in a deterministic CacheStorage adapter.
+const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false;
+const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return {async put(key,value){store.set(String(key),value.clone());},async match(key){return store.get(String(key))?.clone();}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);}};
+const sandbox=vm.createContext({self:{location:{origin},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
+vm.runInContext(read('sw.js').toString(),sandbox);
+async function event(type,props={}){let promise;registered[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;}
+const own='munloom-standalone:'+base+':'+revision;const unrelated='other-app';await caches.open(unrelated);
+tamper='index.html';await assert.rejects(event('install'),/integrity mismatch/);assert(!stores.has(own));tamper='';await event('install');assert.equal(stores.get(own).size,Object.keys(files).length);await event('activate');assert(claimed&&stores.has(unrelated));
+const request={url:origin+base+'local-reader.html?novelId=test',method:'GET'};const before=requests;const cached=await event('fetch',{request});assert.equal(digest(Buffer.from(await cached.arrayBuffer())),files['local-reader.html']);assert.equal(requests,before);
+assert.equal(await event('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
+const key=origin+base+'local-reader.html';stores.get(own).delete(key);tamper='local-reader.html';assert.equal((await event('fetch',{request})).status,503);assert(!stores.get(own).has(key));tamper='';assert.equal((await event('fetch',{request})).status,200);assert(stores.get(own).has(key));
+// Verify browser fetch boundary in the generated bootstrap using a controlled adapter.
+const calls=[];const browser={fetch:async (input,init)=>{calls.push([input,init]);return new Response('ok');}};
+const bootctx=vm.createContext({window:browser,location:{href:origin+base+'local-library.html',origin},navigator:{},isSecureContext:true,Request,URL,Set,TypeError,Headers,Blob,TextEncoder,btoa});
+vm.runInContext(read('standalone-bootstrap.js').toString(),bootctx);await browser.fetch(base+'fragments/library-shell.html');assert.equal(calls[0][1].credentials,'omit');await assert.rejects(browser.fetch('/api/novels'));await assert.rejects(browser.fetch('https://external.invalid/a'));await assert.rejects(browser.fetch(base+'local-reader.html',{method:'POST'}));assert.equal(calls.length,1);
+await assert.rejects(browser.__munloomBackupTransfer({url:'http://remote.invalid/a.txtreader-backup',method:'GET'}));
+await assert.rejects(browser.__munloomBackupTransfer({url:origin+'/a.txtreader-backup',method:'GET'}));
+await assert.rejects(browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup?key=secret',method:'GET'}));
+await assert.rejects(browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup',method:'DELETE'}));
+await assert.rejects(browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup',method:'GET',username:'a:b'}));
+await browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup',method:'PUT',username:'test',password:'pw',body:new Blob(['test'])});
+assert.equal(calls.length,2);assert.equal(calls[1][1].headers.get('if-none-match'),'*');assert.equal(calls[1][1].headers.get('authorization'),'Basic dGVzdDpwdw==');assert.equal(calls[1][1].credentials,'omit');assert.equal(calls[1][1].redirect,'error');assert.equal(calls[1][1].cache,'no-store');
+await assert.rejects(browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'PUT',etag:'W/"weak"',body:new Blob(['test'])}));
+await assert.rejects(browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable?credential=x',method:'GET'}));
+await browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'PUT',body:new Blob(['test'])});assert.equal(calls.at(-1)[1].headers.get('if-none-match'),'*');
+await browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'PUT',etag:'"old"',body:new Blob(['test'])});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');
+await browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'GET',etag:'"old"'});assert.equal(calls.at(-1)[1].headers.get('if-none-match'),'"old"');assert.equal(calls.at(-1)[1].credentials,'omit');
+console.log(JSON.stringify({pass:'standalone-static-and-worker',base,assets:Object.keys(files).length,linkedModules:all.size,hashes:true,workerFixture:true,tamperRejected:true,offlineCache:true,unrelatedCachePreserved:true,fetchBoundary:true,explicitBackupTransport:true,portableConditionalTransport:true,browserBoot:false}));
+await browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup',method:'GET',bearer:'abc.DEF-123'});assert.equal(calls.at(-1)[1].headers.get('authorization'),'Bearer abc.DEF-123');
+await browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'PUT',bearer:'abc.DEF-123',etag:'"current"',body:new Blob(['test'])});assert.equal(calls.at(-1)[1].headers.get('authorization'),'Bearer abc.DEF-123');assert.equal(calls.at(-1)[1].headers.get('if-match'),'"current"');await assert.rejects(browser.__munloomPortableTransfer({url:'https://remote.invalid/a.munloom-portable',method:'GET',bearer:'abc',username:'test'}));await assert.rejects(browser.__munloomBackupTransfer({url:'https://remote.invalid/a.txtreader-backup',method:'GET',bearer:'abc\r\nInjected: x'}));console.log('STANDALONE_HTTPS_BEARER_PASS');
+
+await assert.rejects(browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-portable',method:'GET'}));
+await assert.rejects(browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-reading',method:'PUT',body:new Blob([new Uint8Array(2*1024**2+1)])}));
+await assert.rejects(browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-reading?secret=x',method:'GET'}));
+await browser.__munloomReadingTransfer({url:'https://remote.invalid/a.munloom-reading',method:'PUT',bearer:'fixture',etag:'"old"',body:new Blob(['fixture'])});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].headers.get('authorization'),'Bearer fixture');assert.equal(calls.at(-1)[1].credentials,'omit');assert.equal(calls.at(-1)[1].redirect,'error');console.log('STANDALONE_READING_TRANSPORT_PASS');
+await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',body:new Blob(['plaintext'])}));
+const profileEnvelope=new Blob(['MUNLOOM-ENCRYPTED/1\n',new Uint8Array(100)]);
+await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',etag:'"old"',body:profileEnvelope});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].redirect,'error');await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-reading',method:'GET'}));console.log('STANDALONE_PROFILE_TRANSPORT_PASS');

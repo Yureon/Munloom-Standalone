@@ -1,0 +1,290 @@
+{
+  "ar": {
+    "{v0}초": {
+      "before": "{v0} س",
+      "after": "{v0} ث"
+    },
+    "외 {v0}개": {
+      "before": "و {v0} أكثر",
+      "after": "و{v0} أخرى"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} مستبعد",
+      "after": "تم استبعاد {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "إنتخابات تنتهي في {v0}.",
+      "after": "ينتهي تحديد العناصر بعد {v0}."
+    }
+  },
+  "cs": {
+    "외 {v0}개": {
+      "before": "a {v0} dalších",
+      "after": "a dalších {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} vyloučeno",
+      "after": "Vyloučeno: {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Výběr vyprší v {v0}.",
+      "after": "Platnost výběru vyprší za {v0}."
+    }
+  },
+  "de": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} Sek."
+    },
+    "제외 {v0}개": {
+      "before": "{v0} ausgenommen",
+      "after": "{v0} ausgeschlossen"
+    }
+  },
+  "el": {
+    "{v0}초": {
+      "before": "{v0} σ",
+      "after": "{v0} δευτ."
+    },
+    "외 {v0}개": {
+      "before": "και {v0} ακόμη",
+      "after": "και άλλα {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} εξαιρουμένων",
+      "after": "Εξαιρέθηκαν {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Η επιλογή λήγει το {v0}.",
+      "after": "Η επιλογή λήγει σε {v0}."
+    }
+  },
+  "es": {
+    "선택 범위 {v0} 남음.": {
+      "before": "La selección expira en {v0}.",
+      "after": "La selección caduca en {v0}."
+    }
+  },
+  "fr": {
+    "선택 범위 {v0} 남음.": {
+      "before": "La sélection expire en {v0}.",
+      "after": "La sélection expire dans {v0}."
+    },
+    "{v0} · 진행 {v1}%{v2}": {
+      "before": "{v0} · Progrès {v1}%{v2}",
+      "after": "{v0} · Progression {v1}%{v2}"
+    }
+  },
+  "hi": {
+    "{v0}초": {
+      "before": "{v0} एस",
+      "after": "{v0} सेकंड"
+    },
+    "외 {v0}개": {
+      "before": "और {v0} अधिक",
+      "after": "और {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} बाधित",
+      "after": "{v0} बाहर किए गए"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "चयन {v0} में समाप्त होता है.",
+      "after": "चयन की अवधि {v0} में समाप्त होगी।"
+    }
+  },
+  "id": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} dtk"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} tidak",
+      "after": "{v0} dikecualikan"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Pemilihan berakhir pada {v0}.",
+      "after": "Pilihan kedaluwarsa dalam {v0}."
+    },
+    "{v0} · 진행 {v1}%{v2}": {
+      "before": "{v0} · Kemajuan {v1}%{v2}",
+      "after": "{v0} · Progres {v1}%{v2}"
+    }
+  },
+  "it": {
+    "선택 범위 {v0} 남음.": {
+      "before": "La selezione scade nel {v0}.",
+      "after": "La selezione scade tra {v0}."
+    }
+  },
+  "ms": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} saat"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} tidak termasuk",
+      "after": "{v0} dikecualikan"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Pilihan tamat pada {v0}.",
+      "after": "Tempoh pilihan tamat dalam {v0}."
+    }
+  },
+  "nl": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} sec"
+    },
+    "외 {v0}개": {
+      "before": "en {v0} meer",
+      "after": "en nog {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "De selectie loopt in {v0} af.",
+      "after": "De selectie verloopt over {v0}."
+    }
+  },
+  "pl": {
+    "외 {v0}개": {
+      "before": "i {v0} więcej",
+      "after": "i jeszcze {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} wykluczone",
+      "after": "Wykluczono: {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Wybiór wygasa w {v0}.",
+      "after": "Wybór wygaśnie za {v0}."
+    }
+  },
+  "pt-br": {
+    "제외 {v0}개": {
+      "before": "{v0} excluído",
+      "after": "{v0} excluídos"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "A selecção expira em {v0}.",
+      "after": "A seleção expira em {v0}."
+    }
+  },
+  "ro": {
+    "외 {v0}개": {
+      "before": "și {v0} mai mult",
+      "after": "și încă {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} excluse",
+      "after": "Excluse: {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Selecția expiră în {v0}.",
+      "after": "Selecția expiră peste {v0}."
+    }
+  },
+  "ru": {
+    "외 {v0}개": {
+      "before": "и еще {v0}",
+      "after": "и ещё {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} исключено",
+      "after": "Исключено: {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Выбор истекает в {v0}.",
+      "after": "Срок действия выбора истекает через {v0}."
+    }
+  },
+  "sv": {
+    "외 {v0}개": {
+      "before": "och {v0} fler",
+      "after": "och {v0} till"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} Exkluderat",
+      "after": "{v0} uteslutna"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Urvalet löper ut i {v0}.",
+      "after": "Urvalet upphör att gälla om {v0}."
+    },
+    "{v0} · 진행 {v1}%{v2}": {
+      "before": "{v0} · Framsteg {v1}%{v2}",
+      "after": "{v0} · Förlopp {v1}%{v2}"
+    }
+  },
+  "th": {
+    "{v0}초": {
+      "before": "{v0} ซ",
+      "after": "{v0} วินาที"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} ไม่รวม",
+      "after": "ยกเว้น {v0} รายการ"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "การคัดเลือกหมดอายุในปี {v0}",
+      "after": "การเลือกจะหมดอายุในอีก {v0}"
+    }
+  },
+  "tr": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} sn"
+    },
+    "외 {v0}개": {
+      "before": "ve {v0} daha",
+      "after": "ve {v0} tane daha"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} hariç",
+      "after": "{v0} hariç tutuldu"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Seçim {v0} ' de sona erer.",
+      "after": "Seçimin süresi {v0} sonra dolacak."
+    },
+    "{v0} · 진행 {v1}%{v2}": {
+      "before": "{v0} · İlerleme {v1}%{v2}",
+      "after": "{v0} · İlerleme %{v1}{v2}"
+    }
+  },
+  "uk": {
+    "외 {v0}개": {
+      "before": "і {v0} більше",
+      "after": "і ще {v0}"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} виключено",
+      "after": "Виключено: {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Вибір закінчується в {v0} році.",
+      "after": "Термін дії вибору спливає через {v0}."
+    }
+  },
+  "vi": {
+    "{v0}초": {
+      "before": "{v0} s",
+      "after": "{v0} giây"
+    },
+    "외 {v0}개": {
+      "before": "và {v0} hơn",
+      "after": "và {v0} mục khác"
+    },
+    "제외 {v0}개": {
+      "before": "{v0} trừ",
+      "after": "Đã loại trừ {v0}"
+    },
+    "선택 범위 {v0} 남음.": {
+      "before": "Sự lựa chọn hết hạn vào năm {v0}.",
+      "after": "Vùng chọn sẽ hết hạn sau {v0}."
+    },
+    "{v0} · 진행 {v1}%{v2}": {
+      "before": "{v0} · Tiến trình {v1}%{v2}",
+      "after": "{v0} · Tiến độ {v1}%{v2}"
+    }
+  }
+}

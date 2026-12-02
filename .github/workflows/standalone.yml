@@ -1,0 +1,127 @@
+name: Standalone PWA
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to GitHub Pages after all browser checks pass (default branch only)
+        type: boolean
+        default: false
+      base:
+        description: Optional path override (e.g. / for custom domain; blank derives repository path)
+        type: string
+        default: ''
+  push:
+    paths: ['public/**', 'tools/standalone/**', '.github/workflows/standalone.yml']
+  pull_request:
+    paths: ['public/**', 'tools/standalone/**', '.github/workflows/standalone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: standalone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Build and validate static target
+        run: |
+          python3 tools/standalone/build.py --base /munloom-qa/ --output "$RUNNER_TEMP/standalone-qa"
+          node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node --experimental-vm-modules tools/standalone/remote-storage-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/remote-library-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+      - name: Install browser QA
+        run: |
+          python3 -m venv "$RUNNER_TEMP/standalone-browser"
+          "$RUNNER_TEMP/standalone-browser/bin/pip" install playwright==1.57.0
+          "$RUNNER_TEMP/standalone-browser/bin/python" -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Real static-only browser and offline test
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/standalone-browser-evidence"
+          timeout --kill-after=10s 660s "$RUNNER_TEMP/standalone-browser/bin/python" -u tools/standalone/browser-smoke.py "$RUNNER_TEMP/standalone-qa" --browser ${{ matrix.browser }} --evidence-dir "$RUNNER_TEMP/standalone-browser-evidence" 2>&1 | tee "$RUNNER_TEMP/standalone-browser-evidence/run.log"
+      - name: Upload browser qualification evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: standalone-browser-${{ matrix.browser }}-evidence
+          path: ${{ runner.temp }}/standalone-browser-evidence
+          if-no-files-found: ignore
+  build:
+    needs: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Build for target deployment path
+        env:
+          REQUESTED_BASE: ${{ inputs.base }}
+        run: |
+          repo="${GITHUB_REPOSITORY##*/}"
+          base="${REQUESTED_BASE:-/$repo/}"
+          if [[ -z "$REQUESTED_BASE" && "${repo,,}" == "${GITHUB_REPOSITORY_OWNER,,}.github.io" ]]; then base=/; fi
+          python3 tools/standalone/build.py --base "$base" --output "$RUNNER_TEMP/standalone-site"
+          node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node --experimental-vm-modules tools/standalone/remote-storage-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/remote-library-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          (cd "$RUNNER_TEMP/standalone-site" && zip -q -r "$RUNNER_TEMP/munloom-standalone.zip" .)
+          (cd "$RUNNER_TEMP" && sha256sum munloom-standalone.zip > munloom-standalone-SHA256SUMS.txt)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: munloom-standalone
+          path: |
+            ${{ runner.temp }}/munloom-standalone.zip
+            ${{ runner.temp }}/munloom-standalone-SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Package Pages artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/standalone-site
+          include-hidden-files: true
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy qualified static artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

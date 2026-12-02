@@ -1,0 +1,8 @@
+{
+  "name": "txt-reader-native-image-deps",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

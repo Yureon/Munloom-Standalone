@@ -1,0 +1,74 @@
+/* v1086: titles and configurable actions share a single header row. */
+#toolbar .toolbar-bar[data-control-header]{display:block!important;padding:8px 12px!important;min-width:0;width:100%;box-sizing:border-box}
+
+#toolbar .toolbar-bar[data-control-header] .toolbar-button-spacer{display:none}
+/* Allow three full rows in a short viewport when space permits. Longer
+   layouts scroll within the slots, leaving room for the shelf or reader. */
+#toolbar .control-toolbar-actions[data-slot-layout],#sidebar .library-header-actions[data-slot-layout]{
+ display:grid!important;grid-template-columns:repeat(var(--control-columns),minmax(0,1fr));
+ gap:var(--control-row-gap,6px)!important;min-width:0;box-sizing:border-box;align-items:stretch;align-content:start;
+ max-height:min(320px,max(144px,40dvh),max(44px,calc(var(--app-vh,100dvh) - var(--control-toolbar-reserve))));
+ overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;
+}
+#toolbar .control-toolbar-actions[data-slot-layout]{
+ flex:1 1 0;
+ --control-toolbar-reserve:calc(var(--reader-top-safe-inset,0px) + var(--safe-h,20px) + max(var(--reader-bottom-safe-extra,0px),env(safe-area-inset-bottom,0px)) + 112px);
+}
+#sidebar .library-header-actions[data-slot-layout]{
+ --control-toolbar-reserve:calc(154px + var(--app-safe-top,env(safe-area-inset-top,0px)) + env(safe-area-inset-bottom,0px));
+}
+#toolbar [data-slot-layout] [data-control-hidden="true"],#sidebar .library-header-actions[data-slot-layout] [data-control-hidden="true"]{display:none!important}
+[data-slot-layout] [data-control-slot],#toolbar .control-toolbar-actions[data-slot-layout] [data-control-slot]{grid-row:var(--control-row)!important;grid-column:var(--control-column)/span var(--control-span)!important;order:0!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;height:44px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px!important;justify-content:center}
+#toolbar [data-slot-layout] .tbtn[data-control-slot]:not([hidden]):not([data-control-hidden="true"]){display:flex!important;align-items:center}
+[data-slot-layout] [hidden]{display:none!important}
+#sidebar .sb-header-row[data-control-header]{flex-wrap:nowrap!important;align-items:flex-start;gap:12px;min-width:0}
+#sidebar .sb-header-row[data-control-header] .library-location{flex:0 1 clamp(86px,16vw,200px);min-width:56px;min-height:44px}
+#sidebar .sb-header-row[data-control-header] .library-header-actions{flex:1 1 0;max-width:100%;min-width:0}
+.library-header-actions[data-slot-layout] #library-header-extra,.library-header-actions[data-slot-layout] #library-header-more-btn{display:none!important}
+.library-header-actions[data-slot-layout] .library-settings-link[data-control-span="1"] .library-settings-label{display:none}
+.library-header-actions[data-slot-layout] .library-settings-link:not([data-control-span="1"]) .library-settings-label{display:inline}
+.library-header-actions[data-slot-layout] .library-adult-toggle{gap:4px}
+.control-toolbar-menu-button{font-size:20px;line-height:1;font-weight:700}
+.control-toolbar-menu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 14px 48px #0005;font:14px/1.5 var(--font-ui);overflow:auto;box-sizing:border-box}
+.control-toolbar-menu::backdrop{background:#0004}
+.control-toolbar-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.control-toolbar-menu-close{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit;cursor:pointer}
+.control-toolbar-menu-list{display:grid;gap:4px;padding:8px;max-height:min(56dvh,440px);overflow-y:auto;overscroll-behavior:contain}
+.control-toolbar-menu-item,.control-toolbar-menu-edit{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:left;text-decoration:none;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.control-toolbar-menu-item:hover,.control-toolbar-menu-item:focus-visible,.control-toolbar-menu-edit:hover,.control-toolbar-menu-edit:focus-visible{background:var(--bg2);border-color:var(--accent2);outline:none}
+.control-toolbar-menu-item:disabled{opacity:.45;cursor:default}
+.control-toolbar-menu-item[role="switch"]::after{content:'꺼짐';margin-left:auto;color:var(--text3);font-size:12px}
+.control-toolbar-menu-item[role="switch"][aria-checked="true"]::after{content:'켜짐';color:var(--accent2)}
+.control-toolbar-menu-edit{border-radius:0;border-top:1px solid var(--border);padding:12px 20px;color:var(--accent2)}
+.control-toolbar-menu-empty{margin:8px;color:var(--text3);font-size:13px;line-height:1.6}
+#list-action-sheet .las-actions-critical:has(>:only-child){padding-top:4px}
+#list-action-sheet .las-actions [data-control-hidden="true"],#list-action-sheet .las-submenu-actions [data-control-hidden="true"]{display:none!important}
+@media(max-width:599px){
+ #toolbar .toolbar-bar[data-control-header]{gap:8px!important;padding:6px 8px!important}
+ 
+ #toolbar .control-toolbar-actions[data-slot-layout],#sidebar .library-header-actions[data-slot-layout]{--control-row-gap:4px}
+ #sidebar .sb-header-row[data-control-header]{gap:8px}
+ #sidebar .sb-header-row[data-control-header] .library-location{flex-basis:64px;gap:0}
+ #sidebar .sb-header-row[data-control-header] .library-location-icon,#sidebar .sb-header-row[data-control-header] .library-location-caption{display:none}
+ #sidebar .sb-header-row[data-control-header] .library-location h1{font-size:18px!important;line-height:1.3}
+}
+@media(max-width:980px){
+ #sidebar .library-header-actions[data-slot-layout]{
+  --control-toolbar-reserve:calc(244px + var(--app-safe-top,env(safe-area-inset-top,0px)) + env(safe-area-inset-bottom,0px));
+ }
+}
+/* In short landscape windows, pair the secondary rows as on desktop. */
+@media(min-width:460px) and (max-width:980px) and (max-height:500px){
+ body[data-client-profile="library"] .sb-header:has(.library-header-actions[data-slot-layout]),
+ body[data-client-profile="library"].library-shelf-mode.library-header-compact .sb-header:has(.library-header-actions[data-slot-layout]){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"heading heading" "search view" "scope status" "chips chips";
+ }
+ #sidebar .library-header-actions[data-slot-layout]{
+  --control-toolbar-reserve:calc(154px + var(--app-safe-top,env(safe-area-inset-top,0px)) + env(safe-area-inset-bottom,0px));
+ }
+}
+
+/* v1087: the filename occupies the same editable grid as reader actions. */
+#toolbar .control-toolbar-actions[data-slot-layout] #toolbar-title{display:block;align-self:stretch;border:none;background:transparent;text-align:left;line-height:32px;font-size:13px!important;font-weight:500;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.control-toolbar-file{margin:4px 6px 8px;padding:6px;color:var(--text2);font-size:12px;line-height:1.6;overflow-wrap:anywhere}

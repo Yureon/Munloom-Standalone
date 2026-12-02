@@ -1,0 +1,18 @@
+/* Loaded only when an illustration is explicitly opened. */
+.reader-image-viewer{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.92);display:flex;align-items:stretch;justify-content:center;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.reader-image-viewer-dialog{display:flex;flex-direction:column;min-width:0;width:100%;max-width:1200px;color:#f8f8f8;overflow:hidden}
+.reader-image-viewer-header{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 12px}
+.reader-image-viewer-header strong{margin-right:auto;font-size:15px}
+.reader-image-viewer-header button{border:1px solid #707070;color:#fff;background:#252525;border-radius:8px;min-height:40px;padding:6px 12px;font:inherit}
+.reader-image-viewer-header button:focus-visible{outline:2px solid #a2cbff;outline-offset:2px}
+.reader-image-viewer-stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:safe center;overscroll-behavior:contain}
+.reader-image-viewer-image{display:block;max-width:100%;max-height:100%;height:auto;width:auto;object-fit:contain;flex:none}
+.reader-image-viewer-image.reader-image-viewer-native-pixel{width:var(--reader-image-native-width);max-width:none;max-height:none}
+.reader-image-viewer-info{font-size:12px;line-height:1.5;color:#d5d5d5;margin:0;padding:8px 14px 14px;text-align:center;overflow-wrap:anywhere}
+@media (max-width:420px){.reader-image-viewer-header{gap:5px}.reader-image-viewer-header button{font-size:12px;padding:6px 9px}.reader-image-viewer-header strong{font-size:13px}}
+
+.reader-image-viewer-stage{touch-action:pan-x pan-y}
+
+.reader-image-viewer-header button[hidden]{display:none}
+.reader-image-viewer-half-frame{flex:none;overflow:hidden;max-width:none;max-height:none}
+.reader-image-viewer-half-frame[data-half="right"] img{transform:translateX(-50%)}

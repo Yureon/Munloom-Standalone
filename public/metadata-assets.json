@@ -1,0 +1,8 @@
+{
+  "revision": "df35d2d9752b",
+  "metadata-page-move": "features/metadata-page-move.77f9ee235d8e.mjs",
+  "metadata-page-selection": "features/metadata-page-selection.7808f98f9fd6.mjs",
+  "entry": "metadata-page.067a769fd191.mjs",
+  "startupEntry": "bundles/metadata-page.mjs",
+  "assetRevision": "e1bbfc36556f"
+}

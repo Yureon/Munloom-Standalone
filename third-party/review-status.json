@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "source_publication": "conditional",
+  "image_publication": "blocked",
+  "blockers": [
+    "Exact notices and component copyright for checked-in Rust/WASM and pinned Rust build remain to be collected before public source release",
+    "Private-data, nested asset and Git history review remains a maintainer release check",
+    "Exact runtime image, Chrome for Testing, Debian, LGPL/libvips corresponding source and redistribution conditions remain pending for image publication"
+  ],
+  "edition": "public-custom-providers",
+  "source_blockers": [
+    "Exact Rust/WASM upstream notices and component-specific attribution",
+    "Maintainer private-data and Git history review"
+  ],
+  "image_blockers": [
+    "Exact runtime image inventory, notices and corresponding source",
+    "Chrome for Testing, headless shell and FFmpeg redistribution review",
+    "Exact libvips platform package LGPL notices, source and replacement/relinking conditions"
+  ],
+  "resolved_for_source": [
+    "Maintainer declares ChatGPT-generated icons and translations; no independently identified third-party asset pack",
+    "esbuild platform executables are not included in source ZIP",
+    "libvips installed binaries and complete browser/runtime closure are not included in source ZIP"
+  ],
+  "provenance_followups": [
+    "Vendor exact upstream tarballs and reproducible build recipe not independently reproduced; embedded MIT/BSD notices retained"
+  ],
+  "notice": "Current scoped review; historical inventory and npm evidence snapshots unchanged. No legal clearance or GHCR authorization.",
+  "evidence_collection": "Browser/runtime image evidence, Rust revision notices and vendor provenance workflow added; execution and manual review pending.",
+  "document_review_2026_12_01": {
+    "source": "Dependency references and bundled permissive browser code are compatible with commercial redistribution subject to notices. Complete WASM component notice bundle remains unresolved.",
+    "image": "Exact installed browser, Debian packages and LGPL source/relinking obligations remain unresolved; publishing gate retained."
+  }
+}

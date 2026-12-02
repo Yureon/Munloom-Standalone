@@ -1,0 +1,144 @@
+import {isRangeComic,isRangeIllustrated,isRangeText,isRangeEpub,isRangeSource,RANGE_MAX} from './remote-range.mjs';
+import {scanCachedRangeText} from './text-cache.mjs';
+import {decodeAndHashLocalFile} from './scripts/rebuild/local/library-store.mjs';
+import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
+import {openLocalComic,localComicContent} from './scripts/rebuild/local/cbz-import.mjs';
+import {extractEpub} from './scripts/rebuild/local/epub-import.mjs';
+import {prepareIllustratedZip} from './scripts/rebuild/local/illustrated-import.mjs';
+import {builtin,matchedSuffix} from './scripts/rebuild/shared/illustrated-preset-rules.mjs';
+import {LocalChunkIndex} from './scripts/rebuild/local/segment-index.mjs';
+// Separate catalog: never publish a handle or a temporary File into the existing
+// segmented library. The ordinary server/local reader and backups stay unchanged.
+export const DIRECT_LIMIT=32*1024**2;
+const tokenPattern=/^[a-f0-9]{64}$/;
+export const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+export const isDirectTxt=name=>/\.te?xt$/i.test(name||'');
+export const isDirectSource=name=>/\.(?:te?xt|epub|cbz|zip)$/i.test(name||'');
+export const ARCHIVE_LIMIT=128*1024**2;
+export const sourceLimit=name=>isDirectTxt(name)?DIRECT_LIMIT:ARCHIVE_LIMIT;
+export async function hashBlob(blob,signal){const hash=new SHA256Stream(),reader=blob.stream().getReader();try{for(;;){signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;hash.update(value);}return hash.digestHex();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}}
+const nameFor=token=>{if(!tokenPattern.test(token))throw Error('Invalid source ID');return token+'.txt';};
+let opening;
+function db(){
+ if(!opening)opening=new Promise((resolve,reject)=>{
+  const r=indexedDB.open('munloom-standalone-sources-v1',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('sources',{keyPath:'token'});
+  r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Source catalog is locked. Close other app tabs.'));
+  r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};
+ }).catch(e=>{opening=null;throw e;});return opening;
+}
+async function op(mode,run){const database=await db();return new Promise((resolve,reject)=>{const tx=database.transaction('sources',mode);let value;tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Source catalog write failed'));try{const r=run(tx.objectStore('sources'));r.onsuccess=()=>{value=r.result;};}catch(e){tx.abort();reject(e);}});}
+export const listSources=()=>op('readonly',s=>s.getAll());
+export const getSource=token=>tokenPattern.test(token)?op('readonly',s=>s.get(token)):Promise.resolve(undefined);
+export const saveSource=record=>{nameFor(record.token);return op('readwrite',s=>s.add(record));};
+export const forgetSource=token=>{nameFor(token);return op('readwrite',s=>s.delete(token));};
+export async function permission(handle,{prompt=false}={}){
+ if(!handle)return false;
+ if(prompt&&typeof handle.requestPermission==='function')return await handle.requestPermission({mode:'read'})==='granted';
+ if(typeof handle.queryPermission==='function')return await handle.queryPermission({mode:'read'})==='granted';
+ // Some implementations have no permission methods. Actual file reads still
+ // enforce the browser's access policy; never grant write access.
+ return true;
+}
+export async function parseDirect(file,token,{expectedHash='',encoding='auto',signal}={}){
+ nameFor(token);
+ if(!isDirectSource(file?.name)||!Number.isSafeInteger(file?.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Direct TXT limit: 32 MiB; EPUB/CBZ/ZIP limit: 128 MiB. Use ordinary import for larger files.');
+ const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:file.lastModified||0,addedAt:0,metadataVersion:0,storageMode:'standalone-direct'};
+ const validate=hash=>{if(expectedHash&&expectedHash!==hash)throw Error('Original file changed. Remove the connection and link it again to avoid using stale reading coordinates.');};
+ let text,hash,actual,illustrations=[],assetSource,metadata;
+ if(isDirectTxt(file.name)){
+  ({text,hash,encoding:actual}=await decodeAndHashLocalFile(file,encoding));validate(hash);
+ }else{
+  // Archive identity includes images and ZIP structure, not only text.
+  hash=await hashBlob(file,signal);validate(hash);
+  if(/\.epub$/i.test(file.name)){
+   let entity;
+   const result=await extractEpub(file,{signal,parseXml:source=>new DOMParser().parseFromString(source,'application/xml'),decodeEntity:(_name,value)=>{entity??=document.createElement('textarea');entity.innerHTML=value;return entity.value;}});
+   const decoded=await decodeAndHashLocalFile(new File(result.parts,'body.txt'),'utf-8');text=decoded.text;actual=decoded.encoding;metadata=result.metadata;illustrations=result.illustrations;
+   assetSource={sizes:result.assets.map(b=>b.size),read:i=>result.assets[i]};
+  }else if(matchedSuffix(builtin,file.name)){
+   const result=await prepareIllustratedZip(file,builtin,{signal});text=result.text;actual='utf-8';illustrations=result.illustrations;assetSource=result.assetSource;
+  }else{
+   const imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip});
+   const book={...base,contentHash:hash,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{})};
+   return {book,comic,...localComicContent(book,comic.count)};
+  }
+ }
+ signal?.throwIfAborted();if(!text?.length)throw Error('No readable text');
+ const index=new LocalChunkIndex();for(let offset=0;offset<text.length;offset+=65536)index.add(text.slice(offset,offset+65536));
+ const book={...base,...metadata,chars:text.length,contentHash:hash,encoding:actual,illustrationCount:assetSource?.sizes.length||0};
+ const manifest=index.finish(id,hash);if(illustrations.length)manifest.illustrations=illustrations;
+ return {book,text,manifest,assetSource};
+}
+export async function registerLinked(handle){
+ if(handle?.kind!=='file'||!isDirectSource(handle.name))throw Error('Select a supported reading file.');
+ const token=newToken(),file=await handle.getFile(),parsed=await parseDirect(file,token);
+ const record={token,kind:'linked',name:file.name,hash:parsed.book.contentHash,handle,createdAt:Date.now()};await saveSource(record);return record;
+}
+export async function registerFolder(handle){if(handle?.kind!=='directory')throw Error('Select a folder.');const record={token:newToken(),kind:'folder',name:handle.name,handle,createdAt:Date.now()};await saveSource(record);return record;}
+async function vault(){const root=await navigator.storage.getDirectory();return root.getDirectoryHandle('munloom-standalone-vault-v1',{create:true});}
+export async function registerOpfs(file,{token=newToken(),expectedHash='',signal}={}){
+ const parsed=await parseDirect(file,token,{expectedHash,signal}),dir=await vault(),name=nameFor(newToken());
+ let writer;
+ try{const h=await dir.getFileHandle(name,{create:true});writer=await h.createWritable();await file.stream().pipeTo(writer);writer=null;signal?.throwIfAborted();
+  const record={token,kind:'opfs',name:file.name,hash:parsed.book.contentHash,size:file.size,vaultName:name,createdAt:Date.now()};await saveSource(record);return record;
+ }catch(e){await writer?.abort?.().catch(()=>{});await dir.removeEntry(name).catch(()=>{});throw e;}
+}
+function vaultName(record){const name=record.vaultName||nameFor(record.token);if(!/^[a-f0-9]{64}\.txt$/.test(name))throw Error('Invalid vault name');return name;}
+export async function sourceFile(record){
+ if(record?.kind==='linked'){if(!await permission(record.handle))throw Error('File permission expired. Reopen it from the connected library.');return record.handle.getFile();}
+ if(record?.kind==='opfs'){const file=await (await (await vault()).getFileHandle(vaultName(record))).getFile();return new File([file],record.name,{type:file.type,lastModified:file.lastModified});}
+ throw Error('Source unavailable.');
+}
+export async function removeSource(record){
+ // Unpublish before deleting an app-owned copy; never delete external files.
+ await forgetSource(record.token);
+ if(record.kind==='opfs')try{await (await vault()).removeEntry(vaultName(record));}catch(e){if(e.name!=='NotFoundError')throw Error('Catalog entry removed; OPFS cleanup failed. The original import is unaffected.',{cause:e});}
+}
+export async function parseRemoteComic(file,token,{signal}={}){
+ nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeComic(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote comic source');
+ // This hash-shaped value is a revision identity, NOT a digest of unread bytes.
+ const id='local-'+token,imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip,dimensionRevision:token});
+ const book={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-remote-range',contentHash:token,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{})};
+ return {book,comic,...localComicContent(book,comic.count)};
+}
+// Text and illustrated ZIP preserve the exact local parser and UTF-16 offsets.
+export async function parseRemoteSource(file,token,{signal}={}){
+ nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeSource(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote source');
+ if(isRangeComic(file.name))return parseRemoteComic(file,token,{signal});
+ const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-remote-range'};
+ if(isRangeText(file.name)){
+  const result=await scanCachedRangeText(file,id,{signal});return {book:{...base,chars:result.chars,contentHash:result.hash,encoding:result.encoding,illustrationCount:0},manifest:result.manifest,readTextRange:result.readTextRange};
+ }
+ // The existing illustrated parser admits a 32 MiB text entry. Split only
+ // oversized underlying byte ranges, retaining its original CRC validation.
+ let rangeError;
+ const source={name:file.name,size:file.size,async readRange(start,end,readSignal){try{const active=readSignal||signal;const parts=[];for(let at=start;at<end;at+=RANGE_MAX){active?.throwIfAborted();parts.push(await file.readRange(at,Math.min(end,at+RANGE_MAX),active));}return new Blob(parts);}catch(e){rangeError=e;throw e;}}};
+ if(isRangeEpub(file.name)){
+  let entity;
+  const result=await extractEpub(source,{signal,lazyImages:true,parseXml:xml=>new DOMParser().parseFromString(xml,'application/xml'),decodeEntity:(_name,value)=>{entity??=document.createElement('textarea');entity.innerHTML=value;return entity.value;}});
+  if(rangeError)throw rangeError;if(file.closed)throw Error('Remote EPUB connection closed during extraction');signal?.throwIfAborted();
+  const decoded=await decodeAndHashLocalFile(new File(result.parts,'body.txt'),'utf-8');const index=new LocalChunkIndex();for(let at=0;at<decoded.text.length;at+=65536)index.add(decoded.text.slice(at,at+65536));
+  const manifest=index.finish(id,token);if(result.illustrations.length)manifest.illustrations=result.illustrations;
+  return {book:{...base,...result.metadata,chars:decoded.text.length,contentHash:token,encoding:decoded.encoding,illustrationCount:result.assets.length},text:decoded.text,manifest,assetSource:{sizes:result.assets.map(b=>b.size),read:i=>result.assets[i]?.read()}};
+ }
+ if(!isRangeIllustrated(file.name))throw Error('Unsupported remote range format');
+ const result=await prepareIllustratedZip(source,builtin,{signal});if(!result.text?.length)throw Error('No readable text');
+ const index=new LocalChunkIndex();for(let at=0;at<result.text.length;at+=65536)index.add(result.text.slice(at,at+65536));
+ const manifest=index.finish(id,token);manifest.illustrations=result.illustrations;
+ return {book:{...base,chars:result.text.length,contentHash:token,encoding:'utf-8',illustrationCount:result.assetSource.sizes.length},text:result.text,manifest,assetSource:result.assetSource};
+}
+export async function readerSource(id){
+ const url=new URL(location.href),mode=url.searchParams.get('standaloneSource'),token=url.searchParams.get('sourceToken');
+ if(!tokenPattern.test(token||'')||id!=='local-'+token)throw Error('Invalid direct source.');
+ if(mode==='temporary'){
+  // A volatile File is held only by the shelf which owns this iframe. A copied
+  // URL or a new tab cannot retrieve it. No persistent payload or shelf entry.
+  let file;try{if(parent!==window)file=parent.__munloomTemporarySource?.(window,token);}catch{}
+  if(!file)throw Error('Temporary file expired. Select it again from the library.');
+  return file.kind==='remote-range'?parseRemoteSource(file,token):parseDirect(file,token);
+ }
+ if(!['linked','opfs'].includes(mode))throw Error('Invalid direct source mode.');
+ const record=await getSource(token);if(!record||record.kind!==mode)throw Error('Source removed. Return to the library.');
+ return parseDirect(await sourceFile(record),token,{expectedHash:record.hash});
+}

@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const js=fs.readFileSync('public/scripts/rebuild/features/txt-download.mjs','utf8');
+const old=[...js.matchAll(/url\(\s*["']?([^\s)'";]+)["']?\s*\)/g)].map(m=>m[1]);
+const sandbox={URL,Request,Response,Headers,AbortController,DOMException,setTimeout,clearTimeout,self:{location:{origin:'https://reader.test'},addEventListener(){}}};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync('public/sw.js','utf8'),sandbox);
+assert(old.some(path=>path.includes('episodeId')),'fixture must expose a JavaScript function falsely seen as a CSS URL');
+assert.deepEqual(Array.from(sandbox.cssResourceReferences(js,'https://reader.test/scripts/download.mjs')),[]);
+assert.deepEqual(Array.from(sandbox.cssResourceReferences('.cover{background:url(../icon/cover.png)} .text{src:url(data:font/x)}','https://reader.test/styles/app.css')),['../icon/cover.png']);
+console.log(JSON.stringify({pass:'v1077-css-url-regression',oldFalseResources:old,javaScriptCallsExcluded:true,realCssAssetsRetained:true}));

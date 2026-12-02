@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=auto">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Munloom">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon/apple-icon-180x180.png?v=rebuild-v1222&amp;brand=munloom">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon/favicon-32x32.png?v=rebuild-v1222&amp;brand=munloom">
+<link rel="icon" type="image/png" sizes="16x16" href="/icon/favicon-16x16.png?v=rebuild-v1222&amp;brand=munloom">
+<link rel="manifest" href="/manifest.json?v=rebuild-v1222&amp;brand=munloom">
+<meta name="theme-color" content="#000000">
+  <meta name="txt-reader-entry-revision" content="e1bbfc36556f">
+  <link rel="preload" as="style" href="/local-assets/e1bbfc36556f/styles/update-banner.css?v=rebuild-v1222" data-update-banner-critical="v651">
+  <script data-cfasync="false" src="/service-worker-register.js?v=rebuild-v1222"></script>
+  <script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/pwa-status-bar.js?v=rebuild-v1222"></script>
+  <script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/local-appearance-boot.js?v=rebuild-v1222"></script>
+  <link href="/local-assets/e1bbfc36556f/styles/non-auth-autofill-guard.css?v=rebuild-v1222" rel="stylesheet">
+  <script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/non-auth-autofill-guard.js?v=rebuild-v1222"></script>
+  <link href="/local-assets/e1bbfc36556f/styles/update-banner.css?v=rebuild-v1222" rel="stylesheet" data-update-banner-full="v651">
+<title>로컬 서재 · Munloom</title>
+<link href="/local-assets/e1bbfc36556f/styles/app.css?v=rebuild-v1222" rel="stylesheet" data-library-entry-style>
+<link href="/local-assets/e1bbfc36556f/styles/app-reader-core.css?v=rebuild-v1222" rel="stylesheet" data-app-reader-core="v840">
+<link href="/local-assets/e1bbfc36556f/styles/library-shell-base.css?v=rebuild-v1222" rel="stylesheet" data-library-css-split="v872-library-shell-base">
+<link href="/local-assets/e1bbfc36556f/styles/app-reader-fullscreen.css?v=rebuild-v1222" rel="stylesheet" data-app-reader-fullscreen="v838">
+<link href="/local-assets/e1bbfc36556f/styles/app-late-overrides.css?v=rebuild-v1222" rel="stylesheet" data-app-late-overrides="v838">
+<link href="/local-assets/e1bbfc36556f/styles/app-overlay-core.css?v=rebuild-v1222" rel="stylesheet" data-app-overlay-core="v793">
+<link href="/local-assets/e1bbfc36556f/styles/library-core.css?v=rebuild-v1222" rel="stylesheet" data-library-core-css="v760" data-library-entry-style>
+<link href="/local-assets/e1bbfc36556f/styles/ux-v749.css?v=rebuild-v1222" rel="stylesheet" data-ux-v749="true">
+<link href="/local-assets/e1bbfc36556f/styles/library-ux-v749.css?v=rebuild-v1222" rel="stylesheet" data-library-css-split="v872-ux-v749">
+<link href="/local-assets/e1bbfc36556f/styles/ux-v751.css?v=rebuild-v1222" rel="stylesheet" data-ux-v751="true">
+<link href="/local-assets/e1bbfc36556f/styles/library-ux-v747.css?v=rebuild-v1222" rel="stylesheet" data-library-ux-v747="true">
+<link href="/local-assets/e1bbfc36556f/styles/library-page.css?v=rebuild-v1222" rel="stylesheet" data-library-page-css="v701" data-library-entry-style>
+<link href="/local-assets/e1bbfc36556f/styles/theme-contract.css?v=rebuild-v1222" rel="stylesheet" data-theme-contract="v726">
+<meta content="light dark" name="color-scheme">
+  <link href="/local-assets/e1bbfc36556f/styles/scroll-to-top.css?v=rebuild-v1222" rel="stylesheet">
+  <script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/scroll-to-top.js?v=rebuild-v1222" defer></script>
+<link rel="stylesheet" href="/local-assets/e1bbfc36556f/styles/skeleton-v675.css?v=rebuild-v1222">
+  <link rel="stylesheet" href="/local-assets/e1bbfc36556f/styles/library-tree-paging.css?v=rebuild-v1222">
+<link rel="stylesheet" href="/local-assets/e1bbfc36556f/styles/dialog-layout.css?v=rebuild-v1222">
+  <script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/keyboard-navigation.js?v=rebuild-v1222" defer></script>
+<link rel="stylesheet" href="/local-assets/e1bbfc36556f/styles/gamepad-navigation.css?v=rebuild-v1222">
+<!-- LOCAL_LIBRARY_CRITICAL_CSS_START -->
+<style data-local-library-critical>
+/* The header, cards, menus and settings use the server shelf's own styles. */
+body[data-local-reader] [data-local-unavailable]{display:none!important}
+body[data-local-reader] .library-scope-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.local-capacity-trigger{display:flex;align-items:center;gap:7px;min-height:36px}
+.local-capacity-track{display:block;width:64px;height:6px;background:var(--bg3,#8885);overflow:hidden;border-radius:8px}
+.local-capacity-track>span{display:block;height:100%;background:var(--accent);border-radius:inherit}
+@media(max-width:440px){.local-capacity-track{width:40px}}
+@media(max-width:480px){
+ body[data-local-reader] #sidebar .sb-header-row[data-control-header]{gap:6px}
+ body[data-local-reader] #sidebar .sb-header-row[data-control-header] .library-location{flex:0 0 84px;min-width:84px}
+ body[data-local-reader] #sidebar .library-location h1{font-size:18px!important}
+ body[data-local-reader] #sidebar .library-location-caption,body[data-local-reader] #sidebar .library-location-icon{display:none}
+ body[data-local-reader] .library-header-actions[data-slot-layout] .library-settings-link .library-settings-label,body[data-local-reader] .library-adult-toggle [data-adult-state]{display:none}
+}
+
+</style>
+<!-- LOCAL_LIBRARY_CRITICAL_CSS_END -->
+</head>
+<body data-client-profile="library" class="reader-library">
+<div id="boot-skeleton" class="app-skeleton-shell library-boot-skeleton" data-skeleton-ui-pass="v675-library-entry-skeleton-pass" data-shell-profile="library">
+  <p class="library-boot-status" role="status">서재를 불러오는 중입니다.</p>
+  <div class="library-boot-frame" aria-hidden="true">
+    <header class="library-boot-header">
+      <div class="skeleton-line title"></div>
+      <div class="library-boot-actions"><span class="skeleton-pill"></span><span class="skeleton-pill"></span><span class="skeleton-pill short"></span></div>
+    </header>
+    <div class="library-boot-search skeleton-input"></div>
+    <div class="library-boot-tabs"><span class="skeleton-pill active"></span><span class="skeleton-pill"></span><span class="skeleton-pill"></span></div>
+    <main class="library-boot-grid">
+      <article class="skeleton-card"></article><article class="skeleton-card"></article><article class="skeleton-card"></article><article class="skeleton-card"></article>
+      <article class="skeleton-card"></article><article class="skeleton-card"></article><article class="skeleton-card"></article><article class="skeleton-card"></article>
+    </main>
+  </div>
+</div>
+<script data-cfasync="false" src="/local-assets/e1bbfc36556f/scripts/reader-entry-guard.js?v=rebuild-v1222"></script>
+<script type="module" src="/local-assets/e1bbfc36556f/scripts/rebuild/local/library-shell-entry.mjs"></script>
+</body>
+</html>

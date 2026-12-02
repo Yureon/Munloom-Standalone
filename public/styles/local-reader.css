@@ -1,0 +1,11 @@
+/* Account/session and server operations have no target in a device-local reader.
+   Match the current card markup rather than the retired .sp-section wrapper. */
+body[data-local-reader="true"] :is(#settings-pending-sync-bar,#settings-reset-preprocess-btn,#settings-reset-sync-btn,#settings-reset-shared-btn,#settings-reset-device-btn,[data-account-password-card],[data-account-logout-card],[data-settings-server-management]),
+body[data-local-reader="true"] .data-adv-group:has(#open-device-management-btn),
+body[data-local-reader="true"] .sp-section:has(#open-preprocess-editor-btn){display:none!important}
+
+/* The device-local book already resides in IndexedDB; server chunk downloads do not apply. */
+body[data-local-reader="true"] #offline-ready-btn,body[data-local-reader="true"] #offline-download-status,body[data-local-reader="true"] #offline-download-status-dock{display:none!important}
+body[data-local-reader="true"] .setting-sharing-status{display:none!important}
+body[data-local-reader="true"] #settings-panel .advanced-management-card:has(#open-device-management-advanced-btn){display:none!important}
+body[data-local-reader="true"] #reader-offline-card{display:none!important}

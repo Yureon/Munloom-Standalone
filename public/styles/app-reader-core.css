@@ -1,0 +1,25 @@
+/* v840 app tail ownership split; exact cascade position after app.css. */
+/* v872: Library row/sidebar ownership moved to library-shell-base.css. */
+
+/* v408: account password/logout controls use the same settings input language */
+.account-password-fields{
+  gap:9px;
+}
+
+/* v408 CSP style hardening: static app-shell inline styles moved to classes. */
+.visually-offscreen-file{display:none;position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}.search-history-box{margin-top:8px}.search-history-box[hidden]{display:none!important}.folder-bulk-actions{display:flex;gap:8px;margin-bottom:10px}.folder-bulk-btn{flex:1;font-size:12px;padding:7px 10px}.toolbar-button-spacer{width:12px;flex-shrink:0}.reader.reader-initial-hidden{display:none}.nav-slider-stack{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}.color-faf7f2{background:#faf7f2}.color-ffffff{background:#fff}.color-1a1612{background:#1a1612}.color-0d1117{background:#0d1117}.color-2a2118{background:#2a2118}.color-000000{background:#000}.color-ddd4c4{background:#ddd4c4}.color-f5f0e8{background:#f5f0e8}.color-eaf0e8{background:#eaf0e8}.color-e8eaf5{background:#e8eaf5}.color-3d3530{background:#3d3530}.color-1a2a3a{background:#1a2a3a}.color-e8e0d5{background:#e8e0d5}
+
+/* v411: search modal simplified server/full toggle */
+
+/* v417 skeleton UI: first paint, library, reader, and search loading placeholders. */
+.app-skeleton-shell{display:flex;height:100vh;height:100dvh;background:var(--bg,#f0ece4);color:var(--text,#1a1612);overflow:hidden}.app-skeleton-main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--reader-bg,#faf7f2)}.skeleton-toolbar{height:52px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1.5px solid var(--border,rgba(0,0,0,.12));background:var(--bg,#f0ece4)}.reader-skeleton-block{width:min(680px,calc(100% - 48px));margin:42px auto;padding:18px}.library-skeleton{padding:10px 6px}.reader-load-skeleton{width:min(680px,calc(100% - 44px));display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--text3)}.reader-load-skeleton .spinner{margin-bottom:4px}.skeleton-title,.search-skeleton-title{font-size:12px;color:var(--text3);text-align:center}.search-skeleton{padding:14px 12px}.skeleton-line,.skeleton-row,.skeleton-input,.skeleton-dot{position:relative;overflow:hidden;background:linear-gradient(90deg,var(--bg2),var(--bg3),var(--bg2));background-size:220% 100%;animation:skeletonShimmer 1.15s ease-in-out infinite;border-radius:999px}.skeleton-line{height:13px;margin:12px 0;width:72%;background-color:var(--bg3)}.skeleton-line.title{width:42%;height:18px}.skeleton-line.wide{width:92%}.skeleton-line.mid{width:62%}.skeleton-line.short{width:38%}.skeleton-row{height:34px;margin:10px 0;border-radius:10px;background-color:var(--surface)}.skeleton-row.mid{width:78%}.skeleton-row.short{width:58%}.skeleton-input{height:34px;margin:14px 0;border-radius:9px;background-color:var(--surface)}.skeleton-dot{width:32px;height:32px;flex:0 0 32px;background-color:var(--bg3)}@keyframes skeletonShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}@media (max-width:700px){.reader-skeleton-block{width:calc(100% - 28px);margin:30px auto}.skeleton-toolbar{height:50px}}@media (prefers-reduced-motion:reduce){.skeleton-line,.skeleton-row,.skeleton-input,.skeleton-dot{animation:none}}
+
+/* v417 skeleton UI: lazy panel timing and empty-state collision guard. */
+
+/* v503-owner-css-split-pass: owner/developer diagnostics styles moved to public/styles/owner.css. */
+
+
+.reader-saved-highlight{background:color-mix(in srgb,#efb534 45%,transparent);color:inherit;padding:0}
+.reader-add-highlight{position:fixed;z-index:50;inset:auto max(16px,env(safe-area-inset-right)) max(82px,calc(env(safe-area-inset-bottom) + 62px)) auto;min-height:44px;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--text);font:700 .9rem var(--font-ui);box-shadow:0 3px 14px #0005}
+.reader-add-highlight[hidden],body.modal-layer-open .reader-add-highlight{display:none}
+.bm-quote{margin-block:5px;padding-inline-start:9px;border-inline-start:3px solid var(--accent);color:var(--text2);white-space:pre-wrap;overflow-wrap:anywhere}

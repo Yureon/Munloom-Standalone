@@ -1,0 +1,12 @@
+/* v751 UX follow-up: recent-search item actions + reusable multi-action toast layout */
+.search-history-item{display:inline-flex;align-items:stretch;max-width:100%;border:1px solid color-mix(in srgb,var(--border,#383838) 70%,transparent);border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--surface,#171717) 94%,transparent)}
+.search-history-item .search-history-chip{border:0;border-radius:0;background:transparent;min-width:0}
+.search-history-delete{display:inline-grid;place-items:center;flex:0 0 auto;min-width:36px;min-height:36px;padding:0 9px;border:0;border-left:1px solid color-mix(in srgb,var(--border,#383838) 65%,transparent);background:transparent;color:inherit;font:800 16px/1 var(--font-ui);cursor:pointer}
+.search-history-delete:hover,.search-history-delete:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent)}
+.toast.toast-actionable{grid-template-columns:minmax(0,1fr) auto auto}
+.toast-action-buttons{display:flex;align-items:stretch;justify-content:flex-end;gap:6px;flex-wrap:wrap;max-width:min(52vw,340px)}
+.toast-action-buttons .toast-action-btn{min-height:36px;align-self:auto}
+@media(max-width:760px){.toast.toast-actionable{grid-template-columns:1fr auto}.toast-action-buttons{grid-column:1/-1;max-width:none;justify-content:flex-start}.toast.toast-actionable>.toast-close-btn{grid-column:2;grid-row:1}}
+@media(hover:none) and (pointer:coarse){.search-history-delete,.search-history-item .search-history-chip,.toast-action-buttons .toast-action-btn{min-height:44px}.search-history-delete{min-width:44px}}
+
+/* v872: Library-only rules moved to library-ux-v751.css. */

@@ -1,0 +1,1246 @@
+{
+  "ar": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(من ضمنها {v0} · مستبعد {v1})",
+      "after": "(المحدد {v0} · المستبعد {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(حاجة إلى إجراء: {v0})",
+      "after": "({v0} تتطلب إجراءً)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", قفزت {v0}",
+      "after": "، تم تخطي {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "تظهر {v0} · إجمالي",
+      "after": "عرض {v0} · الإجمالي"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} متر {v1} ثانية",
+      "after": "{v0} دقيقة {v1} ثانية"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· استخدام {v0} إعادة التأثير",
+      "after": "· {v0} إعدادات تجاوز نشطة"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "• تخطي {v0}",
+      "after": "· تم تخطي {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} بقية",
+      "after": "· المتبقي {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "{v0} مباراة",
+      "after": "· {v0} عمليات بحث"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· مستثناء {v0} عنصر مفقود",
+      "after": "· استُبعد {v0} من العناصر المفقودة"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· المرشحين المتطابقون: {v0}",
+      "after": "· {v0} مرشحين متطابقين"
+    },
+    "· 식별자 {v0}": {
+      "before": "· رقم التعرف {v0}",
+      "after": "· المعرّف {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· فشل/انتظار {v0}",
+      "after": "· فشل/لم يُعالج {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "• محاولات جديدة {v0}",
+      "after": "· {v0} محاولات للأعمال"
+    },
+    "· 전체 {v0}개": {
+      "before": "· إجمالي {v0}",
+      "after": "· الإجمالي {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· خطأ حديث: {v0}",
+      "after": "· آخر خطأ: {v0}"
+    }
+  },
+  "cs": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Včetně {v0} · Vyňaté {v1} )",
+      "after": "(Vybráno {v0} · Vyloučeno {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Potřeba opatření: {v0})",
+      "after": "({v0} vyžaduje zásah)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", přeskočil {v0}",
+      "after": ", přeskočeno {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Ukázání {v0} · Celková",
+      "after": "Zobrazeno {v0} · Celkem"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Používání {v0} přehledných položek",
+      "after": "· Aktivní přepsání: {v0}"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "• Překročil {v0}",
+      "after": "· Přeskočeno {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} zbývajících",
+      "after": "· Zbývá {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} zápasů",
+      "after": "· Vyhledávání: {v0}"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} chybějících položek",
+      "after": "· Vyloučeno {v0} chybějících"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Identické kandidáty: {v0}",
+      "after": "· Shodní kandidáti: {v0}"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identifikační číslo {v0}",
+      "after": "· Identifikátor {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Neúspěšný/předvídatelný {v0}",
+      "after": "· Neúspěšné/nezpracované: {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· Nový pokus {v0}",
+      "after": "· Pokusy o díla: {v0}"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Celkově {v0}",
+      "after": "· Celkem {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Nedávná chyba: {v0}",
+      "after": "· Poslední chyba: {v0}"
+    }
+  },
+  "de": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(einschließlich {v0} · {v1} ausgenommen)",
+      "after": "(Ausgewählt {v0} · Ausgeschlossen {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Aktion benötigt: {v0})",
+      "after": "({v0} erfordern Maßnahmen)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", übersprungen {v0}",
+      "after": ", {v0} übersprungen"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Anzeige {v0} · Gesamtsumme",
+      "after": "{v0} angezeigt · Gesamt"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} Min. {v1} Sek."
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Verwendung von {v0} Überschreitungen",
+      "after": "· {v0} Überschreibungen aktiv"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} übrig",
+      "after": "· {v0} übrig"
+    },
+    "· 검색 {v0}개": {
+      "before": "• {v0} Übereinstimmungen",
+      "after": "· {v0} Suchvorgänge"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} fehlende Artikel ausgenommen",
+      "after": "· {v0} fehlende ausgeschlossen"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• identische Kandidaten: {v0}",
+      "after": "· {v0} identische Kandidaten"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Kennzeichnung {v0}",
+      "after": "· Kennung {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Fehlgeschlagen/ausstehend {v0}",
+      "after": "· {v0} fehlgeschlagen/nicht verarbeitet"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· neuartige Versuche {v0}",
+      "after": "· {v0} Werkversuche"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Gesamtzahl {v0}",
+      "after": "· {v0} insgesamt"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Jüngster Fehler: {v0}",
+      "after": "· Letzter Fehler: {v0}"
+    }
+  },
+  "el": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Καταλαμβάνονται {v0} · Εξαιρούνται {v1} )",
+      "after": "(Επιλεγμένα {v0} · Εξαιρούμενα {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Χρειάζεται δράση: {v0})",
+      "after": "({v0} απαιτούν ενέργεια)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", ξεπέρασε {v0}",
+      "after": ", παραλείφθηκαν {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Εμφάνιση {v0} · Συνολικά",
+      "after": "Εμφανίζονται {v0} · Σύνολο"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} σ",
+      "after": "{v0} λεπ {v1} δευτ"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Χρησιμοποιώντας {v0} overrides",
+      "after": "· {v0} ενεργές παρακάμψεις ρυθμίσεων"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Απεφυγή {v0}",
+      "after": "· Παραλείφθηκαν {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "· {v0} υπολοίπων",
+      "after": "· Απομένουν {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} αγώνες",
+      "after": "· {v0} αναζητήσεις"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Εξαιρούνται {v0} εξαφανισμένα αντικείμενα",
+      "after": "· Εξαιρέθηκαν {v0} ελλείποντα"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Ιδανικοί υποψήφιοι: {v0}",
+      "after": "· {v0} πανομοιότυποι υποψήφιοι"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Ταυτοποιητικό {v0}",
+      "after": "· Αναγνωριστικό {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Αποτυχημένο/αναμενόμενο {v0}",
+      "after": "· {v0} αποτυχίες/ανεπεξέργαστα"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· νέες προσπάθειες {v0}",
+      "after": "· {v0} προσπάθειες για έργα"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Συνολικά {v0}",
+      "after": "· Σύνολο {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Πρόσφατο σφάλμα: {v0}",
+      "after": "· Τελευταίο σφάλμα: {v0}"
+    }
+  },
+  "es": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(incluido {v0} · No incluido {v1} )",
+      "after": "(Seleccionados {v0} · Excluidos {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Necesario de acción: {v0})",
+      "after": "({v0} requieren acción)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", saltó el {v0}",
+      "after": ", {v0} omitidos"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Mostrar {v0} · Total",
+      "after": "{v0} mostrados · Total"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· El uso de {v0} sobrecargas",
+      "after": "· {v0} ajustes sobrescritos activos"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Salto {v0}",
+      "after": "· {v0} omitidos"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} partidos",
+      "after": "· {v0} búsquedas"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} artículos faltantes excluidos",
+      "after": "· {v0} ausentes excluidos"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• Candidatos idénticos: {v0}",
+      "after": "· {v0} candidatos idénticos"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identificación {v0}",
+      "after": "· Identificador {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· No se ha cumplido/está pendiente {v0}",
+      "after": "· {v0} fallidos/sin procesar"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· intentos novedosos {v0}",
+      "after": "· {v0} intentos de obra"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Un total de {v0}",
+      "after": "· {v0} en total"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Erro reciente: {v0}",
+      "after": "· Último error: {v0}"
+    }
+  },
+  "fr": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(inclus {v0} · Excluse {v1} )",
+      "after": "(Sélectionnés {v0} · Exclus {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Action nécessaire: {v0})",
+      "after": "({v0} nécessitent une action)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", a sauté {v0}",
+      "after": ", {v0} ignorés"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Affichage {v0} · Total",
+      "after": "{v0} affichés · Total"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Utilisation de {v0} dépassages",
+      "after": "· {v0} réglages prioritaires actifs"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Sautée {v0}",
+      "after": "· {v0} ignorés"
+    },
+    "· 검색 {v0}개": {
+      "before": "• {v0} matchs",
+      "after": "· {v0} recherches"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} articles manquants exclus",
+      "after": "· {v0} manquants exclus"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Candidats identiques: {v0}",
+      "after": "· {v0} candidats identiques"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Échec/pendance {v0}",
+      "after": "· {v0} échecs/non traités"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "• des tentatives novatrices {v0}",
+      "after": "· {v0} tentatives sur les œuvres"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Total de {v0}",
+      "after": "· {v0} au total"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Erreur récente: {v0}",
+      "after": "· Dernière erreur : {v0}"
+    }
+  },
+  "hi": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "({v0} में शामिल है) · {v1} को छोड़कर)",
+      "after": "(चयनित {v0} · बाहर किए {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(कार्य आवश्यक: {v0})",
+      "after": "({v0} पर कार्रवाई आवश्यक)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", {v0} छोड़ दिया",
+      "after": ", {v0} छोड़े गए"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "{v0} दिखा रहा है · कुल",
+      "after": "{v0} दिखाए गए · कुल"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} मिनट {v1} सेकंड"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· {v0} ओवरराइड का उपयोग करना",
+      "after": "· {v0} ओवरराइड सक्रिय"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· {v0} को छोड़ दिया गया",
+      "after": "· {v0} छोड़े गए"
+    },
+    "· {v0}개 남음": {
+      "before": "· शेष {v0}",
+      "after": "· {v0} शेष"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} मैच",
+      "after": "· {v0} खोजें"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} गायब वस्तुओं को छोड़कर",
+      "after": "· {v0} अनुपलब्ध बाहर किए"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· समान उम्मीदवार: {v0}",
+      "after": "· {v0} समान उम्मीदवार"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· असफल/अनिवारित {v0}",
+      "after": "· {v0} विफल/असंसाधित"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· उपन्यास प्रयास {v0}",
+      "after": "· कृतियों के लिए {v0} प्रयास"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· हालिया त्रुटिः {v0}",
+      "after": "· नवीनतम त्रुटि: {v0}"
+    }
+  },
+  "id": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Diisi {v0} · Tidak termasuk {v1} )",
+      "after": "(Dipilih {v0} · Dikecualikan {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Aksi diperlukan: {v0})",
+      "after": "({v0} perlu tindakan)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", melewatkan {v0}",
+      "after": ", {v0} dilewati"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Menunjukkan {v0} · Total",
+      "after": "{v0} ditampilkan · Total"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} menit {v1} detik"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Menggunakan overrides {v0}",
+      "after": "· {v0} pengaturan pengganti aktif"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Meninggalkan {v0}",
+      "after": "· {v0} dilewati"
+    },
+    "· {v0}개 남음": {
+      "before": "· {v0} yang tersisa",
+      "after": "· {v0} tersisa"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} pertandingan",
+      "after": "· {v0} pencarian"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Tidak termasuk {v0} item yang hilang",
+      "after": "· {v0} yang hilang dikecualikan"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Calon yang identik: {v0}",
+      "after": "· {v0} kandidat identik"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identifikasi {v0}",
+      "after": "· Pengenal {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Gagal/tergantung {v0}",
+      "after": "· {v0} gagal/belum diproses"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· usaha baru {v0}",
+      "after": "· {v0} percobaan karya"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Jumlah {v0}",
+      "after": "· Total {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Kesalahan terbaru: {v0}",
+      "after": "· Kesalahan terakhir: {v0}"
+    }
+  },
+  "it": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(inclusi {v0} · Esclusi {v1} )",
+      "after": "(Selezionati {v0} · Esclusi {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Azione necessaria: {v0})",
+      "after": "({v0} richiedono intervento)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", ha saltato {v0}",
+      "after": ", {v0} saltati"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Mostrare {v0} · Complesso",
+      "after": "{v0} mostrati · Totale"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Utilizzando le overrides {v0}",
+      "after": "· {v0} impostazioni sostitutive attive"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Salto {v0}",
+      "after": "· {v0} saltati"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} rimanenti",
+      "after": "· {v0} rimanenti"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} partite",
+      "after": "· {v0} ricerche"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} articoli mancanti esclusi",
+      "after": "· {v0} mancanti esclusi"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Candidati identici: {v0}",
+      "after": "· {v0} candidati identici"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identificazione {v0}",
+      "after": "· Identificatore {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "• Incascato/pendente {v0}",
+      "after": "· {v0} falliti/non elaborati"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "• nuovi tentativi {v0}",
+      "after": "· {v0} tentativi sulle opere"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Complessivamente {v0}",
+      "after": "· {v0} in totale"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Erro recente: {v0}",
+      "after": "· Ultimo errore: {v0}"
+    }
+  },
+  "ms": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Digabungkan {v0} · Tidak termasuk {v1} )",
+      "after": "(Dipilih {v0} · Dikecualikan {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Perlu tindakan: {v0} )",
+      "after": "({v0} memerlukan tindakan)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", melewatkan {v0}",
+      "after": ", {v0} dilangkau"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Menunjukkan {v0} · Jumlah keseluruhan",
+      "after": "{v0} dipaparkan · Jumlah"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} minit {v1} saat"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Menggunakan {v0} overrides",
+      "after": "· {v0} tetapan tindanan aktif"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Melompat {v0}",
+      "after": "· {v0} dilangkau"
+    },
+    "· {v0}개 남음": {
+      "before": "· {v0} baki",
+      "after": "· {v0} berbaki"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} pertandingan",
+      "after": "· {v0} carian"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Tidak termasuk {v0} item yang hilang",
+      "after": "· {v0} yang hilang dikecualikan"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Calon yang sama: {v0}",
+      "after": "· {v0} calon seiras"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Gagal / menunggu {v0}",
+      "after": "· {v0} gagal/belum diproses"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· usaha novel {v0}",
+      "after": "· {v0} percubaan karya"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Kesalahan terkini: {v0}",
+      "after": "· Ralat terkini: {v0}"
+    }
+  },
+  "nl": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Inbegrepen {v0} · {v1} uitgesloten)",
+      "after": "(Geselecteerd {v0} · Uitgesloten {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Actie nodig: {v0})",
+      "after": "({v0} vereisen actie)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", overgeslagen {v0}",
+      "after": ", {v0} overgeslagen"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Toon {v0} · Totaal",
+      "after": "{v0} getoond · Totaal"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Gebruik van overrides {v0}",
+      "after": "· {v0} overschrijvingen actief"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} rest",
+      "after": "· {v0} resterend"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} wedstrijden",
+      "after": "· {v0} zoekopdrachten"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} ontbrekende items uitgesloten",
+      "after": "· {v0} ontbrekende uitgesloten"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• Identieke kandidaten: {v0}",
+      "after": "· {v0} identieke kandidaten"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "• Gevallen/oplopen {v0}",
+      "after": "· {v0} mislukt/onverwerkt"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· nieuwe pogingen {v0}",
+      "after": "· {v0} werkpogingen"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Totaal {v0}",
+      "after": "· {v0} totaal"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Onlangse fout: {v0}",
+      "after": "· Laatste fout: {v0}"
+    }
+  },
+  "pl": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Włączone {v0} · Wykluczone {v1} )",
+      "after": "(Wybrano {v0} · Wykluczono {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Potrzebne działania: {v0})",
+      "after": "({v0} wymaga działania)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", przejścia {v0}",
+      "after": ", pominięto {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Pokazywanie {v0} · W sumie",
+      "after": "Wyświetlono {v0} · Razem"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Korzystanie z {v0} przejściowych",
+      "after": "· Aktywne nadpisania: {v0}"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "• Przejście {v0}",
+      "after": "· Pominięto {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} pozostałych",
+      "after": "· Pozostało {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "• {v0} mecze",
+      "after": "· Wyszukiwania: {v0}"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Nie uwzględniono {v0} zaginionych przedmiotów",
+      "after": "· Wykluczono {v0} brakujących"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• Identyczne kandydaty: {v0}",
+      "after": "· Identyczni kandydaci: {v0}"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identifikacja {v0}",
+      "after": "· Identyfikator {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Niepowodzone/płynące {v0}",
+      "after": "· Nieudane/nieprzetworzone: {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· nowe próby {v0}",
+      "after": "· Próby dla utworów: {v0}"
+    },
+    "· 전체 {v0}개": {
+      "before": "• W sumie {v0}",
+      "after": "· Razem {v0}"
+    }
+  },
+  "pt-br": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(incluído {v0} · Exclusos {v1} )",
+      "after": "(Selecionados {v0} · Excluídos {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Ação necessária: {v0})",
+      "after": "({v0} exigem ação)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", saltou {v0}",
+      "after": ", {v0} ignorados"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Mostrar {v0} · Total",
+      "after": "{v0} exibidos · Total"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Utilização de transmissões {v0}",
+      "after": "· {v0} substituições ativas"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Saltou {v0}",
+      "after": "· {v0} ignorados"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} restantes",
+      "after": "· {v0} restantes"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} partidas",
+      "after": "· {v0} buscas"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Excluídos {v0} itens perdidos",
+      "after": "· {v0} ausentes excluídos"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Candidatos idênticos: {v0}",
+      "after": "· {v0} candidatos idênticos"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Falha/pendente {v0}",
+      "after": "· {v0} falhas/não processados"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· Novas tentativas {v0}",
+      "after": "· {v0} tentativas de obra"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Total de {v0}",
+      "after": "· {v0} no total"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Erro recente: {v0}",
+      "after": "· Último erro: {v0}"
+    }
+  },
+  "ro": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(inclusiv {v0} · Excluderea {v1} )",
+      "after": "(Selectate {v0} · Excluse {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Necesară de acțiune: {v0})",
+      "after": "({v0} necesită acțiune)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", a trecut peste {v0}",
+      "after": ", {v0} omise"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Află {v0} · Total",
+      "after": "{v0} afișate · Total"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Utilizarea de {v0} de suprapuneri",
+      "after": "· {v0} suprascrieri active"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· A trecut peste {v0}",
+      "after": "· {v0} omise"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} rămase",
+      "after": "· {v0} rămase"
+    },
+    "· 검색 {v0}개": {
+      "before": "• {v0} de meciuri",
+      "after": "· {v0} căutări"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Excluse {v0} de articole lipsă",
+      "after": "· {v0} lipsă excluse"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Candidați identici: {v0}",
+      "after": "· {v0} candidați identici"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Eșuat/pendenți {v0}",
+      "after": "· {v0} eșuate/neprocesate"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· încercări noi {v0}",
+      "after": "· {v0} încercări pentru opere"
+    },
+    "· 전체 {v0}개": {
+      "before": "• Total de {v0}",
+      "after": "· Total {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Eror recent: {v0}",
+      "after": "· Ultima eroare: {v0}"
+    }
+  },
+  "ru": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Включен {v0} · За исключением {v1})",
+      "after": "(Выбрано {v0} · Исключено {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Необходимость действий: {v0})",
+      "after": "({v0} требуют действий)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", перепутал {v0}",
+      "after": ", пропущено {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Показать {v0} · Общее количество",
+      "after": "Показано {v0} · Всего"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} м {v1} с",
+      "after": "{v0} мин {v1} с"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Использование {v0} переменных",
+      "after": "· Активных переопределений: {v0}"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Перепущены {v0}",
+      "after": "· Пропущено {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} остаток",
+      "after": "· Осталось {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} матч",
+      "after": "· Поисков: {v0}"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "• {v0} отсутствующие элементы исключены",
+      "after": "· Исключено отсутствующих: {v0}"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Идентичные кандидаты: {v0}",
+      "after": "· Совпадающих кандидатов: {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Неудача/остановка {v0}",
+      "after": "· Ошибки/не обработано: {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· новые попытки {v0}",
+      "after": "· Попыток по произведениям: {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Недавняя ошибка: {v0}",
+      "after": "· Последняя ошибка: {v0}"
+    }
+  },
+  "sv": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Inkluderat {v0} · Exkluderat {v1} )",
+      "after": "(Valda {v0} · Uteslutna {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Behövlig åtgärd: {v0})",
+      "after": "({v0} kräver åtgärd)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", hoppade över {v0}",
+      "after": ", {v0} överhoppade"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Visa {v0} · Sammanlagt",
+      "after": "{v0} visas · Totalt"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1}",
+      "after": "{v0} min {v1} s"
+    },
+    "· {v0} override 사용 중": {
+      "before": "• Användning av {v0} överridningar",
+      "after": "· {v0} åsidosättningar aktiva"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "• Hoppas över {v0}",
+      "after": "· {v0} överhoppade"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} återstående",
+      "after": "· {v0} återstår"
+    },
+    "· 검색 {v0}개": {
+      "before": "• {v0} matcher",
+      "after": "· {v0} sökningar"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Exkluderat {v0} saknade artiklar",
+      "after": "· {v0} saknade uteslutna"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• Identika kandidater: {v0}",
+      "after": "· {v0} identiska kandidater"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Identifieringsnummer {v0}",
+      "after": "· Identifierare {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "• Misslyckad/utestående {v0}",
+      "after": "· {v0} misslyckade/obehandlade"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "• nya försök {v0}",
+      "after": "· {v0} försök för verk"
+    },
+    "· 전체 {v0}개": {
+      "before": "• Totalt {v0}",
+      "after": "· {v0} totalt"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Nylig fel: {v0}",
+      "after": "· Senaste fel: {v0}"
+    }
+  },
+  "th": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(รวม {v0} · ยกเว้น {v1}",
+      "after": "(เลือก {v0} · ยกเว้น {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(ต้องการการดําเนินงาน: {v0})",
+      "after": "({v0} ต้องดำเนินการ)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", ลาดกระบัง {v0}",
+      "after": ", ข้าม {v0} รายการ"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "แสดง {v0} · รวม",
+      "after": "แสดง {v0} · ทั้งหมด"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} นาที {v1} วินาที"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· การใช้ {v0} overrides",
+      "after": "· ใช้ค่าทับซ้อน {v0} รายการ"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· ลาดตระเวน {v0}",
+      "after": "· ข้าม {v0} รายการ"
+    },
+    "· {v0}개 남음": {
+      "before": "· {v0} ที่เหลือ",
+      "after": "· เหลือ {v0} รายการ"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} คู่",
+      "after": "· ค้นหา {v0} ครั้ง"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· ไม่รวม {v0} รายการที่หายไป",
+      "after": "· ยกเว้นรายการที่หายไป {v0}"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· ผู้สมัครที่เหมือนกัน: {v0} คน",
+      "after": "· ผู้สมัครที่เหมือนกัน {v0} รายการ"
+    },
+    "· 식별자 {v0}": {
+      "before": "· หมายเลข {v0}",
+      "after": "· ตัวระบุ {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· ล้มเหลว/รอ {v0}",
+      "after": "· ล้มเหลว/ยังไม่ประมวลผล {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· ความพยายามใหม่ {v0}",
+      "after": "· ลองกับผลงาน {v0} ครั้ง"
+    },
+    "· 전체 {v0}개": {
+      "before": "· รวม {v0}",
+      "after": "· ทั้งหมด {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· ความผิดพลาดล่าสุด: {v0}",
+      "after": "· ข้อผิดพลาดล่าสุด: {v0}"
+    }
+  },
+  "tr": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "{v0} dahil · {v1} hariç)",
+      "after": "(Seçilen {v0} · Hariç tutulan {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Harekete geçme ihtiyacı: {v0})",
+      "after": "({v0} işlem gerektiriyor)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": "{v0} ' i atlattı.",
+      "after": ", {v0} atlandı"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Gösterme {v0} · Toplam",
+      "after": "{v0} gösteriliyor · Toplam"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} dk {v1} sn"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· {v0} geçiş yolu kullanmak",
+      "after": "· {v0} geçersiz kılma etkin"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· {v0}'i atladı",
+      "after": "· {v0} atlandı"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} kalan",
+      "after": "· {v0} kaldı"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} maç",
+      "after": "· {v0} arama"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} kayıp eşya hariç",
+      "after": "· {v0} eksik hariç tutuldu"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "• Aynı adaylar: {v0}",
+      "after": "· {v0} aynı aday"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Kimlik numarası {v0}",
+      "after": "· Tanımlayıcı {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Başarısız / Bekleyen {v0}",
+      "after": "· {v0} başarısız/işlenmedi"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· yenilikçi girişimler {v0}",
+      "after": "· {v0} eser denemesi"
+    }
+  },
+  "uk": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Уключений {v0} · Виключено {v1} )",
+      "after": "(Вибрано {v0} · Виключено {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Необхідність дій: {v0})",
+      "after": "({v0} потребують дій)"
+    },
+    ", {v0}개 건너뜀": {
+      "before": ", перескочив {v0}",
+      "after": ", пропущено {v0}"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Показати {v0} · Об'єм",
+      "after": "Показано {v0} · Усього"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} м {v1} с",
+      "after": "{v0} хв {v1} с"
+    },
+    "· {v0} override 사용 중": {
+      "before": "· Використання {v0} переведень",
+      "after": "· Активних перевизначень: {v0}"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Перескочив {v0}",
+      "after": "· Пропущено {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "· {v0} залишок",
+      "after": "· Залишилося {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} матчі",
+      "after": "· Пошуків: {v0}"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· {v0} пропущені предмети виключені",
+      "after": "· Виключено відсутніх: {v0}"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Ідентичні кандидати: {v0}",
+      "after": "· Однакових кандидатів: {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Невдало/видовжено {v0}",
+      "after": "· Помилки/не оброблено: {v0}"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· нове спроби {v0}",
+      "after": "· Спроб для творів: {v0}"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Всего {v0}",
+      "after": "· Усього {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "· Недавні помилки: {v0}",
+      "after": "· Остання помилка: {v0}"
+    }
+  },
+  "vi": {
+    "(선택 {v0} · 제외 {v1})": {
+      "before": "(Cụ thể {v0} · Không bao gồm {v1})",
+      "after": "(Đã chọn {v0} · Đã loại {v1})"
+    },
+    "(조치 필요 {v0})": {
+      "before": "(Cần hành động: {v0})",
+      "after": "({v0} cần xử lý)"
+    },
+    "{v0}개 표시 · 전체": {
+      "before": "Hình ảnh {v0} · Tổng số",
+      "after": "Hiển thị {v0} · Tổng"
+    },
+    "{v0}분 {v1}초": {
+      "before": "{v0} m {v1} s",
+      "after": "{v0} phút {v1} giây"
+    },
+    "· {v0} override 사용 중": {
+      "before": "Sử dụng {v0} overrides",
+      "after": "· Đang dùng {v0} thiết lập ghi đè"
+    },
+    "· {v0}개 건너뜀": {
+      "before": "· Trượt {v0}",
+      "after": "· Bỏ qua {v0}"
+    },
+    "· {v0}개 남음": {
+      "before": "• {v0} còn lại",
+      "after": "· Còn {v0}"
+    },
+    "· 검색 {v0}개": {
+      "before": "· {v0} trận đấu",
+      "after": "· {v0} lượt tìm kiếm"
+    },
+    "· 누락 {v0}개 제외": {
+      "before": "· Không bao gồm {v0} mặt hàng bị mất tích",
+      "after": "· Loại {v0} mục bị thiếu"
+    },
+    "· 동일 후보 {v0}개": {
+      "before": "· Các ứng cử viên giống nhau: {v0}",
+      "after": "· {v0} ứng viên giống nhau"
+    },
+    "· 식별자 {v0}": {
+      "before": "· Định dạng {v0}",
+      "after": "· Mã định danh {v0}"
+    },
+    "· 실패/미처리 {v0}개": {
+      "before": "· Không thành công/vẫn chờ {v0}",
+      "after": "· {v0} lỗi/chưa xử lý"
+    },
+    "· 작품 시도 {v0}회": {
+      "before": "· những nỗ lực mới {v0}",
+      "after": "· {v0} lượt thử tác phẩm"
+    },
+    "· 전체 {v0}개": {
+      "before": "· Tổng số {v0}",
+      "after": "· Tổng {v0}"
+    },
+    "· 최근 오류: {v0}": {
+      "before": "• Trận lỗi gần đây: {v0}",
+      "after": "· Lỗi gần nhất: {v0}"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),express=require('express'),{once}=require('node:events');
+const {registerTxtDownloadRoutes}=require('../../server/routes/txt-download-routes');
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'download-path-')),library=path.join(dir,'library'),outside=path.join(dir,'outside');fs.mkdirSync(library);fs.mkdirSync(outside);fs.writeFileSync(path.join(library,'good.txt'),'allowed');fs.writeFileSync(path.join(outside,'secret.txt'),'secret');fs.writeFileSync(path.join(library,'private.json'),'{}');
+ let junction=false;try{fs.symlinkSync(outside,path.join(library,'escape'),process.platform==='win32'?'junction':'dir');junction=true;}catch(error){if(!['EPERM','EACCES','ENOTSUP'].includes(error.code))throw error;}
+ const novels={good:'good.txt',traversal:'../outside/secret.txt',absolute:path.join(outside,'secret.txt'),junction:'escape/secret.txt',wrongtype:'private.json'};
+ const app=express();registerTxtDownloadRoutes({router:app,service:{readQuota:async()=>({enabled:true,remainingBytes:100,usedBytes:0}),charge:async()=>{throw Error('not used by previews');}},libraryPath:library,getAuthorizedNovelForRead:async req=>({auth:{access:{mode:'all'},session:{kind:'user',userId:'reader'}},novel:{id:req.params.novelId,title:'Test',singlePath:novels[req.params.novelId]}}),accountService:{},sessionStore:{},requireSameOrigin:(q,s,n)=>n(),requireCsrf:(q,s,n)=>n(),setNoStore:res=>res.setHeader('Cache-Control','no-store')});
+ const server=app.listen(0,'127.0.0.1');await once(server,'listening');const url='http://127.0.0.1:'+server.address().port;
+ try{assert.equal((await fetch(url+'/novels/good/download-info')).status,200);assert.equal((await fetch(url+'/novels/traversal/download-info')).status,403);assert.equal((await fetch(url+'/novels/absolute/download-info')).status,403);if(junction)assert.equal((await fetch(url+'/novels/junction/download-info')).status,403);assert.equal((await fetch(url+'/novels/wrongtype/download-info')).status,400);assert.equal((await fetch(url+'/novels/good/download-info?episodeId=../outside/secret.txt')).status,400);
+ console.log(JSON.stringify({pass:'v1063-download-path-security',previewOnly:true,traversalDenied:true,absolutePathDenied:true,junctionOutsideDenied:junction,nonTxtDenied:true,invalidEpisodeDenied:true}));
+ }finally{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}
+})().catch(error=>{console.error(error);process.exitCode=1;});

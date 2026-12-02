@@ -1,0 +1,1 @@
+var adultTag=value=>/^(?:19세|19금|성인|청소년이용불가|18세이상|18\+|19\+)$/u.test(String(value??"").normalize("NFKC").replace(/^#+/u,"").replace(/\s+/gu,"").toLowerCase()),novelIsAdult=novel=>novel?.isAdult===!0||[novel?.tags,novel?.genres].some(values=>Array.isArray(values)&&values.some(adultTag));export{novelIsAdult};

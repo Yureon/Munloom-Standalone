@@ -1,0 +1,1034 @@
+{
+  "schemaVersion": 1,
+  "sourceArchiveSha256": "ad8c114d54e39b01e19f62b811c85acc2723838297565aa4cf50d1ac7b001e11",
+  "languages": {
+    "ar": {
+      "entries": 5048,
+      "sha256": "7b91d574da7ccaebea41f3a3ccdbc4bd7cc1fff4062ce4ef95ba538d33d031f9",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "7622c6f5c1ea9f824101868909ead5bdaad435f3e35152a0e3f1c494891ab950"
+        },
+        {
+          "entries": 5862,
+          "sha256": "646bc1efdeee01a5a16dde66932ea9a9b25a8ad9d178adf77753eba183644c4f"
+        },
+        {
+          "entries": 6031,
+          "sha256": "1a6619fb1e2ccdb01c98fbb36e18287e780a92be3dfc842c5e873977cc656db9"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "831dcea835dac3d5772c3cf7804ffb74f60a730baeee78674861eb90c1aaf1ca"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "4fe4f96c6653a79309e29e27a168cec4d7752fd9392787ad0674bb3c28c88650"
+        },
+        {
+          "entries": 6159,
+          "sha256": "684902c7acf5a83118fe09aea7299d14477aa6eca54e74c8568e835018b7c8d3"
+        },
+        {
+          "entries": 6164,
+          "sha256": "9d720fd86feab9a85e4388dedd69dcb860032f41ffbd01489ba727b79958ffa0"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "b823e869203c7e71430f8992f523b020c164084a8ae77a431b0ecdc82dac1cfd"
+        },
+        {
+          "entries": 6314,
+          "sha256": "7283f79bbad2e43ac80c18e60b5a111444e0f30b620d048b00f4e52a3e23835f"
+        }
+      ]
+    },
+    "cs": {
+      "entries": 5048,
+      "sha256": "face989bd5b469a041e6f0519e22ed69c9b56eeddff14b1815cd8e727698de1d",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "037d6fd5028d8844afd1461082c279aa73f6b88d83d86e493dd96e8014bbd687"
+        },
+        {
+          "entries": 5862,
+          "sha256": "2fdf807971138d1908f7b7b4b7debe64b447566fe72e4498276d0d22a0e820f9"
+        },
+        {
+          "entries": 6031,
+          "sha256": "20967ff59eb36d752ee715bbc77729fcb84a8652029168ca0b8208a53009dca4"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "d32ea8c452a441249015eff37025361d2c2eef6dedb238c8918ff851c70e61df"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "a1ef8f07737d3b2a51061e08fb2c087558c796ffa9a26572ae6e3d18977dbe46"
+        },
+        {
+          "entries": 6159,
+          "sha256": "ff66e2a60d782f89a59f49f455a2012bbe1958ffa28accad6f4fe55f18211cd1"
+        },
+        {
+          "entries": 6164,
+          "sha256": "320f9894d77df688e6c437717b4b71a3549cb959e5bb9762d355c8d30b5bff67"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "b119db38ea295f61fa24443e53bc82ba3ca4245a73102450385c3f5d2b1f91ff"
+        },
+        {
+          "entries": 6314,
+          "sha256": "c6f2d68ef43b3170d73578822c2edce921da82319f76a47d5d99e315b1ab0746"
+        }
+      ]
+    },
+    "de": {
+      "entries": 5049,
+      "sha256": "d9b19c9685efa4d066959489c8c16b0dfe0df0fc3db8137937880ad53f6d0d6c",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "bdf5e83850e1b0f90f71aee22318b42ba5e589547439d9477e88d6c17b0b69b0"
+        },
+        {
+          "entries": 5863,
+          "sha256": "5c27392d74b9a4e4c38a184306b984b760b14e6418982f3280f08d624d7b81eb"
+        },
+        {
+          "entries": 6032,
+          "sha256": "6023cee62abc98db432c7db8196535f8569300a8e8076ff390dd0dd282388a65"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "50717f1a9dab759ac11beae3c28b9f6ea600c2ab17824601628a55c464b71bc3"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "53bf0c8b371f73101cb4120762db42156419ce102b8c6c567a3a168e893a7dd7"
+        },
+        {
+          "entries": 6160,
+          "sha256": "7402810b1a76c8a445b6d099aa58fb90dc490433e7630123e9793951717406b6"
+        },
+        {
+          "entries": 6165,
+          "sha256": "5f780eea974962829110751ac91d36ad5df97265eee5462de8483c2b38ba45d8"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "4ce361aa6e0d831dccbb07fa6fee6877a15d1c3b03beb6f527fbb02613952069"
+        },
+        {
+          "entries": 6315,
+          "sha256": "98bb6ce24bdabc5d4bf1aed09e9f4e6288e627efea9f59fd7ac69d0dd0124a1f"
+        }
+      ]
+    },
+    "el": {
+      "entries": 5048,
+      "sha256": "74ec016b4a43fcb7fac90d0522d580773fb60c43225d5a0209ee31a956d03eeb",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "0359f3cec6f61d79e37a923cb9416330094209eeb7eec9841547e0d9e3127a5c"
+        },
+        {
+          "entries": 5862,
+          "sha256": "309925debce15ea88295c7df4e21de8c00a28e04a176364514211435fbd5f0e7"
+        },
+        {
+          "entries": 6031,
+          "sha256": "e393c0a35ddad4321a6ab83e35d5a3dd6c4f03769ae2bd28d96affee0ab3e82d"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "9833ab65ac69a7e70da92291cc6a50522936d8ddb61f6d08b1a24c544a1580d7"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "bea2c2dfdd65ae3e2b0e50d0d61a466f0e83c4fbb945c670cfca3429d11570b2"
+        },
+        {
+          "entries": 6159,
+          "sha256": "895ab1b9f29420362603e466d3a9f78a30576905c00d10f27d2861960cdcac78"
+        },
+        {
+          "entries": 6164,
+          "sha256": "488c25545a12714c0ebf96a53caf0b90a39e987c544b134bf3f55fbcff44b884"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "27ffe2dea004a7e6df11db92e9b2c5526bc948edf2879a132d3a6ccfeb976052"
+        },
+        {
+          "entries": 6314,
+          "sha256": "f25650960a84a853b34e73f703fba5e3637dcef2d0d46b00654521e3a66c44a8"
+        }
+      ]
+    },
+    "es": {
+      "entries": 5049,
+      "sha256": "93960da06bba06fb2e9bb4355d21edaf1dc181eb042831086985c8014bb951c0",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "60087b44cbc73abe37f5935a197b9c29315fb5704cd0227cf0b3e5366b944cb1"
+        },
+        {
+          "entries": 5863,
+          "sha256": "2537a0bf29c39094bc4cd72a9cd71c91fc78970ba367d7853ed8030f62d58448"
+        },
+        {
+          "entries": 6032,
+          "sha256": "bc911f68669bcd9176d1c229eddd7d0acb265eaef5d68922de63989efd4ab681"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "5bb2a81f7fb611836f2ccd44f18382e31b4049034d5654bae6eee87b4dbd8e2a"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "7b6e29a50b8ef4165579f84dab8ff27be363d01d3ba517f32fed84f4d13b5b1a"
+        },
+        {
+          "entries": 6160,
+          "sha256": "ac277c7ef01855ec0c5bf901221913dec21ef0fe594e41af5de2affbbccc7700"
+        },
+        {
+          "entries": 6165,
+          "sha256": "f3778d6285fb39687c29da4fec2cc8202a58615c779cde0e2fa96df84beb10b4"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "122b882e64e7d1ec8fcebfa4e9b2b272b2aed0ea5db9f62fb4a7f77a0cf03d57"
+        },
+        {
+          "entries": 6315,
+          "sha256": "a27ce422f10d8eb804c8836959be9932cc8e1b5fce17fcc7a39b476c78f12da4"
+        }
+      ]
+    },
+    "fr": {
+      "entries": 5049,
+      "sha256": "87e9256eda560dbd535fc8488d2c269ec8a5ed5ab625c73e86440b362706ed4c",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "2581a7a28a038510e21d4fb067fd84334eb5fea7cd2c6cf358caa9bce1e30a9f"
+        },
+        {
+          "entries": 5863,
+          "sha256": "b65e853220f8ea0821c81dd0a45e574b75c78589212bd39af618871fe1076460"
+        },
+        {
+          "entries": 6032,
+          "sha256": "41c4b029ed52b591788f42bbd57efc90b45f47dcd7f7e631262f9b3bce8b0c8f"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "96e62be3359aacda62bdceb05594a0d3f000b5d9c2735f200445c2e36b354823"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "a764ab1ff215e1f6330092669bca9a542281ce7604aec697a31ffa777e4c3bbb"
+        },
+        {
+          "entries": 6160,
+          "sha256": "156a40403255a87edd737112c548a7bcc4c1ffc66802ad341509b8e64be26ec8"
+        },
+        {
+          "entries": 6165,
+          "sha256": "b73c8a6ef401855e3db066725c7c2e14f0e969ec13b291a6a66b88639c7bdc9c"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "2351ca7ffe1b9f144c9b8d937ab2a1b0670987fc92d18642461f2b049b6779ae"
+        },
+        {
+          "entries": 6315,
+          "sha256": "974f34f59bc6619195b4c97fbdad254c3ac1b0dfc423ca8328a753b8bad014fe"
+        }
+      ]
+    },
+    "hi": {
+      "entries": 5048,
+      "sha256": "90dfd01fc4aa648b0e7ec01a10e1c4f7524ded6801da13207eb1fe896e791d52",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "e3bbf1672b30400d7963c93228ded9d25bb3a2e6881db7182b565a23a8bf162f"
+        },
+        {
+          "entries": 5862,
+          "sha256": "4b5c894733e8987449a333686070483e6264eb242778adbea0a0814d67f75e96"
+        },
+        {
+          "entries": 6031,
+          "sha256": "ec3b08f72ca72afaf2fa3827720480066245ad500ceb20c23acb1ab2ce83857c"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "76c25f67975b30cdd4c3f6d5e1d5ac1016e394ca35ac9753ddb8f91f4906436f"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "16f0e236cf6961a23d3c248dc5a22012206b0ca08bd4d9f19fa15639adc2958b"
+        },
+        {
+          "entries": 6159,
+          "sha256": "28467692cf1ce15f82d70ff6bdc0d9856b89526d7cb9478ea33c38e45715fa54"
+        },
+        {
+          "entries": 6164,
+          "sha256": "7c7f8fae9f2d2444a91454c57c557ca4bb80d8bf888496ebf656b698c6ca0dd2"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "687fe62c3644172406c7a3d76a5e8dd042fb322f7ea8b6445d19a26fcf1fb8dd"
+        },
+        {
+          "entries": 6314,
+          "sha256": "180f26d29521431225ee514158ee50dad336526bfdac254281c9d2dfbb6b0a8e"
+        }
+      ]
+    },
+    "id": {
+      "entries": 5049,
+      "sha256": "127b0ae2fd63a3f42f3f815924e61531f9b499a1dcef12987bccc19721332f1b",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "8ce4cba614df637d507dcacc3547ff745fafa3500381a5b1bc40298f05cc5bc0"
+        },
+        {
+          "entries": 5863,
+          "sha256": "2f0c723e145f4fef5a3d0912aa2292354f301134ac666fbdfa4664ee64b978e8"
+        },
+        {
+          "entries": 6032,
+          "sha256": "56420f18a5aaa958dd69174dc53a68ebb6ffc227b27255eea55b1b20013e8186"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "6ffa9fcd5dcc9fbecdfaa0077784605f60e05c0d1330ce335f09c0c05d34134e"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "abd2c6745e2fcb303a8116d582bab81f41b514150458a166a6684cbc1c425a1e"
+        },
+        {
+          "entries": 6160,
+          "sha256": "27c6422757146b2b36793a4803a62d88b59816632c286688c0e82859ccd947a5"
+        },
+        {
+          "entries": 6165,
+          "sha256": "d73483d669810364e1019d11ae1a7d230411debe2d0d29b08fc130958cb707a0"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "bb3d373e2c6b60640a71c5b76746e7dc4e9630aa3f9b608169783ed1875dab88"
+        },
+        {
+          "entries": 6315,
+          "sha256": "6f50df4e2fdfc3ba86787acf1d762f6fc998599215778e812b89fc5cb23123ca"
+        }
+      ]
+    },
+    "it": {
+      "entries": 5048,
+      "sha256": "982c9635e491dc8a387afeff90379944155f55706bc92fd91087207a55a79d8d",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "34e47b01eccdbb5719222e7d39529f00d632a1d5ead07d95a5ae4d90e3677e32"
+        },
+        {
+          "entries": 5862,
+          "sha256": "a3937122f3309288728d7fea48701b326cdcb151cc4fa023a5e348b9cb9f2baa"
+        },
+        {
+          "entries": 6031,
+          "sha256": "1d4a014fee46b7777238ea87dbe607e154081a1c4ca8367ab2640def08c72c6a"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "04b1e65112cd236d1e698ad9a1f6258c1dca0b0d2af3b3c76fa0f7dd243a1878"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "e8b095233083ffba3ce48310bad7fe0056c20348ae308e4b154042e188be9173"
+        },
+        {
+          "entries": 6159,
+          "sha256": "eea8f730d4654148dcf88cd34f6779cb0a2822e501b5c27654b8a04b1eb1e8da"
+        },
+        {
+          "entries": 6164,
+          "sha256": "fd4f5516417b140efb1aa26ba4593559af53c0a3914e7519bc3bf9ba72e1f809"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "ce294b3bff1fea5a72f0580b7d4f90562f5ff35c5a13894a1cb1312424800550"
+        },
+        {
+          "entries": 6314,
+          "sha256": "a5618e9b9e34ddcfc33d1b1b3447fccb9a885f92c4b275fdf95604b9b8bc5662"
+        }
+      ]
+    },
+    "ja": {
+      "entries": 5083,
+      "sha256": "2a86c78ac8cbfd52347a429df22d53a865982ae6ccfb4cc3b0defa14d21e721a",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5337,
+          "sha256": "9ffe55f8778c0beac9103df15816b9fdae35c6d23dfdc34a68648519c2bb5d90"
+        },
+        {
+          "entries": 5897,
+          "sha256": "b209a1b06db19b87c4dd56665d6f6f40e388a5dfed327aac25c7a72788ebc431"
+        },
+        {
+          "entries": 6066,
+          "sha256": "0051086400f4972658eaf7ca799dfdc8592c6529d80750fc8403809376c67bd6"
+        },
+        {
+          "entries": 6194,
+          "sha256": "dcfbd217aaa39a710529e1699420d2f94b36cd9e83e32c773922be501d48c531"
+        },
+        {
+          "entries": 6199,
+          "sha256": "ebf0225442726ad7448ab7c9a7ac8c40be1f1633a0c8400b4c5720d03f33af98"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6344,
+          "sha256": "75dd3ed6fa3eef31c846e1163e1658cfaaa7fd50b6e7d69751cc902e60fcd5ac"
+        },
+        {
+          "entries": 6349,
+          "sha256": "467cf4446a48d2422af0b7b34d32a393db28f9caffcc37c6af6600730b888f8d"
+        }
+      ]
+    },
+    "ms": {
+      "entries": 5048,
+      "sha256": "f6010c22523b4ac0164f12425308419b371325c754c2b96562a82d790820280d",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "1b6b12184a9be3000593e9267268d0401d7bc925f5c83541e24298f11ba754a9"
+        },
+        {
+          "entries": 5862,
+          "sha256": "eb2f724a2187bd05c67915e591b37d4593fce7e9a051273ecbd0955a6f937732"
+        },
+        {
+          "entries": 6031,
+          "sha256": "b3c6c97dd0f1a52c3bfc9766d4f1d60649c987d1a2f569c10e379f18855a275f"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "136549525f0bdb8443de7ee6058d0a88646ccf60a55c82dc81867cc8f2e8b439"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "0d5803fab6ddc21f909eb4704eb3124d915648cd56eb84802b1a398cd492b191"
+        },
+        {
+          "entries": 6159,
+          "sha256": "4a3bc54c3f7bd5ab762311a176172a1eddbfcbfd7840823a84c1ea50e41e2e84"
+        },
+        {
+          "entries": 6164,
+          "sha256": "a8629de04a8c94dcbc107a699e1edbbdfda561ef505274f073ecdad2c33899ee"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "394b1ee284309674899bb677b660337128574cbe41e20f1eee4ec417ff3dc166"
+        },
+        {
+          "entries": 6314,
+          "sha256": "34962a669c3f03bc03878a5feb7aac4b1deee463541b5171dcdff2cab5d479c7"
+        }
+      ]
+    },
+    "nl": {
+      "entries": 5048,
+      "sha256": "111570b1851c2feec60e4f54f1be0485db56cce9f6bb48afeb71470df2157e28",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "fdeb62742fd964efad9f1890a362867d714f89fe59a1423bf301fbb7c2c2da49"
+        },
+        {
+          "entries": 5862,
+          "sha256": "87043c8c925946cd9c96dc5b03dd8157aee720f1500558137fd4256dccca69e7"
+        },
+        {
+          "entries": 6031,
+          "sha256": "53846ae934469181516244d7e04afdaf94374660e1a4b23ca3f8cd2470083a81"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "fe0ab7d65f6fbc6f72ca3bc4c9fd9404fb1497660982dbc1e50bdd62d20869f1"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "8463fdc5cacc135482f9cb5a5d6d2bbb8e076d2fcaaa5ce0ba938611717a45e3"
+        },
+        {
+          "entries": 6159,
+          "sha256": "1048b66153222b262fdc5dd20191087e02d8fdc8b5aead12f04221c3d81a3d2b"
+        },
+        {
+          "entries": 6164,
+          "sha256": "d6dab32e71f7d422b0dd72e1acac74b71daede0c75353b48758bcd241ddfb622"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "58852af6b7e259dee916a84a897998d036fa69bfd6e06bbdce768885cd057c28"
+        },
+        {
+          "entries": 6314,
+          "sha256": "51483c18274a3f4a079d58d946db103853b591de5cebcb02a38885cd9e09a9a9"
+        }
+      ]
+    },
+    "pl": {
+      "entries": 5048,
+      "sha256": "5bc74674094f6fef3b53267cc739e6f0c85122ef23ee362dd992003a3c32a869",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "8c0ba3e298f39f9d490b76800745176d52bce8f411b5388f4df731af7939bff7"
+        },
+        {
+          "entries": 5862,
+          "sha256": "0bd3f33c6f4f9f3f9a46ad035dc458da07ab4435349b399a3501f64f178b090e"
+        },
+        {
+          "entries": 6031,
+          "sha256": "dbe8201e0e6892d10b31fa1c24329203e4fdba99517c5b049f0b799c31f4c67d"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "d642f253ebcb70a495b55d4db5a70bf28f7656b3789106dda8e1ebdacab98a92"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "b701cc77c5bdfaefcfccca8ddad535b09ae402ffe3314680060a980c03f8e35c"
+        },
+        {
+          "entries": 6159,
+          "sha256": "657e6f1973c893c17fc3ab73d431c1dba474db8f0c02d23a264d1a8d1fa1dbdb"
+        },
+        {
+          "entries": 6164,
+          "sha256": "d566097ae76c2e1b1e1b009e2853e27e5c22d522782e8fd1a0e67d7c60531cae"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "9e9745575c9c401f2b6f2de34587ddbedb610474128005d7b438392a487001c7"
+        },
+        {
+          "entries": 6314,
+          "sha256": "167688d08b73868e370e810aeae3d57636791c9ff8685481c13dfc89cf8d089b"
+        }
+      ]
+    },
+    "pt-br": {
+      "entries": 5049,
+      "sha256": "c01f0543b4729e4b5d78fb77f7c8b3eaa21cc824e39f0f434fc336bcca45bc8a",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "672291dab114fa8a649786cf624e7559bae1558585167a73dcc12f6f7410ce0d"
+        },
+        {
+          "entries": 5863,
+          "sha256": "4534f3efbade12f7207de0e965b4791b301b758dd95ef00d55089051fbaf7795"
+        },
+        {
+          "entries": 6032,
+          "sha256": "a4709ebfa5565d33f4a6071782b84dbb44680308312e0e0996a9767cf4da5113"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "d6de024fbbb4ee53cf0107a1a90b5036856d683aea102400c7ea1d3a1e7ec6b1"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "e84a8b6995e7fedd582e2db032c5d0fbc60d7008a93e389ec053652a35506a44"
+        },
+        {
+          "entries": 6160,
+          "sha256": "046abd49251c4caa9c5f08a5d4122dc2c8ced9d53086ef6fe392b0cc328d38d8"
+        },
+        {
+          "entries": 6165,
+          "sha256": "f2d19c6e3e8eece7fbdfd0528d2faa7f169e48f9ab763c4c83c74432fddd1d99"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "5ffe6bc08ba650442fe0343af9e864598354c267423c0f839b4fa6a464032b05"
+        },
+        {
+          "entries": 6315,
+          "sha256": "d36ec4cc639bd940072dabeec81d7a506ff2aee4c86a2649819ad4efa5060a8d"
+        }
+      ]
+    },
+    "ro": {
+      "entries": 5048,
+      "sha256": "d78a391194d7a602d1b9ab3fe4117bd27c87177ba94e57681a65cbd3fa21e753",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "17d170f8fc1a068d0bd071ed058a05c151b8d8f3cf7683b0ada937eef47bd965"
+        },
+        {
+          "entries": 5862,
+          "sha256": "8d82a532f252bc0a38dd751434a2ccaf87d43d9ce4df906d6fede0f3d44881ee"
+        },
+        {
+          "entries": 6031,
+          "sha256": "b7fb42140c1fcea82fec5f95b6d98cba2d9e6a04c220b999ed76def6c389685e"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "69864e968ecedae8ab457e5167f924c30eee9b125aeff0601cc03b1b32eeae5a"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "a73c47a4939ca3583604e74ae7f16b38dc2f6bdc0b2ee5a41d5890dfdd5ab292"
+        },
+        {
+          "entries": 6159,
+          "sha256": "c4273f5fb51167e185ad20bb452d884e1fe6b389d9cf9ed6ad1bc996f6b92eb1"
+        },
+        {
+          "entries": 6164,
+          "sha256": "eeaece0504e58abd3714b106a92487c031cb453bf52f6c0698807d7bb195b102"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "8c7bf2305bdc39501169dcb4f8862620264fbceb48f2fb836636cce22a85fd6b"
+        },
+        {
+          "entries": 6314,
+          "sha256": "570d4793c70bb0f3d88385764ee1b028f13a78f687199bc826d1c41cffec71ff"
+        }
+      ]
+    },
+    "ru": {
+      "entries": 5049,
+      "sha256": "c5c8f7d676d2ddf6526e81fe013d7958244892391ffa799734a909d6fbdd95c0",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5303,
+          "sha256": "244eecdfad5cb0eb0836a195545944c57c542fd35674ee9be7c3ea0494cd5c0e"
+        },
+        {
+          "entries": 5863,
+          "sha256": "ab470b61d46ff45918b4c7dc69f44382b4c53761ecb4fdf707c9cc81365aa7c5"
+        },
+        {
+          "entries": 6032,
+          "sha256": "ce4dc2c87f39a4b7287fe741e31a24f1b1bb6700df6cb09b9381f0225806245e"
+        },
+        {
+          "build": "v1216",
+          "entries": 6036,
+          "sha256": "2cb5411e2c18ee27b65f254f0aa8ca6295684c799ab7375c52936fe68538423d"
+        },
+        {
+          "build": "v1217",
+          "entries": 6108,
+          "sha256": "abdddc4d35295a070015dc5a7faa0dfcfdd500959388ff694e498e0baa763967"
+        },
+        {
+          "entries": 6160,
+          "sha256": "eba4a0996a02851e6c95a42ec6b1a8149a2a1f22e03894237546131235d3efca"
+        },
+        {
+          "entries": 6165,
+          "sha256": "d406fbf4de1935a52d8da0742c17a48148cfa22943b08b912885d3d62e40a672"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6310,
+          "sha256": "e65d64e774825c0d0f94f41375c73921d740863a905b9ccc172a1e0c034975b7"
+        },
+        {
+          "entries": 6315,
+          "sha256": "7699aa8a38f9a7b412ba632313804c89a9ae7734f9dd4fe30f94f40ba8e4a96f"
+        }
+      ]
+    },
+    "sv": {
+      "entries": 5048,
+      "sha256": "bd075e1fcf35d48ab37e8c8009fcebdd05671766e46183f9f87639f54067d71f",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "6011dec8ef18458e29d2c355541e62f72c03541cf1a8e3d7d2db8649f43f8dfb"
+        },
+        {
+          "entries": 5862,
+          "sha256": "98ab57a081a4bab05a3df1d97dd199ba9b4112c41536d80378111c5571ddf875"
+        },
+        {
+          "entries": 6031,
+          "sha256": "122a2ff83e55e618b401189d20ad02625a276d448f63973e04eb16e28d154fd1"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "d7f68b95fa4cbbc2b79b3f19a5eb0badf49ea589162174ff3851760057cb275c"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "d1621effddddb898bdbe8deed6d8fd5a8f88737777d7e23645e955f0babf96c7"
+        },
+        {
+          "entries": 6159,
+          "sha256": "42f3f7c38005533894617fff60a80f5ae86b82bf3b0c41cf4bf3cbec2e3ebbdd"
+        },
+        {
+          "entries": 6164,
+          "sha256": "707e3ce161df09ef726bdd5ed75406da46f9f66436c1647ea75ed47199d6069c"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "9bc7421b7e548c9fbbfb89a0c21db8ed42416201bf40607744c515120fd8e064"
+        },
+        {
+          "entries": 6314,
+          "sha256": "07ab4a2242a4cdf7b909dfa733a6a5ebe328be10532ac4ad6746525e2701c0a1"
+        }
+      ]
+    },
+    "th": {
+      "entries": 5048,
+      "sha256": "c605fc352191952c46f4d407334108383d55e49b1d3de2c949fb9ed3ed292c76",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "46147d382a59aecded259c161183cbb948671d264cf653e8f79549e4869869ee"
+        },
+        {
+          "entries": 5862,
+          "sha256": "fc30c823daba40a567e039d48dd6d7e71a244ed60bd09ae746c4476f7f68e26b"
+        },
+        {
+          "entries": 6031,
+          "sha256": "cba4f6123a8a834ada43b512915eed4284e90e5c2cd334243c475a8332614ad0"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "a7a22d223a038b820457563430c56d93ee7fb3a8672e135fdd72c85714fa9509"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "8e6393ce68df929cc366dfbde4dfe17cd9a44019b8be4fcf21abf74298a882f5"
+        },
+        {
+          "entries": 6159,
+          "sha256": "55abe2dc7f452aa73fe906d4f70db07f8c4eda9cb609871a84af98be885f3062"
+        },
+        {
+          "entries": 6164,
+          "sha256": "cc8445f13ad9d33109ca52ff28ca55f55dc527a5ff3bca0515a847106e88d596"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "a1e26bd6e9ee4476ad8f95e8466743a106a5fce330cad0c9e23f9d6a46533722"
+        },
+        {
+          "entries": 6314,
+          "sha256": "131b359a41f661faa11fce6243ac6de70fbbc0bec417ea60f7cef970d812918c"
+        }
+      ]
+    },
+    "tr": {
+      "entries": 5048,
+      "sha256": "09eadba3946ff8e7c76a41622643a0474ec379a46ce9e1a52608339bac218069",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "e999c6d20c1dc9800663f4e2ad652178023751fe0dbaaf7c3edbea6cbdd36df3"
+        },
+        {
+          "entries": 5862,
+          "sha256": "285c60287b5287b9761c1cdaf1a35cda4fc38609015174775299a7495996e975"
+        },
+        {
+          "entries": 6031,
+          "sha256": "0095ddd36beda410f0728e406b41104d0c85acbf134c3d74d01b5a59a256bf37"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "b819ae35be1e7527f330d56d5a8db60f97fed5fff0f2328d982cd128ea2352f4"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "54ab54b4c9c2c805849c7926758222777904bfc4ca1053c8b7862b3101cd5228"
+        },
+        {
+          "entries": 6159,
+          "sha256": "68f3ad57db83dfd81c14714cf7c349d6181f634fc61b41fd07c1a3858233acdf"
+        },
+        {
+          "entries": 6164,
+          "sha256": "6fa365484c3848be54e735e6096ceb729722d0292180b6a887a21ab2464d16dd"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "978660cfe74d3ece610d8d6c641a0875d16ca60f9ec5fb1616857271a2760fd5"
+        },
+        {
+          "entries": 6314,
+          "sha256": "43301d6ed47aa00ab4513eb98e055c76bb313b0568ff68ed9e034a4856e938e6"
+        }
+      ]
+    },
+    "uk": {
+      "entries": 5048,
+      "sha256": "3b8978cde0f5fb358ec1050c3b34eb0ff59439abd792f6c6ea8e2cf3a77052d4",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "5f1986deadca5d58ff620550a57d173e7f1797896acd85aa6a655c6db49dee8a"
+        },
+        {
+          "entries": 5862,
+          "sha256": "1c3093ea90ab773476add2d87d0afd9f8ac54c2618beaec0c41e4fcdee640663"
+        },
+        {
+          "entries": 6031,
+          "sha256": "a52299d624f59b3204254da2b88f7fa097df1a113b7a11a5d733ff195f638694"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "3a533bf955013523c1e42b3bc33d90b4f33253b0b3c25ac564a88dee2d018343"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "36525aa20ef1ed1a981ffdc1badefe3c2bd504f8111eababa0cbd14254cc53cd"
+        },
+        {
+          "entries": 6159,
+          "sha256": "94311d7a026f528d12c6568b37960b765e1bbc955ce72d89b00c6330392bfc6f"
+        },
+        {
+          "entries": 6164,
+          "sha256": "d89670d01cec6c53c30d9b63e246558f37b133bf30ee29367162d8b8b3f50e78"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "aac1611776eab27822384d5fa2f80c706e67c0bcaa770b101a814ca554fc4cc8"
+        },
+        {
+          "entries": 6314,
+          "sha256": "1e8d4568cb2535e166663e22df38ec9da8e7a40406f9c491147216c7575e57d3"
+        }
+      ]
+    },
+    "vi": {
+      "entries": 5048,
+      "sha256": "7d5e26138ec642f33de2201ddf1c1173bcda95d710de5b15773f6804cdabd591",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5302,
+          "sha256": "565a2746e90b3616e025ee3a0fb88aed78b11da733e41b92f20b65f3743d60d2"
+        },
+        {
+          "entries": 5862,
+          "sha256": "16093eaad03f230b718019b8ea487b7514ddc8b5268a3e1e4303a36c83c312f4"
+        },
+        {
+          "entries": 6031,
+          "sha256": "1130fd64d0d06716ee420c8f7d549ce12ec536bcc3cb36378fba0bcf37590822"
+        },
+        {
+          "build": "v1216",
+          "entries": 6035,
+          "sha256": "1b5517ee57d9381ae1a948d3c5468b90bb9eb39982da29b02c21c458f93a9182"
+        },
+        {
+          "build": "v1217",
+          "entries": 6107,
+          "sha256": "0646ae746b8a929bee66cc39f1c06e2082667f57dc8f3043d44fd517b76db8d7"
+        },
+        {
+          "entries": 6159,
+          "sha256": "ea34245c98c5f0abb95c4c808e899b83ddbe1e27400d0197681960155582d0c7"
+        },
+        {
+          "entries": 6164,
+          "sha256": "368ffe820c7ef5cb8fc19b71ece9f4b458a4a69cc519be6bf2d7492e82113d81"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6309,
+          "sha256": "044fa3662a0271ae678d627039be0d2b10b67afc532bd97c4cd00c8eb0b3271a"
+        },
+        {
+          "entries": 6314,
+          "sha256": "210053960326ec932b11a98bcd976ab6c978dff6dbb8af53335bf7b03d965ec4"
+        }
+      ]
+    },
+    "zh-cn": {
+      "entries": 5082,
+      "sha256": "dc9a83cded80ecde91002770381b571a882fecf6a13bf9c22df55cf4234fdb0a",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5336,
+          "sha256": "b01bb3b8e493e3fa70f79634ae02b0031c6aaba8d3c4c1b81423f53741906f67"
+        },
+        {
+          "entries": 5896,
+          "sha256": "ae0aee0867c91d25ef109d5b29bae331a4f11111868aaa98e12df321472cc456"
+        },
+        {
+          "entries": 6065,
+          "sha256": "002a46c461a3d50f3c885f573d276fd6137b5ed35bf23f22ecaa5845443c4112"
+        },
+        {
+          "entries": 6193,
+          "sha256": "1a95a5b2869a5986dc9320130b6b62d9339eb36d4cfce8d5a356674991f41269"
+        },
+        {
+          "entries": 6198,
+          "sha256": "2ed4602ab632dead51b7f924f7e79cb48c9d32823a75d01b5f439e3eadc5d09a"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6343,
+          "sha256": "03beeff4e3425119c749bbce9746ebf33989e54bdb97c9dcaa8de4ede8db4081"
+        },
+        {
+          "entries": 6348,
+          "sha256": "72cad15f0dd4ffa714b6e4eee2e572acccfedba00282d1aa6483ade40f2ad1a8"
+        }
+      ]
+    },
+    "zh-tw": {
+      "entries": 5082,
+      "sha256": "4bd6d28dda42cffa3991cc530fc208d0c816ce7679a378cb0714d1f3e712cccf",
+      "additional": [
+        {
+          "build": "v1111",
+          "entries": 5336,
+          "sha256": "0639e9024c4ae6186a6dc31cfb0cb7a2889d9ec790b4465c573d8a41e76ab497"
+        },
+        {
+          "entries": 5896,
+          "sha256": "1aa9ef2effa32210d492c62e1183097a0ac25c7dfe19afe621ce7a1c6aad8e55"
+        },
+        {
+          "entries": 6065,
+          "sha256": "cbe26af3ea6b687071bfaba4bcfcdb3ba2c55524134468ab9a5b51c596d73c11"
+        },
+        {
+          "entries": 6193,
+          "sha256": "a0b5743cacbfacabe0c085b2a15b60cb19b7722e6eccaf11bf8a67205479993c"
+        },
+        {
+          "entries": 6198,
+          "sha256": "b1bb07d0b043680d6b10b569debc6ffbbc198d993e09af7ccc2c9ba9743feca3"
+        },
+        {
+          "build": "v1222-munloom-pre-ux",
+          "entries": 6343,
+          "sha256": "80957e12b24881e884efbbc78f133c4ee47e3c85fa51a3ffa93d933330f5ce47"
+        },
+        {
+          "entries": 6348,
+          "sha256": "e0edb9eabeb3df1639d06a46f59ae23b26ac9cb59d084ccfcb01d7bca26683e9"
+        }
+      ]
+    }
+  }
+}

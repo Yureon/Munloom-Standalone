@@ -1,0 +1,83 @@
+/* rebuild-v793 shared overlay CSS split */
+/* v793-app-overlay-core-split-pass */
+:root{
+  --z-settings-overlay:180;
+  --z-settings-panel:190;
+  --z-settings-child-overlay:300;
+  --z-settings-child-panel:301;
+  --z-settings-debug-overlay:320;
+  --z-settings-debug-panel:321;
+  --z-settings-recovery-overlay:330;
+  --z-settings-recovery-panel:331;
+  --z-recovery-child-overlay:342;
+  --z-recovery-child-panel:343;
+  --z-ui-dialog-overlay:2147483600;
+}
+
+/* rebuild-v780: shared confirm/prompt/copy dialog contract.
+   dialog-prompts.mjs appends to document.body, so reader/site/mobile must own
+   the base styling here instead of relying on library-page.css. */
+.ui-dialog-overlay{position:fixed;inset:0;z-index:var(--z-ui-dialog-overlay,2147483600);display:flex;align-items:center;justify-content:center;padding:max(18px,var(--app-safe-top,env(safe-area-inset-top,0px))) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:rgba(0,0,0,.48);opacity:0;transition:opacity var(--tr,.18s ease)}
+.ui-dialog-overlay.open{opacity:1}
+.ui-dialog-overlay{box-sizing:border-box;inset:auto;top:var(--viewport-offset-top,0px);left:var(--viewport-offset-left,0px);width:var(--app-vw,100vw);height:var(--app-vh,100dvh)}
+.ui-dialog-panel{box-sizing:border-box;width:min(460px,100%);max-height:min(82vh,640px);overflow:auto;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 22px 70px rgba(0,0,0,.35);font-family:var(--font-ui,system-ui,sans-serif);outline:none}
+.ui-dialog-title{margin:0 0 10px;font-size:1rem;line-height:1.35;color:var(--text)}
+.ui-dialog-panel{max-height:min(640px,100%)}
+.ui-dialog-message{color:var(--text2);font-size:.82rem;line-height:1.6;white-space:normal}
+.ui-dialog-input{box-sizing:border-box;width:100%;min-height:44px;margin-top:14px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit}
+.ui-dialog-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ui-dialog-copy{min-height:180px;resize:vertical}
+.ui-dialog-error{margin-top:7px;color:var(--danger,#c84949);font-size:.74rem}
+.ui-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.ui-dialog-btn{min-height:40px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit;font-weight:750;cursor:pointer}
+.ui-dialog-btn:hover{background:var(--bg3);border-color:var(--accent2)}
+.ui-dialog-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ui-dialog-btn.primary{border-color:var(--accent);background:var(--accent);color:var(--on-accent,#fff)}
+.ui-dialog-btn.primary.danger{border-color:var(--danger,#c84949);background:var(--danger,#c84949);color:var(--on-danger,#fff)}
+@media(max-width:640px),(pointer:coarse){.ui-dialog-overlay{align-items:flex-end;padding:0}.ui-dialog-panel{width:100%;max-height:calc(100dvh - max(12px,var(--app-safe-top,env(safe-area-inset-top,0px))));border-radius:18px 18px 0 0;box-sizing:border-box;padding:18px max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.ui-dialog-btn{min-height:44px}}
+
+#theme-editor-overlay,
+#preprocess-editor-overlay,
+#shortcut-overlay,
+#custom-css-overlay,
+#read-data-overlay,
+#device-management-overlay,
+#site-language-editor-overlay,
+#account-password-overlay{z-index:var(--z-settings-child-overlay) !important;}
+#theme-editor-modal,
+#preprocess-editor-modal,
+#shortcut-panel,
+#custom-css-panel,
+#read-data-modal,
+#device-management-modal,
+#site-language-editor-modal,
+#account-password-modal{z-index:var(--z-settings-child-panel) !important;}
+
+/* v114 Settings modal accessibility pass */
+.sr-only{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0,0,0,0) !important;white-space:nowrap !important;border:0 !important;}
+html.modal-layer-scroll-locked,
+body.modal-layer-scroll-locked{overscroll-behavior:contain;}
+body.modal-layer-open #reader,
+body.modal-layer-open #novel-list{overscroll-behavior:contain;}
+[data-modal-a11y-pass]{scrollbar-gutter:stable both-edges;}
+[data-modal-a11y-pass][role="dialog"]{outline:none;}
+[data-modal-a11y-pass] :is(button,[href],input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--accent2);outline-offset:2px;}
+/* v915: confirmation/name-entry sheets stay inside the visible keyboard area. */
+@media(max-width:640px),(pointer:coarse){.ui-dialog-panel{max-height:100%}}
+
+/* v1222: modal bounds use the visible viewport, with native/manual safe areas
+   reserved once at the outside edge (not again inside the panel). */
+:root{
+  --modal-safe-top:calc(8px + max(0px,env(safe-area-inset-top,0px),var(--app-safe-top,0px),var(--reader-top-safe-inset,0px)));
+  --modal-safe-bottom:calc(8px + max(0px,env(safe-area-inset-bottom,0px),var(--reader-bottom-safe-extra,0px)));
+  --modal-safe-left:max(8px,env(safe-area-inset-left,0px));
+  --modal-safe-right:max(8px,env(safe-area-inset-right,0px));
+  --modal-safe-width:max(0px,calc(var(--app-vw,100vw) - var(--modal-safe-left) - var(--modal-safe-right)));
+  --modal-safe-height:max(0px,calc(var(--app-vh,100dvh) - var(--modal-safe-top) - var(--modal-safe-bottom)));
+}
+@media(max-width:760px),(max-height:500px),(pointer:coarse){
+  html body .ui-dialog-overlay{padding:var(--modal-safe-top) var(--modal-safe-right) var(--modal-safe-bottom) var(--modal-safe-left);}
+  html body .ui-dialog-overlay>.ui-dialog-panel{max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;}
+  html body .ui-dialog-overlay>.ui-dialog-panel>.ui-dialog-content{flex:1 0 auto;max-height:60vh;max-height:calc(var(--modal-safe-height)*.6);}
+  html body .ui-dialog-overlay>.ui-dialog-panel>.ui-dialog-actions{flex-wrap:wrap;}
+}

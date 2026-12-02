@@ -1,0 +1,156 @@
+/* Dialog controls must accommodate translated labels and larger UI fonts. */
+[data-modal-a11y-pass][id$="-overlay"]{scrollbar-gutter:auto}
+:is([role="dialog"],.ui-dialog-panel){min-width:0;overflow-wrap:anywhere;box-sizing:border-box}
+:is([role="dialog"],.ui-dialog-panel) :is(button,input,select,textarea){max-width:100%;box-sizing:border-box}
+:is([role="dialog"],.ui-dialog-panel) button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.ui-dialog-actions,.bm-header,.bm-header-actions,.devdbg-modal-head,.devdbg-modal-actions,.library-metadata-header,.metadata-section-heading,.metadata-provider-summary,.metadata-candidate-title-row{flex-wrap:wrap}
+:is(.bm-header,.devdbg-modal-head,.library-metadata-header,.metadata-section-heading,.metadata-provider-summary)>*{min-width:0;max-width:100%}
+.bm-header-actions{justify-content:flex-end}
+.library-metadata-modal :is(.metadata-btn,.metadata-inline-actions){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.ui-dialog-actions .ui-dialog-btn{flex:0 1 auto}
+.library-metadata-modal :is(.library-metadata-body,.metadata-section,.metadata-manual-body,.metadata-provider-row,.metadata-candidate-list,.metadata-candidate){min-width:0;max-width:100%}
+.library-metadata-modal .library-metadata-body{grid-template-columns:minmax(0,1fr)}
+.settings-panel .sp-tab:not([hidden]){flex-wrap:wrap}
+.settings-panel .sp-tab :is(strong,span){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.library-metadata-modal .metadata-field-option{min-width:0;max-width:100%}
+.library-metadata-modal .metadata-field-option>:not(input){min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+.localized-file-control{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+.localized-file-control .localized-file-button{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.localized-file-name{flex:1 1 140px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+input[data-localized-file-input][hidden]{display:none!important}
+.localized-file-control .localized-file-button{min-height:40px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.localized-file-control .localized-file-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Long translations must keep a scrollable body between fixed dialog edges. */
+#theme-editor-modal .tem-body{flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto}
+#theme-editor-modal .tem-actions{flex:0 0 auto;min-width:0;flex-wrap:wrap}
+.shortcut-modal-panel .shortcut-panel-head{flex-wrap:wrap;min-width:0}
+.shortcut-modal-panel .shortcut-panel-title{flex:1 1 150px;overflow-wrap:anywhere}
+.shortcut-modal-panel .shortcut-panel-actions{flex:1 1 180px;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+.shortcut-modal-panel .shortcut-panel-reset{flex:1 1 120px;white-space:normal;height:auto;min-height:36px}
+:is(#preprocess-editor-modal .pem-close,.shortcut-modal-panel .shortcut-panel-close){flex:0 0 34px;min-width:34px;width:34px;height:34px;padding:0;line-height:1;display:grid;place-items:center}
+.settings-panel :is(.safe-profile-box,.safe-profile-advanced-body,.safe-template-box,.safe-debug-box){min-width:0;max-width:100%;box-sizing:border-box}
+.settings-panel .safe-inset-preset-row{flex-wrap:wrap}
+.settings-panel .safe-inset-preset-row button{flex:1 1 70px}
+.settings-panel :is(.safe-profile-actions,.safe-template-actions){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));min-width:0;gap:8px}
+.settings-panel .safe-debug-head{flex-wrap:wrap;min-width:0}
+.library-trash-dialog .library-trash-toolbar>*{min-width:0;max-width:100%}
+.library-trash-dialog .library-trash-toolbar button{height:auto;min-height:44px;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+:is(.library-variant-group-dialog,.library-variant-representative-dialog) :is(header,.library-variant-group-header,.library-variant-representative-header)>:not(button){min-width:0;max-width:100%}
+.library-variant-exclusion-note strong{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+@media(max-width:720px){.library-trash-dialog .library-trash-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.settings-panel :is(.func-card,.func-field,.func-field-grid){min-width:0;max-width:100%;box-sizing:border-box}
+#theme-editor-modal .tem-section{min-width:0;max-width:100%}
+@media(max-width:760px){
+  #theme-editor-modal .tem-body{grid-template-columns:minmax(0,1fr)}
+  .settings-panel .func-group-shell.status-grid{grid-template-columns:minmax(0,1fr)}
+}
+#font-modal .font-modal-current{min-width:0;max-width:100%;flex-wrap:wrap}
+#font-modal .font-scope-chip{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.metadata-manual-body,.metadata-manual-cover-upload{min-width:0;grid-template-columns:minmax(0,1fr)}
+.metadata-manual-field-head{min-width:0;flex-wrap:wrap}
+.metadata-manual-clear-label{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.metadata-manual-clear-label input{flex-shrink:0}
+.metadata-manual-actions{min-width:0;flex-wrap:wrap}
+
+/* v1152: shared UI rhythm; reader content and user-selected text sizes stay independent. */
+:root{--ui-space-1:4px;--ui-space-2:8px;--ui-space-3:12px;--ui-space-4:16px;--ui-space-6:24px;--ui-control-radius:10px;--ui-caption-size:max(12px,calc(var(--ui-fs,15px)*.87));--ui-control-height:40px}
+.ui-dialog-overlay[data-ui-dialog-prompts-pass] .ui-dialog-panel{display:flex;flex-direction:column;overflow:hidden;gap:var(--ui-space-3)}
+.ui-dialog-panel>.ui-dialog-title,.ui-dialog-panel>.ui-dialog-actions{flex:0 0 auto;margin:0}
+.ui-dialog-panel>.ui-dialog-content{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px}
+.ui-dialog-content .ui-dialog-message{font-size:var(--ui-fs,15px);line-height:1.6}
+.ui-dialog-panel .ui-dialog-actions{gap:var(--ui-space-2);padding-top:var(--ui-space-2);border-top:1px solid var(--border)}
+.ui-dialog-panel :is(.ui-dialog-input,.ui-dialog-btn){font:inherit;font-size:var(--ui-fs,15px);border-radius:var(--ui-control-radius)}
+.ui-dialog-panel .ui-dialog-error{color:var(--text);border-inline-start:3px solid var(--danger,#e27878);padding-inline-start:var(--ui-space-2);margin-top:var(--ui-space-2);line-height:1.5}
+.ui-dialog-panel .ui-dialog-input[aria-invalid="true"]{border-color:var(--danger,#e27878);outline:2px solid var(--danger,#e27878);outline-offset:1px}
+#settings-panel :is(.setting-help,.sp-help,.func-help,.safe-profile-description){font-size:var(--ui-caption-size);line-height:1.6;color:var(--text2)}
+#settings-panel :is(.settings-inline-stepper,.settings-inline-slider-row){gap:var(--ui-space-2);align-items:center;flex-wrap:wrap;min-width:0}
+#settings-panel :is(.settings-inline-stepper,.settings-inline-slider-row)>input[type="range"]{flex:1 1 140px;min-width:0;max-width:100%}
+#settings-panel :is(output,.settings-inline-stepper [id$="-val"]){font-variant-numeric:tabular-nums;min-width:3.5em;text-align:center}
+#settings-panel :is(button,select,input[type="number"]){min-height:var(--ui-control-height)}
+#sidebar :is(.library-scope-tab,.library-view-tab)[aria-selected="true"]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+#sidebar :is(.library-shelf-summary,.library-shelf-card-meta,.library-active-filter-chip){font-size:var(--ui-caption-size);line-height:1.5}
+#sidebar .library-shelf-card-meta{color:var(--text2)}
+#sidebar .library-shelf-card-title{font-size:max(14px,calc(var(--ui-fs,15px)*.96));line-height:1.5}
+:is(#sidebar,#settings-panel,.ui-dialog-panel,dialog.local-import-dialog) :is(button,a,input,select,textarea,[tabindex="0"]):focus-visible{outline:3px solid var(--text);outline-offset:2px}
+#novel-list .library-shelf-open-btn:focus-visible{outline-offset:-4px}
+#toast-wrap .toast :is(.toast-detail-btn,.toast-close-btn,.toast-action-btn){min-height:var(--ui-control-height)}
+#toast-wrap .toast-msg{font-size:var(--ui-caption-size);line-height:1.5}
+.local-import-results{display:grid;gap:var(--ui-space-2);padding:0;list-style:none;margin:var(--ui-space-3) 0;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
+.local-import-result{padding:var(--ui-space-3);border:1px solid var(--border);border-radius:var(--ui-control-radius);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--ui-space-2);line-height:1.5}
+.local-import-result-name{overflow-wrap:anywhere;font-weight:600}
+.local-import-result-error{grid-column:1/-1;margin:0;color:var(--text2);overflow-wrap:anywhere}
+.local-import-result[data-status="failed"]{border-inline-start:3px solid var(--danger,#e27878)}
+.local-import-result[data-status="added"]{border-inline-start:3px solid var(--accent)}
+.local-import-result-state{font-size:var(--ui-caption-size);align-self:start}
+.local-import-dialog{background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:22px;width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box}
+.local-import-dialog::backdrop{background:#0009}
+dialog.local-import-dialog{position:fixed;inset:0;margin:auto;height:fit-content;max-width:calc(100vw - 2 * max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)));max-height:calc(100dvh - 2 * max(14px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));overscroll-behavior:contain}
+.local-import-dialog h2{font-size:1.2rem;margin:0 0 12px}
+.local-import-dialog p{font-size:.9rem;line-height:1.6;overflow-wrap:anywhere}
+.local-import-dialog button,.local-import-dialog select{font:inherit;color:inherit;background:var(--bg3,var(--bg));border:1px solid var(--border);border-radius:9px;min-height:44px;padding:8px 12px;max-width:100%;box-sizing:border-box}
+.local-import-dialog .primary{background:var(--accent);color:var(--on-accent,#000)}
+.local-import-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
+.local-import-dialog .local-import-progress{width:100%;height:8px;accent-color:var(--accent)}
+.local-import-dialog .local-import-results-actions{display:flex;flex-wrap:wrap;gap:var(--ui-space-2);margin-block:var(--ui-space-2)}
+@media(max-width:700px),(pointer:coarse){
+ :root{--ui-control-height:44px}
+ #sidebar :is(.library-scope-tab,.library-view-tab,.library-filter-trigger,.library-active-filter-chip),#settings-panel :is(button,select,input[type="number"]),.ui-dialog-panel .ui-dialog-btn{min-height:44px}
+ #novel-list :is(.library-shelf-favorite-btn,.library-shelf-menu-btn){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+ #settings-panel input[type="range"]{min-height:44px}
+ :is(#preprocess-editor-modal .pem-close,.shortcut-modal-panel .shortcut-panel-close){flex-basis:44px;min-width:44px;width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){.ui-dialog-overlay,.ui-dialog-panel,#toast-wrap .toast{transition:none!important;animation:none!important}}
+
+/* Deferred settings have older fixed-size rules: keep the help text and +/- targets consistent. */
+#settings-panel #func-panel .func-card .setting-help{font-size:var(--ui-caption-size)!important;line-height:1.6!important;color:var(--text2)}
+#settings-panel :is(.sp-label.micro,.settings-range-edge-label,.setting-scope-note){font-size:var(--ui-caption-size);line-height:1.5}
+@media(max-width:700px),(pointer:coarse){
+ #settings-panel :is(.sp-close,.ui-font-step-btn,.font-stepper button){min-width:44px;min-height:44px}
+}
+
+/* v1153: bounded result pages share the existing keyboard/gamepad control path. */
+.file-result-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--ui-space-2);margin-block:var(--ui-space-2)}
+.file-result-pagination[hidden]{display:none}
+.file-result-pagination button,.file-result-retry{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--ui-control-radius);background:var(--bg2);color:var(--text);cursor:pointer}
+.file-results-range{font-size:var(--ui-caption-size);font-variant-numeric:tabular-nums;white-space:nowrap}
+.local-import-result .file-result-retry{grid-column:1/-1;justify-self:end}
+.local-import-result:focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+
+/* v1154: font summaries and cards scroll together; keep a reachable close control. */
+#settings-panel [role="tab"][aria-selected="true"]{text-decoration:none}
+#font-modal[data-modal-a11y-pass].open,#ui-font-modal[data-modal-a11y-pass].open{height:min(760px,calc(var(--app-vh,100dvh) - 32px))!important;min-height:0;overflow:hidden}
+#font-modal>.font-modal-content,#ui-font-modal>.ui-font-modal-content{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-block:12px}
+#font-modal #font-modal-body,#ui-font-modal .ui-font-modal-body{flex:none;min-height:0;overflow:visible}
+#font-modal #font-modal-body>.fmp{min-height:0;overflow:visible;scrollbar-gutter:auto}
+#font-modal #font-modal-header,#ui-font-modal .ui-font-modal-header{flex:0 0 auto;min-height:0;max-height:40%;overflow:auto;overscroll-behavior:contain}
+#font-modal #font-modal-header>div,#ui-font-modal .ui-font-modal-header>div{min-width:0;overflow-wrap:anywhere}
+#font-modal #font-modal-close,#ui-font-modal .ui-font-modal-close{position:sticky;top:0;align-self:flex-start;min-width:44px;min-height:44px}
+
+/* v1222: local import is the primary view; maintenance remains discoverable. */
+.local-import-dialog .local-import-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.local-import-dialog .local-import-header h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.local-import-dialog .local-import-header button{flex:none}
+.local-import-dialog .local-import-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin-bottom:16px}
+.local-import-dialog .local-import-nav button{min-width:0;min-height:44px;padding:7px 6px;border-color:transparent;background:transparent;font-size:.85rem;line-height:1.35;overflow-wrap:anywhere}
+.local-import-dialog .local-import-nav button[aria-pressed="true"]{background:var(--bg2);border-color:var(--border);color:var(--text);font-weight:700;box-shadow:0 1px 3px #0001}
+.local-import-dialog .local-import-view[hidden],.local-import-dialog [hidden]{display:none!important}
+.local-import-dialog .local-import-view{display:grid;gap:14px;min-width:0}
+.local-import-dialog .local-import-drop,.local-import-dialog .local-import-section{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;min-width:0;background:var(--bg)}
+.local-import-dialog .local-import-drop{border-style:dashed}
+.local-import-dialog .local-import-section h3{margin:0;font-size:.95rem;font-weight:700}
+.local-import-dialog :is(.local-import-section,.local-import-drop,.local-import-view)>p{margin:0}
+.local-import-dialog .local-import-formats{font-size:.78rem;color:var(--text2,var(--text));line-height:1.5}
+.local-import-dialog .local-import-field{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.875rem;color:var(--text2,var(--text))}
+.local-import-dialog .local-import-field select{min-width:0;flex:1 1 130px;max-width:240px}
+.local-import-dialog .local-import-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.875rem;line-height:1.45}
+.local-import-dialog .local-import-check input{flex:none;accent-color:var(--accent);width:18px;height:18px}
+.local-import-dialog .local-import-actions{margin-top:0;justify-content:flex-start}
+.local-import-dialog .local-import-drop .local-import-actions>button{flex:1 1 120px}
+.local-import-dialog .local-import-actions:empty,.local-import-dialog .local-import-actions:not(:has(> :not([hidden]))),.local-import-dialog .local-backup-downloads:empty,.local-import-dialog p:empty{display:none}
+.local-import-dialog .local-import-section select[multiple]{width:100%;min-height:120px;max-height:180px}
+.local-import-dialog .local-backup-downloads{display:grid;gap:8px;min-width:0}
+.local-import-dialog .local-backup-downloads button{width:100%;overflow-wrap:anywhere;text-align:start}
+.local-import-dialog button:disabled{opacity:.55;cursor:default}
+@media(max-width:480px){dialog.local-import-dialog{padding:14px}.local-import-dialog .local-import-header h2{font-size:1.05rem}.local-import-dialog .local-import-nav button{font-size:.78rem}.local-import-dialog .local-import-drop,.local-import-dialog .local-import-section{padding:12px}}

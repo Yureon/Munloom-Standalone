@@ -1,0 +1,72 @@
+name: Release qualification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      extended_soak:
+        description: Run a 15-minute post-update synthetic HTTP workload
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: qualify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Host helpers
+        run: sudo apt-get update && sudo apt-get install -y rsync curl unzip
+      - name: Verify checked-in third-party inventory (not legal approval)
+        run: |
+          python3 tools/audit-third-party.py --output third-party --check
+          python3 tools/checks/third-party-evidence-smoke.py
+      - name: Prebuilt backend source identity
+        run: node tools/checks/prebuilt-source-proof-smoke.js
+      - name: Dependency candidate isolation policy
+        run: |
+          python3 tools/checks/dependency-refresh-policy-smoke.py
+          python3 tools/checks/qa-dependency-refresh-smoke.py
+          node tools/checks/dependency-runtime-identity-smoke.js
+      - name: Reject unqualified dependency refresh source
+        run: test ! -e DEPENDENCY_REFRESH_PENDING
+      - name: Service observation and history scanner fixtures
+        run: python3 tools/checks/v1222-quality-tools-smoke.py
+      - name: Installer mocked scenarios
+        run: sudo env "PATH=$PATH" python3 tools/checks/v1222-install-flow-fixture.py
+      - name: Munloom migration policy fixture
+        run: python3 tools/checks/v1222-munloom-migration-fixture.py
+      - name: Update flow mocked scenarios
+        run: sudo env "PATH=$PATH" node tools/checks/v1194-update-flow-smoke.js
+      - name: Install and update deployment package (real Docker, real regression)
+        env:
+          SOAK_SECONDS: ${{ inputs.extended_soak && '900' || '30' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/service-evidence"
+          sudo env "PATH=$PATH" MUNLOOM_DISPOSABLE_CI=1 TXT_READER_SOAK_SECONDS="$SOAK_SECONDS" TXT_READER_SOAK_REPORT="$RUNNER_TEMP/service-evidence/observation.json" bash tools/checks/ci-install-update.sh
+      - name: Make sanitized observation readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/service-evidence" 2>/dev/null || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: service-observation
+          path: ${{ runner.temp }}/service-evidence/
+          if-no-files-found: ignore
+      - name: Collect qualified image redistribution evidence (not approval)
+        run: sudo bash tools/collect-image-license-evidence.sh munloom-ci-qualified:local "$RUNNER_TEMP/image-license-evidence" && sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/image-license-evidence"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: image-license-evidence
+          path: ${{ runner.temp }}/image-license-evidence/
+      - name: Report technical qualification scope
+        run: echo "Docker install/update qualification is not third-party redistribution approval." >> "$GITHUB_STEP_SUMMARY"

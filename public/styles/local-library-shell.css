@@ -1,0 +1,14 @@
+/* The header, cards, menus and settings use the server shelf's own styles. */
+body[data-local-reader] [data-local-unavailable]{display:none!important}
+body[data-local-reader] .library-scope-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.local-capacity-trigger{display:flex;align-items:center;gap:7px;min-height:36px}
+.local-capacity-track{display:block;width:64px;height:6px;background:var(--bg3,#8885);overflow:hidden;border-radius:8px}
+.local-capacity-track>span{display:block;height:100%;background:var(--accent);border-radius:inherit}
+@media(max-width:440px){.local-capacity-track{width:40px}}
+@media(max-width:480px){
+ body[data-local-reader] #sidebar .sb-header-row[data-control-header]{gap:6px}
+ body[data-local-reader] #sidebar .sb-header-row[data-control-header] .library-location{flex:0 0 84px;min-width:84px}
+ body[data-local-reader] #sidebar .library-location h1{font-size:18px!important}
+ body[data-local-reader] #sidebar .library-location-caption,body[data-local-reader] #sidebar .library-location-icon{display:none}
+ body[data-local-reader] .library-header-actions[data-slot-layout] .library-settings-link .library-settings-label,body[data-local-reader] .library-adult-toggle [data-adult-state]{display:none}
+}

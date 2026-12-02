@@ -1,0 +1,17 @@
+#server-connection-status {
+  position: fixed; z-index: 2147483000;
+  right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 16px; border: 1px solid var(--border, #777);
+  border-radius: 14px; background: var(--surface, var(--panel, #252525)); color: var(--text, #fafafa);
+  box-shadow: 0 8px 30px #0004; font: 14px/1.6 var(--font-ui, var(--font, system-ui)), sans-serif;
+  max-height: calc(100dvh - 40px); overflow-y: auto; overflow-wrap: anywhere;
+}
+#server-connection-status[hidden] { display: none; }
+#server-connection-status p { margin: 0 0 10px; color: inherit; }
+#server-connection-status .server-connection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#server-connection-status button {
+  font: inherit; color: inherit; background: var(--bg2, var(--panel2, transparent));
+  border: 1px solid var(--accent, #888); border-radius: 8px; padding: 5px 12px; margin: 0; cursor: pointer; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+#server-connection-status button:focus-visible { outline: 2px solid var(--accent, #888); outline-offset: 2px; }

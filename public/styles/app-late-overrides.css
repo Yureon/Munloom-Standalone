@@ -1,0 +1,202 @@
+/* v838-app-late-overrides-ownership-pass: original app.css tail preserved in source order. */
+/* v506-owner-css-residual-split-pass: residual owner/recovery/devtools detail CSS moved to public/styles/owner.css; only hidden bootstrap and settings launch remain here. */
+
+/* v536: topbar theme shortcut, theme-aware network badge, and black safe-area matte */
+.toolbar-safe::after{
+  background:transparent !important;
+}
+#safe-area-bar,
+.toolbar-safe,
+body.browser-fullscreen-fit #safe-area-bar,
+body.browser-fullscreen-fit .toolbar-safe{
+  background:var(--bg) !important;
+}
+#toolbar-network-mode.search-mode-badge,
+#nsearch-network-mode.search-mode-badge{
+  background:color-mix(in srgb,var(--surface) 82%,var(--accent) 18%) !important;
+  border-color:color-mix(in srgb,var(--accent) 38%,var(--border) 62%) !important;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 16%,transparent) !important;
+}
+#toolbar-network-mode.search-mode-badge.fast,
+#nsearch-network-mode.search-mode-badge.fast{
+  background:color-mix(in srgb,var(--surface) 84%,var(--success) 16%) !important;
+}
+#toolbar-network-mode.search-mode-badge.degraded,
+#nsearch-network-mode.search-mode-badge.degraded{
+  background:color-mix(in srgb,var(--surface) 82%,var(--warn) 18%) !important;
+}
+#toolbar-network-mode.search-mode-badge.slow,
+#nsearch-network-mode.search-mode-badge.slow{
+  background:color-mix(in srgb,var(--surface) 80%,var(--danger) 20%) !important;
+}
+#toolbar-network-mode.search-mode-badge.offline,
+#nsearch-network-mode.search-mode-badge.offline{
+  background:color-mix(in srgb,var(--surface) 88%,var(--text3) 12%) !important;
+}
+
+/* v559: user-defined site language editor */
+.site-custom-language-panel{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;gap:10px;min-width:0;}
+.site-custom-language-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0;}
+.site-custom-language-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:.733rem;font-weight:700;color:var(--text2);}
+
+.site-custom-language-map{font-family:var(--font-coding);min-height:150px;}
+.site-custom-language-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.site-custom-language-actions .grp-btn{flex:0 0 auto;}
+.site-custom-language-actions .grp-btn.danger{border-color:color-mix(in srgb,var(--danger) 35%,transparent);color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,transparent);}
+.site-custom-language-actions .grp-btn.danger:disabled{opacity:.45;cursor:not-allowed;}
+.site-language-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;}
+
+.site-language-editor-modal{width:min(720px,96vw);}
+.site-language-editor-modal .site-custom-language-panel{margin-top:0;border:0;border-radius:0;background:transparent;padding:0;}
+
+@media (max-width:700px){.site-custom-language-grid{grid-template-columns:1fr}.site-custom-language-actions .grp-btn{flex:1 1 calc(50% - 8px);min-width:120px}.site-custom-language-map{min-height:180px}}
+
+/* v565 settings information architecture and keyboard navigation */
+
+/* v760-library-css-split-pass: shelf/library workspace rules moved to library-core.css. */
+/* v650: library settings entry and theme-consistent fullscreen header */
+.library-settings-link{font-family:var(--font-ui);cursor:pointer}
+html:fullscreen body,
+html:-webkit-full-screen body,
+html[data-viewport-fit="fullscreen"] body,
+html[data-viewport-fit="browser-fullscreen"] body{background:var(--bg)!important}
+html:fullscreen #toolbar,
+html:-webkit-full-screen #toolbar,
+html[data-viewport-fit="fullscreen"] #toolbar,
+html[data-viewport-fit="browser-fullscreen"] #toolbar,
+body.browser-fullscreen-fit #toolbar,
+body.fullscreen-fallback #toolbar{background:var(--bg)!important;color:var(--text)!important}
+html:fullscreen .toolbar-safe,
+html:-webkit-full-screen .toolbar-safe,
+html[data-viewport-fit="fullscreen"] .toolbar-safe,
+html[data-viewport-fit="browser-fullscreen"] .toolbar-safe,
+body.browser-fullscreen-fit .toolbar-safe,
+body.fullscreen-fallback .toolbar-safe{background:var(--bg)!important;color:var(--text)!important}
+@media(max-width:520px){
+  body[data-client-profile="library"] .library-header-actions{gap:5px}
+  body[data-client-profile="library"] .library-header-link{padding-inline:8px;font-size:10.5px}
+}
+/* v650 safe-area foreground follows the active theme after removing the black fullscreen header. */
+#safe-clock{color:color-mix(in srgb,var(--text) 86%,transparent)!important}
+#safe-progress{color:color-mix(in srgb,var(--text) 62%,transparent)!important}
+
+/* v690: immutable black Reader safe-area, independent from theme colors. */
+:root{--reader-safe-strip-h:20px}
+.toolbar-safe[data-safe-area-zone="top"],
+body.browser-fullscreen-fit .toolbar-safe[data-safe-area-zone="top"]{
+  background:#000000 !important;
+  background-color:#000000 !important;
+  color-scheme:dark;
+}
+.toolbar-safe[data-safe-area-zone="top"]::before,
+.toolbar-safe[data-safe-area-zone="top"]::after{
+  background:transparent !important;
+}
+.toolbar-safe[data-safe-area-zone="top"] #safe-clock{
+  color:rgba(255,255,255,.88) !important;
+}
+.toolbar-safe[data-safe-area-zone="top"] #safe-progress{
+  color:rgba(255,255,255,.62) !important;
+}
+.toolbar-safe[data-safe-area-zone="top"] #toolbar-network-mode.search-mode-badge,
+body.light .toolbar-safe[data-safe-area-zone="top"] #toolbar-network-mode.search-mode-badge,
+body[data-theme="light"] .toolbar-safe[data-safe-area-zone="top"] #toolbar-network-mode.search-mode-badge,
+body[data-theme="dark"] .toolbar-safe[data-safe-area-zone="top"] #toolbar-network-mode.search-mode-badge{
+  background:#000000 !important;
+  border-color:rgba(255,255,255,.16) !important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+
+/* v700: hard-lock Reader safe-area strip to pure black at the DOM/CSS boundary. */
+#safe-area-bar[data-safe-area-zone="top"][data-safe-area-immutable-black="v700"]{
+  background:#000000 !important;
+  background-color:#000000 !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  isolation:isolate;
+}
+#safe-area-bar[data-safe-area-zone="top"][data-safe-area-immutable-black="v700"]::before,
+#safe-area-bar[data-safe-area-zone="top"][data-safe-area-immutable-black="v700"]::after{
+  background:transparent !important;
+  background-image:none !important;
+}
+
+/* v765 reader palette accessibility: visible focus and coarse-pointer targets. */
+.swatch:focus-visible,.swatch-custom:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+@media (hover:none),(pointer:coarse){.swatch,.swatch-custom{width:44px;height:44px}.swatches{gap:8px}}
+
+
+/* rebuild-v766: readable error feedback and mobile/coarse-pointer touch targets. */
+#toast-wrap .toast.toast-error:not(.toast-actionable)[data-error-toast-detail-pass="v766-error-toast-detail-pass"]{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto auto!important;
+  align-items:start!important;
+  block-size:auto!important;
+  height:auto!important;
+  min-height:44px!important;
+  max-height:none!important;
+  padding:10px 12px!important;
+  gap:8px!important;
+  overflow:visible!important;
+  contain:none!important;
+  line-height:normal!important;
+}
+#toast-wrap .toast.toast-error:not(.toast-actionable)[data-error-toast-detail-pass="v766-error-toast-detail-pass"] .toast-action-copy{min-width:0!important;align-self:center}
+#toast-wrap .toast.toast-error:not(.toast-actionable)[data-error-toast-detail-pass="v766-error-toast-detail-pass"] .toast-title{
+  min-width:0!important;max-height:none!important;height:auto!important;margin:0 0 3px!important;line-height:1.35!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+}
+#toast-wrap .toast.toast-error:not(.toast-actionable)[data-error-toast-detail-pass="v766-error-toast-detail-pass"] .toast-msg{
+  min-width:0!important;height:auto!important;max-height:5.8em!important;margin:0!important;line-height:1.45!important;
+  white-space:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;-webkit-line-clamp:4!important;line-clamp:4!important;overflow-wrap:anywhere!important;
+}
+.toast-detail-btn{align-self:center;min-height:36px;padding:5px 9px;border:1px solid color-mix(in srgb,currentColor 34%,transparent);border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font:800 11px/1.15 var(--font-ui);cursor:pointer;white-space:nowrap}
+.toast-detail-btn:hover,.toast-detail-btn:focus-visible{background:color-mix(in srgb,currentColor 22%,transparent);outline:none}
+.toast-detail-btn:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,currentColor 45%,transparent)}
+@media(max-width:760px),(pointer:coarse){
+  .toggle{width:44px;height:44px}
+  .toggle-track{inset:10px 0}
+  body[data-client-profile="mobile"] .nav-btn,
+  body[data-client-profile="mobile"] .nav-info{min-height:44px}
+  .toast-detail-btn,.toast.toast-error .toast-close-btn{min-width:44px;min-height:44px}
+}
+
+
+/* rebuild-v768: reader top-toolbar touch targets match the 44px bottom-navigation contract. */
+@media(max-width:760px),(pointer:coarse){
+  body[data-client-profile="mobile"] .toolbar-bar{min-height:60px;}
+  body[data-client-profile="mobile"] .tbtn{min-width:44px;min-height:44px;padding:8px;display:inline-flex;align-items:center;justify-content:center;}
+}
+
+/* Keep the 44px controls while trimming excess space around the bottom bar. */
+.nav-bar{min-height:54px;padding:5px 12px calc(5px + var(--reader-bottom-safe-extra,0px));}
+body[data-client-profile="mobile"] .nav-bar{min-height:52px;padding:4px 8px calc(4px + var(--reader-bottom-safe-extra,0px));gap:6px;}
+
+/* v839-reader-scrollbar-hide:start */
+.reader{scrollbar-width:none;-ms-overflow-style:none}
+.reader::-webkit-scrollbar{width:0;height:0;display:none}
+.reader::-webkit-scrollbar-thumb{background:transparent}
+/* v839-reader-scrollbar-hide:end */
+
+/* v901: keep iPad safe-area glyphs out of WebKit's filtered compositing layer.
+   Brightness belongs to the reading surface, not its clock and status strip. */
+.main{filter:none !important}
+.main > .reader{filter:var(--reader-brightness-filter, none)}
+#safe-area-bar[data-safe-area-zone="top"]{filter:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+
+/* The mobile fullscreen status strip uses a taller base than browser mode. */
+body.browser-fullscreen-fit{--reader-safe-strip-h:24px}
+
+/* v1078: reader brightness must be applied exactly once to the reading pane.
+   The legacy .main filter multiplied the reader-only filter, turning 80% into
+   64% and changing toolbar brightness despite the reader-only gesture label. */
+.main{filter:none}
+
+/* Device-only opt-out: remove the strip and reader inset, not OS dialog protection. */
+html.reader-safe-area-disabled{--reader-top-safe-inset:0px!important;--reader-bottom-safe-extra:0px!important;--reader-safe-strip-h:0px!important;--reader-nav-gap:0px!important;}
+html.reader-safe-area-disabled body{--reader-top-safe-inset:0px!important;--reader-bottom-safe-extra:0px!important;--reader-safe-strip-h:0px!important;--safe-h:0px!important;--reader-nav-gap:0px!important;}
+html.reader-safe-area-disabled body #safe-area-bar[data-safe-area-zone="top"]{display:none!important;height:0!important;min-height:0!important;padding:0!important;}
+html.reader-safe-area-disabled body.browser-fullscreen-fit::before{display:none!important;}

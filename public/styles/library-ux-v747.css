@@ -1,0 +1,18 @@
+/* v746 UX follow-up: keep tabs and collapse separate; preserve readable safe-area text. */
+.library-quick-switcher-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg2) 88%,var(--surface))}
+.library-quick-switcher-head .library-quick-switcher-tabs{border-bottom:0;background:transparent}
+.library-quick-collapse-toggle{min-width:44px;min-height:44px;border:0;border-left:1px solid var(--border);background:transparent;color:var(--text2);font:900 1rem/1 var(--font-ui);cursor:pointer}
+.library-quick-collapse-toggle:hover{background:color-mix(in srgb,var(--accent) 7%,transparent);color:var(--accent)}
+.library-quick-collapse-toggle:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"]{--safe-slot-font-size:10.5px!important}
+#safe-area-bar[data-safe-strict-collision-trim-pass="v465-safe-area-strict-collision-trim-pass"][data-safe-overflow-trim="true"] [data-safe-slot]{font-size:10.5px!important}
+
+/* v746: native search-result buttons keep the former result-row appearance. */
+.nsr-item{width:100%;appearance:none;-webkit-appearance:none;background:transparent;color:inherit;border-top:0;border-right:0;border-left:0;font:inherit;text-align:left}
+.nsr-item.active{border-left:3px solid var(--accent)}
+
+/* v747 common library touch target contract */
+@media (pointer:coarse){.library-bulk-selection-bar button,.library-quick-action,.library-quick-more,.library-quick-scope{min-height:44px;min-width:44px}}
+
+/* v748 reader text-selection mode */
+body.reader-text-selection-mode,body.reader-text-selection-mode .reader,body.reader-text-selection-mode #content,body.reader-text-selection-mode #content *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}body.reader-text-selection-mode .reader{cursor:text}body.reader-text-selection-mode.reader-drag-panning-active,body.reader-text-selection-mode .reader.reader-drag-panning{cursor:text!important}

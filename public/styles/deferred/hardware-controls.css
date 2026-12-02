@@ -1,0 +1,59 @@
+/* Hardware controls are available on every viewport, including touch devices. */
+#shortcut-panel{width:min(720px,96vw);max-height:90dvh;}
+#shortcut-panel .shortcut-panel-body{min-height:0;overflow:auto;overscroll-behavior:contain;}
+.hardware-section-title{font-size:1rem;margin:18px 0 10px;}
+.gamepad-settings{border-top:1px solid var(--border);margin-top:20px;}
+.gamepad-enable{display:flex;gap:10px;align-items:center;min-height:44px;}
+.gamepad-enable input{width:20px;height:20px;flex:none;}
+#gamepad-status{font-size:.85rem;line-height:1.6;overflow-wrap:anywhere;color:var(--text2);}
+.gamepad-row-actions,.gamepad-toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.gamepad-toolbar [hidden]{display:none;}
+.gamepad-row .sc-key-btn{min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+.gamepad-row{gap:10px;}.gamepad-row .sc-label{min-width:0;}
+@media(max-width:760px){
+ body.reader-mobile #shortcut-panel{top:0;left:0;right:0;bottom:0;transform:none;width:100%;height:var(--app-vh,100dvh);max-height:var(--app-vh,100dvh);border-radius:0;}
+ #shortcut-panel .shortcut-panel-head{padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;flex-wrap:wrap;}
+ #shortcut-panel .shortcut-panel-body{padding:12px 14px calc(20px + env(safe-area-inset-bottom,0px));}
+ #shortcut-panel .sc-key-btn{min-height:44px;}
+ .gamepad-row-actions{flex:1 1 160px;}.gamepad-row{flex-wrap:wrap;}
+}
+
+.hardware-tabs{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex:none;}
+.hardware-tabs [role=tab]{flex:1;min-height:44px;border:1px solid var(--border);border-radius:9px;background:var(--bg2);color:var(--text2);font:inherit;cursor:pointer;}
+.hardware-tabs [aria-selected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+#shortcut-panel [role=tabpanel][hidden]{display:none;}
+#hardware-keyboard-panel>.shortcut-panel-reset{display:block;margin:0 0 12px auto;min-height:44px;}
+#gamepad-settings{border-top:0;margin-top:0;}
+.hardware-action-row{align-items:flex-start;gap:12px;}
+.hardware-action-row .sc-meta{flex:1;min-width:0;}
+.hardware-bindings{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:1 1 50%;min-width:0;}
+.hardware-binding{display:flex;position:relative;align-items:stretch;max-width:100%;border:1px solid var(--border);border-radius:12px;background:var(--bg2);}
+#shortcut-panel .hardware-binding>.sc-key-btn{border:0;background:transparent;border-radius:12px 0 0 12px;padding-inline:12px;}
+#shortcut-panel .hardware-binding>.sc-key-btn.recording{background:var(--accent);color:var(--on-accent);}
+.binding-remove{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;border:0;border-inline-start:1px solid var(--border);border-radius:0 12px 12px 0;background:transparent;color:var(--text2);font:inherit;font-size:1.3rem;line-height:1;cursor:pointer;}
+.binding-remove:hover{background:var(--bg3,var(--bg));color:var(--text);}
+.binding-remove.armed{color:var(--danger,#d83c45);background:color-mix(in srgb,var(--danger,#d83c45) 12%,var(--bg2));}
+.binding-remove.armed:hover{background:color-mix(in srgb,var(--danger,#d83c45) 20%,var(--bg2));}
+.binding-remove:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#shortcut-panel .hardware-bindings .sc-key-btn{min-height:44px;max-width:100%;min-width:44px;white-space:normal;overflow-wrap:anywhere;}
+#shortcut-panel .binding-add{border-style:dashed;border-radius:12px;}
+@media(max-width:600px){.hardware-action-row{flex-direction:column;align-items:stretch;}.hardware-bindings{flex-basis:auto;justify-content:flex-start;}}
+
+#shortcut-panel .shortcut-panel-head{flex-wrap:wrap;}
+#shortcut-panel .shortcut-panel-title{flex:1 1 180px;overflow-wrap:anywhere;}
+#shortcut-panel .shortcut-panel-actions{max-width:100%;min-width:0;}
+#shortcut-panel .shortcut-clear-all{min-height:44px;padding:8px 12px;white-space:normal;overflow-wrap:anywhere;color:var(--danger,#d83c45);border-color:color-mix(in srgb,var(--danger,#d83c45) 45%,var(--border));border-radius:10px;}
+#shortcut-panel .shortcut-clear-all:disabled{opacity:.5;cursor:default;}
+#shortcut-panel .shortcut-clear-all:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#shortcut-panel .shortcut-panel-close{min-width:44px;min-height:44px;}
+@media(min-width:821px){#debug-panel .advanced-management-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+#settings-panel #debug-panel .advanced-management-card>.setting-action-btn{min-height:44px;}
+
+#shortcut-panel .binding-remove{width:44px;min-width:44px;flex:0 0 44px;}
+
+
+.hardware-preset-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;}
+.hardware-preset-bar label{font-weight:600;}
+.hardware-preset-bar select{min-height:44px;min-width:95px;max-width:100%;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);padding:8px 12px;font:inherit;}
+.hardware-preset-bar button{min-height:44px;}
+#gamepad-device-hint{flex:1 1 100%;margin:0;}

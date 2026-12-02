@@ -1,0 +1,38 @@
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.install-pending
+node_modules/
+data/
+target/
+*.log
+*.zip
+*.tmp
+.cache/
+coverage/
+.compose-build.json
+.bundle-stage-*/
+.bundle-move-*/
+.bundles-backup-*/
+frontend-build-receipt.json.tmp-*
+.DS_Store
+
+# Unapproved dependency refresh staging records (pending marker intentionally NOT ignored)
+dependency-refresh-plan.json
+dependency-regression-report.json
+
+# Keep both safe, versioned environment templates.
+!/.env.example.en
+
+# Private host migration state
+.migration-pending
+.migration-state.json
+
+# Local Compose overrides: keep private host settings out of source releases.
+/docker-compose.override.yml
+/docker-compose.override.yaml
+/compose.override.yml
+/compose.override.yaml
