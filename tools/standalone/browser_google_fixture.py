@@ -1,4 +1,10 @@
-"""Offline Google SDK response for the browser qualification harness only."""
+"""Isolated same-origin Google SDK fixture; never included in a release build."""
+import hashlib
+import json
+import pathlib
+import shutil
+
+SDK_NAME = "google-fixture-sdk.js"
 GOOGLE_FIXTURE_URL = 'https://accounts.google.com/gsi/client'
 GOOGLE_FIXTURE_SCRIPT = """(() => {
   if(!location.pathname.endsWith('/google-oauth.html'))throw Error('Unexpected fixture document');
@@ -9,19 +15,77 @@ GOOGLE_FIXTURE_SCRIPT = """(() => {
 })();"""
 
 
-def serve_google_fixture(route, served):
-    """Fulfill exactly one SDK GET; abort all other external requests.
 
-    The real authorization page loads its script normally. No init-script
-    ordering, popup navigation injection, or live Google network is needed.
-    Record only successful fulfillments, so the request audit can distinguish
-    the local fixture response from any unexpected external traffic.
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def prepare_google_fixture_site(source, target):
+    """Copy a verified build to a separate, temporary OAuth test origin.
+
+    Change only the SDK URL in the popup loader; keep the OAuth protocol,
+    UI, CSP and worker implementation. Re-seal static hashes so the test
+    also exercises real caching. Never modify the supplied release build.
     """
-    request = route.request
-    if (not served and request.url == GOOGLE_FIXTURE_URL
-            and request.method == 'GET' and request.resource_type == 'script'):
-        route.fulfill(status=200, content_type='application/javascript',
-                      headers={'Cache-Control': 'no-store'}, body=GOOGLE_FIXTURE_SCRIPT)
-        served.append((request.method, request.url))
-    else:
-        route.abort()
+    source, target = pathlib.Path(source), pathlib.Path(target)
+    manifest = json.loads((source / 'standalone-assets.json').read_text())
+    files = manifest['files']
+    base = manifest['base']
+    if target.exists() or source.resolve() in target.resolve().parents:
+        raise ValueError('Fixture target must be a new directory outside the build')
+    for name, expected in files.items():
+        path = pathlib.PurePosixPath(name)
+        if path.is_absolute() or '..' in path.parts or digest((source / name).read_bytes()) != expected:
+            raise ValueError('Original asset integrity mismatch: ' + name)
+    if SDK_NAME in files or (source / SDK_NAME).exists():
+        raise ValueError('Fixture SDK must not exist in the original build')
+    loader = 'google-oauth-page.mjs'
+    original = (source / loader).read_text(encoding='utf-8')
+    if original.count('script.src=GOOGLE_GIS;') != 1:
+        raise ValueError('Unexpected Google SDK loader')
+    if ("export const GOOGLE_GIS='" + GOOGLE_FIXTURE_URL + "';") not in (source / 'google-oauth.mjs').read_text():
+        raise ValueError('Unexpected production Google SDK URL')
+    here = pathlib.Path(__file__).resolve().parent
+    bootstrap_template = (here / 'bootstrap.js').read_text()
+    worker_template = (here / 'worker.js').read_text()
+    def revision_for(entries):
+        return digest(json.dumps(entries, sort_keys=True, separators=(',', ':')).encode() + (here / 'worker.js').read_bytes())[:24]
+    def worker(entries, revision):
+        return worker_template.replace('__BASE_JSON__', json.dumps(base)).replace('__REVISION_JSON__', json.dumps(revision)).replace('__FILES_JSON__', json.dumps(entries))
+    def bootstrap(paths):
+        return bootstrap_template.replace('__BASE_JSON__', json.dumps(base)).replace('__FILES_JSON__', json.dumps(sorted(paths) + ['standalone-bootstrap.js', 'sw.js', 'standalone-assets.json']))
+    paths = [p.relative_to(source).as_posix() for p in source.rglob('*') if p.is_file() and p.relative_to(source).as_posix() not in ('standalone-bootstrap.js', 'sw.js', 'standalone-assets.json')]
+    if revision_for(files) != manifest['revision'] or worker(files, manifest['revision']) != (source / 'sw.js').read_text():
+        raise ValueError('Original worker or revision mismatch')
+    if bootstrap(paths) != (source / 'standalone-bootstrap.js').read_text():
+        raise ValueError('Original bootstrap mismatch')
+    shutil.copytree(source, target)
+    (target / loader).write_text(original.replace('script.src=GOOGLE_GIS;', "script.src=new URL('./" + SDK_NAME + "',import.meta.url).href;"), encoding='utf-8')
+    (target / SDK_NAME).write_text(GOOGLE_FIXTURE_SCRIPT, encoding='utf-8')
+    (target / 'standalone-bootstrap.js').write_text(bootstrap(paths + [SDK_NAME]), encoding='utf-8')
+    updated = dict(files)
+    for name in (loader, SDK_NAME, 'standalone-bootstrap.js'):
+        updated[name] = digest((target / name).read_bytes())
+    updated = dict(sorted(updated.items()))
+    revision = revision_for(updated)
+    (target / 'standalone-assets.json').write_text(json.dumps(dict(manifest, revision=revision, files=updated), indent=2), encoding='utf-8')
+    (target / 'sw.js').write_text(worker(updated, revision), encoding='utf-8')
+    return dict(manifest, revision=revision, files=updated)
+
+
+def unexpected_requests(requests, *origins):
+    """No external-network exception, including the original Google SDK URL.
+
+    Each origin tuple is (base URL, allowed paths or None). The fixture
+    origin is restricted to its generated file allowlist.
+    """
+    from urllib.parse import urlsplit
+    unexpected = []
+    for method, url in requests:
+        if url.startswith(('blob:', 'data:')):
+            continue
+        if method not in ('GET', 'HEAD') or '/api/' in url:
+            unexpected.append((method, url)); continue
+        if not any(url.startswith(prefix) and (allowed is None or urlsplit(url).path[len(urlsplit(prefix).path):] in allowed) for prefix, allowed in origins):
+            unexpected.append((method, url))
+    return unexpected

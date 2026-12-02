@@ -3,7 +3,7 @@
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition
-from browser_google_fixture import GOOGLE_FIXTURE_URL, serve_google_fixture
+from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -187,40 +187,73 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert popup.url.endswith('/microsoft-oauth-return.html'),popup.url
             popup.close();page.locator('#stage13-oauth-fixture').evaluate('(el)=>el.remove()')
             print(json.dumps({'phase':'stage13-idb-index-and-oauth-return','browser':args.browser,'liveOAuth':False}),flush=True)
-            # Stage 20: real authorization popup and script loading path.
-            # Fulfill the exact Google SDK request locally instead of relying
-            # on init scripts being installed before about:blank navigation.
-            google_external=re.compile(r'^https?://(?!127\.0\.0\.1:'+str(server.server_port)+r'/)')
-            google_served=[];google_request_start=len(requests)
-            google_route=lambda route:serve_google_fixture(route,google_served)
+            # Stage 20: use an isolated static origin and real app UI. Only the
+            # popup SDK URL is replaced in a temporary integrity-sealed copy.
+            # The main offline qualification still uses the unmodified build.
+            google_site=pathlib.Path(temp)/'google-fixture-site'
+            google_manifest=prepare_google_fixture_site(site,google_site)
+            google_root=pathlib.Path(temp)/'google-fixture-www';google_root.mkdir()
+            if base=='/':google_webroot=google_site
+            else:
+                google_dest=google_root/base.strip('/');google_dest.parent.mkdir(parents=True,exist_ok=True);google_dest.symlink_to(google_site,target_is_directory=True);google_webroot=google_root
+            google_server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(google_webroot)));google_server.fixture_gets=[];threading.Thread(target=google_server.serve_forever,daemon=True).start()
+            google_url=f'http://127.0.0.1:{google_server.server_port}{base}'
+            google_allowed=set(google_manifest['files'])|{'sw.js','standalone-assets.json'}
+            google_external=re.compile(r'^https?://(?!127\.0\.0\.1:(?:'+str(server.server_port)+'|'+str(google_server.server_port)+r')/)')
+            google_route=lambda route:route.abort()
+            google_page=None;google_popup=None;google_request_start=len(requests)
             context.route(google_external,google_route)
             try:
-                page.locator('[data-standalone-remote-library]').click()
-                remote_dialog=page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
+                google_page=context.new_page()
+                google_page.on('pageerror',lambda e:errors.append(str(e)))
+                google_page.on('response',lambda r:bad_responses.append((r.status,r.url)) if r.status>=400 else None)
+                google_page.goto(google_url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+                google_page.bring_to_front()
+                wait_condition(google_page,'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+                wait_condition(google_page,'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
+                google_page.locator('[data-standalone-remote-library]').click()
+                remote_dialog=google_page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
                 remote_dialog.locator('form select').first.select_option('google')
                 google_id=remote_dialog.locator('[data-remote-google-id]');google_id.click();google_id.press_sequentially('123456-fixture.apps.googleusercontent.com')
                 assert google_id.input_value()=='123456-fixture.apps.googleusercontent.com'
-                page.once('dialog',lambda dialog:dialog.accept())
-                with page.expect_popup(timeout=10000) as google_info:
+                google_page.once('dialog',lambda dialog:dialog.accept())
+                with google_page.expect_popup(timeout=10000) as google_info:
                     remote_dialog.locator('[data-remote-google-login]').click()
-                google_popup=google_info.value;google_popup.locator('#oauth-connect').wait_for(timeout=10000)
-                wait_condition(google_popup,'window.__munloomGoogleFixtureInstalled === true && !document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=10000)
+                google_popup=google_info.value;google_popup.on('pageerror',lambda e:errors.append(str(e)));google_popup.locator('#oauth-connect').wait_for(timeout=10000)
+                wait_condition(google_popup,'window.__munloomGoogleFixtureInstalled === true && !document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=15000)
                 google_popup.locator('#oauth-connect').click()
-                wait_condition(page,'!document.querySelector("[data-remote-google-login]").disabled',timeout=15000)
+                wait_condition(google_page,'!document.querySelector("[data-remote-google-login]").disabled',timeout=15000)
                 google_status=remote_dialog.locator('[role=status]').text_content()
-                assert google_status in ('인증 완료 · 연결 버튼을 누르세요.','Authorized · press Connect.'), google_status
-                # A request event is expected, but its response must have been
-                # served by the fixture, never by a real remote provider.
-                google_fixture_indices=[i for i in range(google_request_start,len(requests)) if google_external.match(requests[i][1])]
-                assert google_served==[('GET',GOOGLE_FIXTURE_URL)], google_served
-                assert [requests[i] for i in google_fixture_indices]==google_served, 'Unexpected Google fixture requests'
-                google_fixture_index=google_fixture_indices[0]
+                assert google_status in ('인증 완료 · 연결 버튼을 누르세요.','Authorized · press Connect.'),google_status
+                assert remote_dialog.locator('[data-remote-secret]').input_value()==''
+                assert google_page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
+                remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
+                assert base+SDK_NAME in google_server.fixture_gets,'Local SDK fixture was not served'
+                google_unexpected=unexpected_requests(requests[google_request_start:],(url,None),(google_url,google_allowed))
+                assert not google_unexpected,google_unexpected
+                print(json.dumps({'phase':'stage20-google-authorization-popup','browser':args.browser,'liveOAuth':False,'tokenInStorage':False,'localSdkFixture':True,'isolatedOrigin':True,'sdkAssetGets':google_server.fixture_gets.count(base+SDK_NAME)}),flush=True)
+            except Exception:
+                if args.evidence_dir:
+                    args.evidence_dir.mkdir(parents=True,exist_ok=True)
+                    diag={'isolatedOrigin':True,'sdkAssetGets':google_server.fixture_gets.count(base+SDK_NAME),'fixtureRevision':google_manifest['revision']}
+                    try:
+                        if google_popup and not google_popup.is_closed():
+                            diag['popup']=google_popup.evaluate('()=>({sdkInstalled:window.__munloomGoogleFixtureInstalled===true,hasOpener:!!window.opener,hashCleared:location.hash==="",buttonDisabled:document.querySelector("#oauth-connect")?.disabled??null,status:document.querySelector("#oauth-status")?.textContent??null})')
+                    except Exception as probe_error:diag['probeError']=type(probe_error).__name__
+                    (args.evidence_dir/'google-fixture-diagnostics.json').write_text(json.dumps(diag,indent=2),encoding='utf-8')
+                    for name,target in [('google-fixture-shelf',google_page),('google-fixture-popup',google_popup)]:
+                        try:
+                            if target and not target.is_closed():target.screenshot(path=str(args.evidence_dir/(name+'.png')),timeout=5000)
+                        except Exception:pass
+                raise
             finally:
-                context.unroute(google_external,google_route)
-            assert remote_dialog.locator('[data-remote-secret]').input_value()==''
-            assert page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
-            remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
-            print(json.dumps({'phase':'stage20-google-authorization-popup','browser':args.browser,'liveOAuth':False,'tokenInStorage':False,'mockSdkResponses':len(google_served)}),flush=True)
+                try:
+                    if google_popup and not google_popup.is_closed():google_popup.close()
+                    if google_page and not google_page.is_closed():google_page.close()
+                finally:
+                    context.unroute(google_external,google_route)
+                    google_server.shutdown();google_server.server_close()
+                    page.bring_to_front()
             # Browser-native WebCrypto and the actual static transport modules.
             crypto_result=page.evaluate("""async base=>{
               const c=await import(base+'remote-crypto.mjs');const original=new Blob(['browser crypto fixture']);
@@ -675,7 +708,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage24-offline-localized-split-backup','browser':args.browser,'languages':5}),flush=True)
             assert len(server.fixture_gets)==host_gets,'Static host received a request after shutdown'
             # No novel, account, telemetry or other-origin request is expected.
-            unexpected=[(method,u) for i,(method,u) in enumerate(requests) if i!=google_fixture_index and not u.startswith(('blob:','data:')) and (method not in ('GET','HEAD') or not u.startswith(url) or '/api/' in u)]
+            unexpected=unexpected_requests(requests,(url,None),(google_url,google_allowed))
             assert not unexpected,unexpected;assert not errors,errors;assert not bad_responses,bad_responses
             print(json.dumps({'pass':'standalone-browser','browser':args.browser,'base':base,'staticHostOnly':True,'offlineAfterHostStopped':True,'emulatedOffline':args.browser!='webkit','txtImportAndReader':True,'returnToShelf':True,'temporaryReader':True,'directEpubAndCbz':True,'portableRestore':opfs_supported,'opfsReopen':opfs_supported,'unexpectedRequests':unexpected}),flush=True)
         except Exception as error:

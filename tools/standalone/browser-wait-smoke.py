@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check the CSP-safe harness without pretending to run a browser."""
-import ast, json, pathlib, subprocess, unittest
-from unittest.mock import patch, Mock
-from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, serve_google_fixture
+import ast, json, pathlib, subprocess, tempfile, unittest, hashlib
+from unittest.mock import patch
+from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from browser_wait import wait_condition
 
 class Target:
@@ -51,32 +51,60 @@ class Polling(unittest.TestCase):
         assert.throws(()=>vm.runInNewContext(process.argv[1],{window:{},location:{pathname:'/munloom-qa/local-library.html'}}));"""
         result=subprocess.run(['node','-e',harness,GOOGLE_FIXTURE_SCRIPT],capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
-    def test_google_sdk_route_fails_closed(self):
-        def request(url=GOOGLE_FIXTURE_URL,method='GET',resource='script'):
-            route=Mock();route.request.url=url;route.request.method=method;route.request.resource_type=resource;return route
-        served=[]
-        for route in [request(url=GOOGLE_FIXTURE_URL+'?extra'),request(method='POST'),request(resource='fetch'),request(url='https://www.gstatic.com/anything')]:
-            serve_google_fixture(route,served);route.abort.assert_called_once();route.fulfill.assert_not_called()
-        self.assertEqual(served,[])
-        route=request();serve_google_fixture(route,served)
-        route.fulfill.assert_called_once_with(status=200,content_type='application/javascript',headers={'Cache-Control':'no-store'},body=GOOGLE_FIXTURE_SCRIPT)
-        route.abort.assert_not_called();self.assertEqual(served,[('GET',GOOGLE_FIXTURE_URL)])
-        duplicate=request();serve_google_fixture(duplicate,served);duplicate.abort.assert_called_once();duplicate.fulfill.assert_not_called()
-    def test_google_sdk_fulfillment_failure_not_counted(self):
-        route=Mock();route.request.url=GOOGLE_FIXTURE_URL;route.request.method='GET';route.request.resource_type='script';route.fulfill.side_effect=RuntimeError('failed')
-        served=[]
-        with self.assertRaisesRegex(RuntimeError,'failed'):
-            serve_google_fixture(route,served)
-        self.assertEqual(served,[])
+    def make_fixture_build(self, root, base):
+        root.mkdir()
+        here=pathlib.Path(__file__).resolve().parent
+        for name in ('google-oauth.mjs','google-oauth-page.mjs'):
+            (root/name).write_bytes((here/name).read_bytes())
+        (root/'google-oauth.html').write_text('<meta http-equiv="Content-Security-Policy" content="script-src \'self\' https://accounts.google.com/gsi/client;">')
+        (root/'local-library.html').write_text('untouched shelf')
+        paths=sorted(p.name for p in root.iterdir())
+        bootstrap=(here/'bootstrap.js').read_text().replace('__BASE_JSON__',json.dumps(base)).replace('__FILES_JSON__',json.dumps(paths+['standalone-bootstrap.js','sw.js','standalone-assets.json']))
+        (root/'standalone-bootstrap.js').write_text(bootstrap)
+        files={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.iterdir())}
+        revision=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(',',':')).encode()+(here/'worker.js').read_bytes()).hexdigest()[:24]
+        manifest={'schema':1,'base':base,'revision':revision,'files':files}
+        (root/'standalone-assets.json').write_text(json.dumps(manifest,indent=2))
+        (root/'sw.js').write_text((here/'worker.js').read_text().replace('__BASE_JSON__',json.dumps(base)).replace('__REVISION_JSON__',json.dumps(revision)).replace('__FILES_JSON__',json.dumps(files)))
+        return manifest
+    def test_google_fixture_isolated_integrity(self):
+        for base in ('/','/munloom-qa/'):
+            with self.subTest(base=base),tempfile.TemporaryDirectory() as tmp:
+                original=pathlib.Path(tmp)/'original';fixture=pathlib.Path(tmp)/'fixture'
+                manifest=self.make_fixture_build(original,base)
+                before={p.name:p.read_bytes() for p in original.iterdir()}
+                result=prepare_google_fixture_site(original,fixture)
+                after={p.name:p.read_bytes() for p in fixture.iterdir()}
+                self.assertEqual(before,{p.name:p.read_bytes() for p in original.iterdir()})
+                self.assertEqual(set(after)-set(before),{SDK_NAME})
+                self.assertEqual({name for name in before if before[name]!=after[name]}, {'google-oauth-page.mjs','standalone-bootstrap.js','standalone-assets.json','sw.js'})
+                self.assertEqual(after['google-oauth.mjs'],before['google-oauth.mjs'])
+                self.assertEqual(after['google-oauth.html'],before['google-oauth.html'])
+                self.assertNotEqual(result['revision'],manifest['revision'])
+                self.assertEqual(result['base'],base)
+                for name,h in result['files'].items():self.assertEqual(hashlib.sha256(after[name]).hexdigest(),h)
+                self.assertIn(b"script.src=new URL('./google-fixture-sdk.js',import.meta.url).href;",after['google-oauth-page.mjs'])
+                self.assertNotIn(b'script.src=GOOGLE_GIS;',after['google-oauth-page.mjs'])
+                self.assertIn(result['revision'].encode(),after['sw.js'])
+                self.assertIn(result['files'][SDK_NAME].encode(),after['sw.js'])
+                self.assertIn(SDK_NAME.encode(),after['standalone-bootstrap.js'])
+    def test_google_fixture_rejects_tampered_source_and_existing_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original=pathlib.Path(tmp)/'original';fixture=pathlib.Path(tmp)/'fixture'
+            self.make_fixture_build(original,'/')
+            with self.assertRaisesRegex(ValueError,'new directory'):prepare_google_fixture_site(original,original)
+            with self.assertRaisesRegex(ValueError,'new directory'):prepare_google_fixture_site(original,original/'inside')
+            (original/'google-oauth-page.mjs').write_text('tampered')
+            with self.assertRaisesRegex(ValueError,'integrity mismatch'):prepare_google_fixture_site(original,fixture)
+            self.assertFalse(fixture.exists())
     def test_google_sdk_request_audit_keeps_other_requests(self):
         source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
         tree=ast.parse(source)
         self.assertFalse(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='add_init_script' for n in ast.walk(tree)))
-        assignment=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='unexpected' for t in n.targets))
-        url='http://127.0.0.1:1234/munloom-qa/'
-        requests=[('GET',url+'local-library.html'),('GET',GOOGLE_FIXTURE_URL),('GET',GOOGLE_FIXTURE_URL),('GET','https://www.gstatic.com/other'),('POST',url+'api/test')]
-        result=eval(compile(ast.Expression(assignment.value),'<audit>','eval'),{'requests':requests,'google_fixture_index':1,'url':url})
-        self.assertEqual(result,requests[2:])
+        self.assertIn('unexpected=unexpected_requests(requests,(url,None),(google_url,google_allowed))',source)
+        url='http://127.0.0.1:1234/munloom-qa/';fixture='http://127.0.0.1:1235/munloom-qa/'
+        requests=[('GET',url+'local-library.html'),('GET',fixture+SDK_NAME),('GET',GOOGLE_FIXTURE_URL),('GET','https://www.gstatic.com/other'),('POST',url+'api/test'),('GET',fixture+'unexpected.js'),('GET','http://127.0.0.1:1236/munloom-qa/'+SDK_NAME)]
+        self.assertEqual(unexpected_requests(requests,(url,None),(fixture,{SDK_NAME})),requests[2:])
     def test_all_harness_polling_migrated(self):
         p=pathlib.Path(__file__).with_name('browser-smoke.py');tree=ast.parse(p.read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
