@@ -93,7 +93,10 @@
    outer close button remains available; no provisional reader state is saved. */
 .standalone-text-scan[data-indexed-reading=true] {top:3.4rem;max-height:none;display:flex;flex-direction:column}
 .standalone-text-scan[data-indexed-reading=true] details[open] {display:flex;flex:1;flex-direction:column;min-height:0}
-.standalone-text-scan[data-indexed-reading=true] details[open] pre {flex:1;min-height:0;max-height:none;line-height:1.7}
+/* Native details may wrap its content in an anonymous box, so flex sizing
+   alone cannot bound the pre. Keep an explicit viewport-relative cap so the
+   actual text surface, not only the enclosing panel, remains scrollable. */
+.standalone-text-scan[data-indexed-reading=true] details[open] pre {flex:1;min-height:0;max-height:60dvh;line-height:1.7}
 /* Provisional committed-chunk reading uses measured leaves; the original
    scrolling pre remains available and the canonical reader is unchanged. */
 .standalone-provisional-layout-controls {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}

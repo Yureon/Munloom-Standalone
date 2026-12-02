@@ -736,10 +736,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     pre=scan_panel.locator('pre')
                     first_window_chars=pre.evaluate('el=>el.textContent.length')
                     scan_panel.locator('[data-preview-page=next]').click()
-                    pre.evaluate('el=>{el.scrollTop=Math.floor((el.scrollHeight-el.clientHeight)*0.4)}')
+                    # A native details content wrapper may ignore flex shrink.
+                    # Verify the pre itself scrolls, rather than silently scrolling
+                    # the surrounding panel and resolving the first glyph again.
+                    geometry=pre.evaluate('el=>{el.scrollTop=Math.floor((el.scrollHeight-el.clientHeight)*0.4);return {top:el.scrollTop,height:el.clientHeight,total:el.scrollHeight}}')
+                    assert geometry['total']>geometry['height']>0 and geometry['top']>0,geometry
                     scan_panel.locator('[data-preview-action=resume]').scroll_into_view_if_needed()
+                    assert abs(pre.evaluate('el=>el.scrollTop')-geometry['top'])<=2,geometry
                     target=page.evaluate('''async base=>{const m=await import(base+'preview-resume.mjs');const panel=document.querySelector('.standalone-text-scan');return m.visiblePreviewOffset(panel.querySelector('pre'),panel)}''',base)
-                    assert isinstance(target,int) and target>1200,target
+                    assert isinstance(target,int) and 1200<target<pre.evaluate('el=>el.textContent.length'),{'target':target,'geometry':geometry}
                     # Observe the real canonical navigation, without replacing its implementation.
                     child.evaluate('''()=>{const app=window.TxtReaderRebuild,go=app.reader.goPosition;app.reader.goPosition=async address=>{window.__stage30PreviewAddress=address;return go(address)}}''')
                     scan_panel.locator('[data-preview-action=resume]').click()
