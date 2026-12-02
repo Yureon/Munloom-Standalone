@@ -188,7 +188,20 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage13-idb-index-and-oauth-return','browser':args.browser,'liveOAuth':False}),flush=True)
             # Stage 20: real local authorization popup, fake GIS only. No
             # network or real token. Init script is restricted to this fixture page.
-            context.add_init_script("""() => {if(location.pathname.endsWith('/google-oauth.html'))window.google={accounts:{oauth2:{initTokenClient(c){return {requestAccessToken(){c.callback({access_token:'fixture-google-token',token_type:'Bearer',scope:c.scope,expires_in:'3600'});}};}}}};}""")
+            # add_init_script evaluates a script, not an auto-invoked function
+            # like page.evaluate. Install before any popup module executes.
+            context.add_init_script("""(() => {
+              if(!location.pathname.endsWith('/google-oauth.html'))return;
+              window.google={accounts:{oauth2:{initTokenClient(c){
+                if(c.client_id!=='123456-fixture.apps.googleusercontent.com'||c.scope!=='https://www.googleapis.com/auth/drive.readonly'||c.include_granted_scopes!==false)throw Error('Unexpected fixture OAuth configuration');
+                return {requestAccessToken(){c.callback({access_token:'fixture-google-token',token_type:'Bearer',scope:c.scope,expires_in:'3600'});}};
+              }}}};window.__munloomGoogleFixtureInstalled=true;
+            })();""")
+            # Fail closed if the fake SDK is absent. Context routing also covers
+            # popup requests; never let this fixture contact a real provider.
+            google_external=re.compile(r'^https?://(?!127\.0\.0\.1:'+str(server.server_port)+r'/)')
+            context.route(google_external,lambda route:route.abort())
+            google_request_start=len(requests)
             page.locator('[data-standalone-remote-library]').click()
             remote_dialog=page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
             remote_dialog.locator('form select').first.select_option('google')
@@ -198,10 +211,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             with page.expect_popup(timeout=10000) as google_info:
                 remote_dialog.locator('[data-remote-google-login]').click()
             google_popup=google_info.value;google_popup.locator('#oauth-connect').wait_for(timeout=10000)
+            assert google_popup.evaluate('window.__munloomGoogleFixtureInstalled === true'), 'Google fixture SDK was not installed before page boot'
             wait_condition(google_popup,'!document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=10000)
             google_popup.locator('#oauth-connect').click()
             wait_condition(page,'!document.querySelector("[data-remote-google-login]").disabled',timeout=15000)
-            assert remote_dialog.locator('[role=status]').text_content() in ('인증 완료 · 연결 버튼을 누르세요.','Authorized · press Connect.')
+            google_status=remote_dialog.locator('[role=status]').text_content()
+            assert google_status in ('인증 완료 · 연결 버튼을 누르세요.','Authorized · press Connect.'), google_status
+            assert not any(google_external.match(u) for _,u in requests[google_request_start:]), 'Google fixture attempted an external request'
+            context.unroute(google_external)
             assert remote_dialog.locator('[data-remote-secret]').input_value()==''
             assert page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
             remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
