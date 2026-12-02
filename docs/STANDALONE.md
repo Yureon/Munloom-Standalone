@@ -617,3 +617,113 @@ common prefix reader is visible. The user still initiates refresh explicitly;
 this is not a continuously expanding in-place index.
 `stage46-smoke.mjs` covers the parent lifecycle and verified metadata reuse;
 the browser smoke also checks a larger prefix boot and old-frame disposal.
+
+### Append-only prefix digest reuse (stage 47)
+
+The stage 46 Fix 3 baseline includes the Web Locks release barrier, trusted
+keyboard test input and the indexed preview viewport height fix. Stage 47
+keeps the existing explicit transactional refresh. Within one successful
+remote TXT decode pass, the scanner publishes fixed chunk capabilities from
+an append-only index and immutable string segments. A private per-pass
+registry checks whether a newer capability extends the old one. A copied
+capability or one from a new scan/encoding pass cannot establish continuity.
+For a verified extension the parent reuses frozen block metadata and forks
+its unfinalized SHA-256 state, encoding and hashing only newly committed
+chunks. The digest of the complete prefix is still identical to a fresh
+SHA-256 calculation. Generic or unrelated readers are fully checked; the
+old prefix digest is independently compared to the previously recorded hash,
+including when the old and new generic readers share mutable backing data.
+The SHA-256 fork is additive in the generated Standalone build only. No
+persistent checkpoint, network request, identity change or live in-place
+reader extension is introduced. The scanner capability contract is an
+internal application invariant, not a security boundary against injected JS.
+
+### Incremental provisional chapter parsing (stage 48)
+
+A provisional snapshot retains at most two normalized chapter-pattern parser
+checkpoints in memory. On a verified same-scan extension, the next snapshot
+inherits the checkpoints and reads/parses only the newly committed text. The
+parser fork preserves the unfinished line, line position, candidate headings,
+and truncation state. Only a separate fork is finalized, because stronger
+future chapter markers can change earlier heading selection. The full heading
+selection still runs for each new prefix. Explicit rebuilds, evicted patterns,
+and unrelated readers use a complete scan. No parser state is persisted, and
+cancelled work cannot publish a checkpoint. The generated Standalone chapter
+parser adds a fork operation; the Server Edition source is unchanged. This
+reduces chapter text processing, not necessarily peak memory: heading candidates
+are retained and cloned. Reader replacement is still transactional, not an
+in-place expansion of the virtual page engine. Node fixtures compare against
+the original parser and exercise the common LocalReaderApi; the browser smoke
+also checks refreshed chapter parity against a full rebuild.
+
+### Reuse the provisional reader document (stage 49)
+
+A manual refresh of a verified append-only prefix can now reuse the loaded
+reader iframe and LocalReaderApi instance. The old and candidate snapshot IDs
+remain distinct during the existing transactional reader open. A successful
+open commits the candidate source and URL and revokes the old capability.
+The application shell, storage guard and input initialization are retained;
+the common reader still resets its document coordinates, page measurements,
+search state and request scope as required for the new content hash. This is
+not live in-place pagination or automatic index growth. Unsupported or
+successfully recovered refresh attempts use the previous two-phase iframe
+replacement path. An unrecoverable same-frame open, cancellation or timeout
+revokes its capabilities and returns to the lightweight preview at the
+captured original address rather than exposing a partially opened reader.
+No permanent progress is recorded in either temporary path. The stage 49
+Node fixture uses the real LocalReaderApi and a modeled reader open and
+parent DOM; the browser smoke requires the original iframe and app identity
+to survive a successful refresh. Actual browser and device performance
+must be measured separately.
+
+### Stage 50 — confirmed recovery of an unavailable encrypted upload session
+
+This extends stage 40, whose default behavior of stopping on an unavailable
+session is retained when no recovery confirmation is supplied. In the saved
+split backup UI, a fresh explicit resume with encrypted session persistence
+can offer to restart just the current encrypted object. Only an actual 404
+or 410 response to the initial saved-session status probe qualifies; auth
+failures, transport failures, invalid offsets and missing Range headers do not.
+Check the immutable remote name (and the reserved Google ID) after the probe
+and again after user confirmation. A visible object is downloaded, decrypted
+and checked by the existing content verification path, never overwritten.
+Google reuses the previously allocated ID; OneDrive keeps conflictBehavior=fail.
+The new session endpoint is sealed in one IndexedDB replacement transaction
+under the existing checkpoint Web Lock, reusing exactly the old encrypted
+wire bytes. No upload fragment may be sent until replacement commits. A quota
+failure, refusal or cancellation leaves the prior checkpoint available; an
+empty new provider session may remain. At most one replacement is attempted
+per saved object in one explicit operation; a subsequent failure stops and
+retains the last committed journal. Existing remote parts and the manifest-last
+policy are unchanged. Independent devices and Google search visibility are not
+globally locked, and this is not a provider-wide duplicate prevention guarantee.
+
+The new confirmation is translated in the 25 supported languages (317
+tracked labels). The stage 40 test now has a separate `--expired-session`
+mode, run by CI for both deployment paths, exercising 404/410, refusal,
+auth rejection, cancellation, atomic quota failure, a second interruption,
+exact ciphertext reuse, reserved ID reuse, late completion and conflicting
+object detection. The tests model provider responses and IndexedDB transaction
+semantics; real account/session expiration behavior still requires live QA.
+The browser fixture additionally exercises the replacement transaction using
+real browser IndexedDB and Web Locks with a mock OneDrive endpoint. This
+fixture is scheduled in CI; local completion is not assumed from Node tests.
+
+### Mixed and nested cloud change reconciliation (stage 51)
+
+The folder-targeted path now resolves a final folder graph from the complete
+saved index and a bounded, classified change batch. It supports independent
+file/folder changes, nested creates, parent/child renames or moves, and a file
+moving out of a deleted subtree. A single fresh traversal enumerates the
+required ancestors, directly affected parents and changed subtrees. Folders
+not represented in the metadata-only index (including empty folders) are
+also enumerated within the existing targeted budget. The final graph is
+only a planning hint: every folder is opened using an authenticated fresh
+listing capability. Missing expected folders, cycles, duplicate IDs, stale
+ancestor names and incomplete listings cause full reconciliation rather
+than publishing a partial index. No schema or credentials change; the last
+full-sweep timestamp is preserved and the existing 24-hour reconciliation
+and listing limits remain. Repeated/ambiguous change-feed IDs and unknown
+deletions still fall back. The stage 41 fixture now exercises mixed/nested
+changes, cancellation, incomplete listings and parity with a full sweep.
+The feed and listings are not a server-side transactional snapshot.

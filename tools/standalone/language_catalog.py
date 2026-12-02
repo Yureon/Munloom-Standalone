@@ -98,11 +98,19 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  early=json.loads((HERE/'stage45-labels.json').read_text())
  if set(early['locales'])!=set(legacy) or any(set(row)!=set(early['source']) for row in early['locales'].values()):raise ValueError('stage45 reader label coverage mismatch')
  if any(english.get(k)!=v for k,v in early['source'].items()):raise ValueError('stage45 reader wording changed')
+ restart=json.loads((HERE/'stage50-labels.json').read_text())
+ if set(restart['locales'])!=set(legacy) or len(restart['source'])!=1 or any(set(row)!=set(restart['source']) for row in restart['locales'].values()):raise ValueError('stage50 restart consent coverage mismatch')
+ if any(english.get(k)!=v for k,v in restart['source'].items()):raise ValueError('stage50 restart consent wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in restart['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage50 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in early['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)

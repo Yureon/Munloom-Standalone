@@ -2,10 +2,11 @@
 // prefix digest are never used as a canonical book identity or a saved position.
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
 import {splitContentBlocks} from './scripts/rebuild/features/reader/text-blocks.mjs';
+import {createLocalChapterParser,normalizeChapterPattern} from './scripts/rebuild/local/chapter-parser.mjs';
 import {previewAddress} from './preview-resume.mjs';
 const HEX=/^[a-f0-9]{64}$/;
 const MAX=32*1024**2;
-const ownedSnapshots=new WeakSet();
+const ownedSnapshots=new WeakMap();
 export function provisionalReaderLocation(loc=globalThis.location){
  try{const url=new URL(loc.href);return url.pathname.endsWith('/local-reader.html')&&url.searchParams.get('standaloneSource')==='provisional';}catch{return false;}
 }
@@ -41,20 +42,27 @@ function chunkMetadata(c){
 export async function createProvisionalSnapshot(reader,{token,name,encoding,active=()=>true,at=0,previous=null}={}){
  if(!HEX.test(token||'')||typeof name!=='string'||!/\.te?xt$/i.test(name)||!Number.isSafeInteger(reader?.count)||reader.count<1||reader.count>4096||!Number.isSafeInteger(at)||at<0)throw Error('Invalid provisional snapshot');
  const check=()=>{if(!active())throw Error('Provisional snapshot expired');};
- const chunks=[],digest=new SHA256Stream(),encoder=new TextEncoder(),count=reader.count;
- let chars=0,totalBlocks=0;
- for(let n=1;n<=count;n++){
+ const count=reader.count,oldCount=previous?.manifest?.totalChunks||0;
+ check();if(previous&&count<oldCount)throw Error('Provisional prefix shrank');
+ const prior=ownedSnapshots.get(previous);
+ // A scanner-owned capability proves that the earlier committed string
+ // segments are unchanged. Never trust a proof supplied by the new reader.
+ const reuse=!!(prior&&previous.book.encoding===encoding&&previous.reader.extendsPrefix?.(reader)===true);
+ const chunks=reuse?previous.manifest.chunks.slice():[],digest=reuse?prior.digest.fork():new SHA256Stream(),encoder=new TextEncoder();
+ let chars=reuse?previous.manifest.totalChars:0,totalBlocks=reuse?previous.manifest.totalBlocks:0;
+ for(let n=reuse?oldCount+1:1;n<=count;n++){
   check();const page=checkedChunk(reader,n,chars,totalBlocks),text=page.text;
   const old=previous&&n<=previous.manifest.totalChunks?previous.manifest.chunks[n-1]:null;
   if(old&&(['chunk','charStart','charEnd','blockStart','blockCount'].some(k=>old[k]!==page[k])||previous.readTextRange(old.charStart,old.charEnd)!==text))throw Error('Provisional prefix changed');
-  // Only snapshots constructed here may share frozen block metadata. Always
-  // compare the actual old text and compute the digest over the new prefix.
+  // Unrelated capabilities are checked by text and the previously recorded
+  // digest, even if an old reader now exposes the same mutated backing data.
   const c=old&&ownedSnapshots.has(previous)?old:chunkMetadata(page);
   digest.update(encoder.encode(text));chunks.push(c);chars=c.charEnd;totalBlocks+=c.blockCount;
+  if(!reuse&&previous&&n===oldCount&&digest.fork().digestHex()!==previous.book.contentHash)throw Error('Provisional prefix changed');
   if(n%16===0)await new Promise(r=>setTimeout(r,0));
  }
- check();if(previous&&count<previous.manifest.totalChunks)throw Error('Provisional prefix shrank');
- const id='local-'+token,hash=digest.digestHex();
+ check();
+ const id='local-'+token,hash=digest.fork().digestHex();
  const manifest=Object.freeze({version:1,novelId:id,sourceType:'single',totalChunks:count,totalChars:chars,totalBlocks,contentHash:hash,chunks:Object.freeze(chunks)});
  const book=Object.freeze({id,title:name.replace(/\.[^.]+$/i,''),fileName:name,size:chars,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-provisional',contentHash:hash,encoding,chars,illustrationCount:0});
  function readTextRange(start,end){
@@ -66,11 +74,33 @@ export async function createProvisionalSnapshot(reader,{token,name,encoding,acti
    const stop=Math.min(end,c.charEnd);out+=page.text.slice(pos-c.charStart,stop-c.charStart);pos=stop;
   }return out;
  }
- const snap={book,manifest,readTextRange};
+ // Carry at most two pattern checkpoints across verified prefix extensions.
+ // Copy the map, not the previous snapshot or its lease, so old frames can die.
+ const chapterCheckpoints=new Map(reuse?prior.chapters:[]);
+ async function chapterIndex(pattern='',{rebuild=false,check:callerCheck=()=>{}}={}){
+  pattern=normalizeChapterPattern(pattern);
+  const guard=()=>{check();callerCheck();if(reader.locate(0)!==1)throw Error('Provisional index expired');};
+  guard();const saved=!rebuild&&chapterCheckpoints.get(pattern);
+  const parser=saved?saved.parser.fork():createLocalChapterParser(pattern);
+  let start=saved?.chars||0,batches=0;
+  const STEP=64*1024;
+  for(;start<chars;start+=STEP){
+   guard();const end=Math.min(chars,start+STEP),part=readTextRange(start,end);
+   if(part.length!==end-start)throw Error('Provisional chapter range changed');
+   parser.append(part);
+   if(++batches%8===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  guard();const result=parser.fork().finish();
+  if(result.totalChars!==chars)throw Error('Provisional chapter index mismatch');
+  guard();chapterCheckpoints.delete(pattern);chapterCheckpoints.set(pattern,{parser,chars});
+  while(chapterCheckpoints.size>2)chapterCheckpoints.delete(chapterCheckpoints.keys().next().value);
+  return result;
+ }
+ const snap={book,manifest,readTextRange,chapterIndex};
  const page=at<chars?reader.get(reader.locate(at)):null;
  const entry=page&&previewAddress(snap,id,hash,page.text,at-page.charStart,page.charStart,page);
  if(!entry)throw Error('Provisional entry unavailable');
- const result=Object.freeze({...snap,entry:Object.freeze(entry),reader});ownedSnapshots.add(result);return result;
+ const result=Object.freeze({...snap,entry:Object.freeze(entry),reader});ownedSnapshots.set(result,{digest,chapters:chapterCheckpoints});return result;
 }
 // Read the actual common reader viewport, never a percentage of the prefix.
 export function captureProvisionalAnchor(app,snapshot){

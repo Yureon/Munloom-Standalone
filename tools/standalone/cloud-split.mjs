@@ -14,7 +14,7 @@ const httpError=status=>Object.assign(Error(`Cloud split storage HTTP ${status}`
 const enc=encodeURIComponent;
 export function createCloudSplitAdapter({provider,folderId,token},fetcher){
  if(!['google','onedrive'].includes(provider)||!idOK(folderId)||folderId==='root'||!tokenOK(token)||typeof fetcher!=='function')throw Error('Invalid cloud split credentials or folder ID');
- const auth={Authorization:'Bearer '+token},allocated=new Map();let verifiedFolder=false,busy=false,journal=null;
+ const auth={Authorization:'Bearer '+token},allocated=new Map();let verifiedFolder=false,busy=false,journal=null,confirmExpired=null;
  const req=(url,init,signal)=>{signal?.throwIfAborted();return fetcher(url,{...options,...init,signal});};
  async function expect(response,allowed){if(!allowed.includes(response.status)){await close(response);throw httpError(response.status);}return response;}
  async function json(r,signal){return JSON.parse(await (await readBoundedBlob(r,1024**2,signal)).text());}
@@ -42,20 +42,33 @@ export function createCloudSplitAdapter({provider,folderId,token},fetcher){
  async function create(name,body,signal,rawHash){
   if(journal?.current){
    const old=journal.current;if(old.name!==name||old.rawHash!==rawHash||old.wire!==body)throw Error('An unfinished encrypted upload checkpoint must be resolved first');
-   const sent=await uploadCloudSession({provider,upload:old.upload,body,auth,request:req,signal,resume:true});
+   let sent;
+   try{sent=await uploadCloudSession({provider,upload:old.upload,body,auth,request:req,signal,resume:true});}
+   catch(error){
+    signal?.throwIfAborted();if(error?.sessionUnavailable!==true||!journal.canReplace||typeof confirmExpired!=='function')throw error;
+    // A lost final response can make the session disappear. Check the named
+    // object AND reserved Google ID again; do not infer absence from a probe.
+    if(await lookup(name,signal))return 412;
+    if(await confirmExpired(Object.freeze({provider,name}))!==true)throw error;
+    signal?.throwIfAborted();if(await lookup(name,signal))return 412;
+    return start(name,body,signal,rawHash,old);
+   }
    if(sent.conflict)return 412;const result=sent.result;
    if(provider==='google'?result.id!==old.id:!idOK(result?.id)||result.name!==name||result.size!==body.size)throw Error('Unexpected resumed cloud file metadata');return 201;
   }
+  return start(name,body,signal,rawHash);
+ }
+ async function start(name,body,signal,rawHash,replacing=null){
   if(provider==='google'){
    let id=allocated.get(name);if(!id){if(allocated.size>=2049)throw Error('Cloud split allocation limit reached');const result=await getJson(`${G}/drive/v3/files/generateIds?count=1&space=drive&type=files`,signal);if(!Array.isArray(result?.ids)||result.ids.length!==1||!idOK(result.ids[0]))throw Error('Invalid Google generated file ID');id=result.ids[0];allocated.set(name,id);}
    const start=await req(`${G}/upload/drive/v3/files?uploadType=resumable&fields=id`,{method:'POST',headers:{...auth,'Content-Type':'application/json','X-Upload-Content-Type':'application/octet-stream','X-Upload-Content-Length':String(body.size)},body:JSON.stringify({id,name,parents:[folderId],mimeType:'application/octet-stream'})},signal);
    if(start.status===409||start.status===412){await close(start);return 412;}await expect(start,[200,201]);let upload;try{upload=opaqueUrl(start.headers.get('location'),'google');}finally{await close(start);}
-   if(journal)await journal.save({name,id,upload,wire:body,rawHash});
+   if(replacing)await journal.replace(replacing,upload);else if(journal)await journal.save({name,id,upload,wire:body,rawHash});
    const sent=await uploadCloudSession({provider,upload,body,auth,request:req,signal});if(sent.conflict)return 412;if(sent.result.id!==id)throw Error('Unexpected Google created file ID');return 201;
   }
   const start=await req(`${M}/me/drive/items/${enc(folderId)}:/${enc(name)}:/createUploadSession`,{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'fail',name}})},signal);
   if([409,412].includes(start.status)){await close(start);return 412;}const session=await json(await expect(start,[200,201]),signal);const upload=opaqueUrl(session.uploadUrl,'onedrive');
-  if(journal)await journal.save({name,upload,wire:body,rawHash});
+  if(replacing)await journal.replace(replacing,upload);else if(journal)await journal.save({name,upload,wire:body,rawHash});
   const sent=await uploadCloudSession({provider,upload,body,auth,request:req,signal});if(sent.conflict)return 412;const result=sent.result;if(!idOK(result?.id)||result.name!==name||result.size!==body.size)throw Error('Invalid OneDrive created file metadata');return 201;
  }
  async function transfer({url,method,body,signal,rawHash}){
@@ -74,9 +87,10 @@ export function createCloudSplitAdapter({provider,folderId,token},fetcher){
   }finally{busy=false;}
  }
  transfer.identity=async signal=>{await folder(signal);const row=await getJson(provider==='google'?`${G}/drive/v3/about?fields=user(permissionId)`:`${M}/me/drive?$select=id`,signal);const id=provider==='google'?row?.user?.permissionId:row?.id;if(!idOK(id))throw Error('Cloud backup account identity unavailable');return id;};
- transfer.attachUploadJournal=async({storage,set,target,passphrase,expected,signal})=>{
+ transfer.attachUploadJournal=async({storage,set,target,passphrase,expected,signal,confirmExpired:approve})=>{
   if(busy||journal)throw Error('Cloud upload journal already attached');
   journal=await createCloudUploadJournal({storage,set,target,passphrase,provider,expected,signal});
+  confirmExpired=typeof approve==='function'?approve:null;
   if(journal.current&&provider==='google')allocated.set(journal.current.name,journal.current.id);
  };
  transfer.resumeBody=(name,rawHash)=>journal?.body(name,rawHash)||null;

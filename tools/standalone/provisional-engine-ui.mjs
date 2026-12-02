@@ -12,7 +12,7 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
  function teardown(){stopTimer();epoch++;busy=false;const old=current,candidate=pending;current=pending=null;drop(candidate);drop(old);if(window.__munloomProvisionalSource===lookup)delete window.__munloomProvisionalSource;if(window.__munloomProvisionalReady===notify)delete window.__munloomProvisionalReady;section?.remove();section=host=null;onChange?.();}
  const lookup=(caller,token)=>{if(!active())return null;for(const record of [pending,current])if(record?.live&&record.frame&&caller===record.frame.contentWindow&&record.snapshot?.book.id==='local-'+token)return record.snapshot;return null;};
  function focusCurrent(){if(!current?.frame)return;current.frame.inert=false;try{current.frame.contentWindow.focus();current.frame.contentWindow.TxtReaderRebuild?.hardwareInput?.refresh();}catch{}}
- function rejectCandidate(record){if(pending!==record)return;stopTimer();pending=null;drop(record);busy=false;if(!current){teardown();failed();return;}warning();report();onChange?.();focusCurrent();failed();}
+ function rejectCandidate(record){if(pending!==record)return;if(record.reusing){const at=record.anchor;teardown();try{restorePreview(at);}catch{}failed();return;}stopTimer();pending=null;drop(record);busy=false;if(!current){teardown();failed();return;}warning();report();onChange?.();focusCurrent();failed();}
  function notify(caller,token,ok){
   const record=pending;
   if(!record||caller!==record.frame?.contentWindow||!lookup(caller,token))return;
@@ -27,7 +27,7 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
   section=document.createElement('section');section.className='standalone-early-engine';section.dataset.earlyEngine='true';
   const header=document.createElement('div');header.className='standalone-early-engine-controls';
   notice=document.createElement('p');normalNotice();count=document.createElement('span');count.setAttribute('role','status');
-  back=button('이전','Previous',()=>{const a=anchor();teardown();try{restorePreview(a?.at??null);}catch{failed();}});back.dataset.earlyAction='back';
+  back=button('이전','Previous',()=>{const a=anchor(),at=pending?.reusing?pending.anchor:a?.at;teardown();try{restorePreview(at??null);}catch{failed();}});back.dataset.earlyAction='back';
   refresh=button('받은 본문 갱신','Refresh downloaded text',()=>void open(true));refresh.dataset.earlyAction='refresh';
   final=button('미리 읽던 위치로 이동','Continue from preview position',()=>void handoff());final.dataset.earlyAction='resume';final.hidden=true;
   host=document.createElement('div');host.className='standalone-early-engine-frames';header.append(back,refresh,final,count);section.append(notice,header,host);dialog.append(section);
@@ -35,7 +35,7 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
  }
  function startFrame(record){
   const f=document.createElement('iframe');record.frame=f;f.dataset.provisionalPending='true';f.title=file.name;f.inert=true;f.setAttribute('aria-hidden','true');
-  f.addEventListener('load',()=>{if(!record.live||![current,pending].includes(record))return;try{const loc=f.contentWindow.location;if(loc.href==='about:blank')return;const url=new URL(loc.href);if(url.pathname.endsWith('/local-reader.html')&&url.searchParams.get('standaloneSource')==='provisional'&&url.searchParams.get('sourceToken')===record.token)return;}catch{}if(record===pending)rejectCandidate(record);else{teardown();failed();}});
+  f.addEventListener('load',()=>{const owner=[current,pending].find(r=>r?.live&&r.frame===f);if(!owner)return;try{const loc=f.contentWindow.location;if(loc.href==='about:blank')return;const url=new URL(loc.href);if(url.pathname.endsWith('/local-reader.html')&&url.searchParams.get('standaloneSource')==='provisional'&&url.searchParams.get('sourceToken')===owner.token)return;}catch{}if(owner===pending)rejectCandidate(owner);else{teardown();failed();}});
   host.append(f);f.src=readerUrl(record.token,'provisional');
  }
  async function open(reopen=false){
@@ -49,7 +49,27 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
    const at=reopen?a.at:await atPreview();if(!Number.isSafeInteger(at)||at<0)throw Error('No preview anchor');
    const next=await createProvisionalSnapshot(reader,{token:record.token,name:file.name,encoding:kind,at,previous,active:()=>record.live&&active()});
    if(version!==epoch||pending!==record||!active()||!record.live||!reopen&&complete)throw Error('Provisional open superseded');
-   record.snapshot=next;if(!section)mount();report();startFrame(record);return true;
+   record.snapshot=next;
+   // Reuse the loaded app only for a verified extension of the same scan.
+   // Unsupported or safely rolled-back attempts retain the staged-frame path.
+   const old=current,frame=old?.frame,app=frame?.contentWindow?.TxtReaderRebuild;
+   if(reopen&&previous.reader.extendsPrefix?.(reader)&&typeof app?.standaloneRefreshPrefix==='function'){
+    record.reusing=true;record.anchor=at;
+    const valid=()=>version===epoch&&pending===record&&current===old&&record.live&&active();
+    const commit=()=>{
+     if(!valid())return false;
+     frame.contentWindow.history.replaceState(frame.contentWindow.history.state,'',readerUrl(record.token,'provisional'));
+     // Keep the same document, but replace the source capability and ID.
+     stopTimer();old.frame=null;record.frame=frame;current=record;pending=null;busy=false;record.reusing=false;drop(old);
+     try{normalNotice();report();onChange?.();}catch{}focusCurrent();return true;
+    };
+    let result;try{result=await app.standaloneRefreshPrefix(previous,next,{active:valid,commit});}catch{result='failed';}
+    if(result==='committed'&&current===record)return true;
+    if(!valid())return false;
+    if(!['unsupported','preserved'].includes(result)){rejectCandidate(record);return false;}
+    record.reusing=false;
+   }
+   if(!section)mount();report();startFrame(record);return true;
   }catch{if(pending===record)rejectCandidate(record);return false;}
  }
  async function handoff(){

@@ -18,6 +18,25 @@ export function committedChunkReader(chunks,read,active,complete=false){
  }
  return Object.freeze({count,complete:!!complete,get,locate});
 }
+// Only the scanner uses this publisher. Each decode pass owns its append-only
+// index and immutable string segments, and revokes every lease on failure.
+// The private registry also works across the parent/reader iframe boundary:
+// proof is checked by the original capability, not by a candidate object.
+export function createCommittedChunkPublisher(chunks,read,active){
+ const published=[],leases=new WeakMap();
+ return function publish(complete=false){
+  if(!active()||chunks.length<published.length)throw Error('Provisional index expired');
+  for(let i=published.length;i<chunks.length;i++){
+   const {chunk,charStart,charEnd,blockStart,blockCount}=chunks[i];
+   published.push(Object.freeze({chunk,charStart,charEnd,blockStart,blockCount}));
+  }
+  const base=committedChunkReader(published,read,active,complete);
+  const reader=Object.freeze({...base,extendsPrefix(next){
+   return active()&&leases.has(next)&&leases.get(next)>=base.count;
+  }});
+  leases.set(reader,base.count);return reader;
+ };
+}
 // The UI retains one window, not a second text/index copy. Refreshing a live
 // capability may add pages but must never change the already displayed one.
 export function createProvisionalNavigation(){

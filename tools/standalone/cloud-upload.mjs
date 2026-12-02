@@ -19,7 +19,7 @@ export async function uploadCloudSession({provider,upload,body,auth,request,sign
  // Probe before any replay, including after a browser restart. Unknown
  // or expired sessions fail closed; the named remote object is verified by
  // the caller independently before any saved session is used.
- async function query(allowComplete){
+ async function query(allowComplete,initialResume=false){
   let probe;
   for(;;){
    try{probe=await request(upload,google?{method:'PUT',headers:{...auth,'Content-Range':`bytes */${body.size}`},body:new Blob([])}:{method:'GET'},signal);signal?.throwIfAborted();
@@ -27,13 +27,13 @@ export async function uploadCloudSession({provider,upload,body,auth,request,sign
    }catch(e){signal?.throwIfAborted();if(!transient(e)||++recoveries>MAX_RECOVERIES)throw e;}
   }
   signal?.throwIfAborted();if(google&&allowComplete&&[200,201].includes(probe.status))return {result:await json(probe,signal)};
-  if(probe.status!==(google?308:200)){const status=probe.status;await close(probe);throw error(status);}
+  if(probe.status!==(google?308:200)){const status=probe.status;await close(probe);const failure=error(status);if(initialResume&&[404,410].includes(status))failure.sessionUnavailable=true;throw failure;}
   const next=google?googleOffset(probe):oneOffset(await json(probe,signal));if(google)await close(probe);
   // A missing Range could be a CORS-filtered header rather than zero bytes.
   // Fail closed instead of blindly replaying previously committed bytes.
   if(next===null)throw Error('Google upload Range header unavailable');return {next};
  }
- if(resume){const checked=await query(true);if(checked.result)return checked;const next=checked.next;if(!Number.isSafeInteger(next)||next<0||next>=body.size||next%alignment!==0)throw Error('Unexpected cloud upload range');offset=next;}
+ if(resume){const checked=await query(true,true);if(checked.result)return checked;const next=checked.next;if(!Number.isSafeInteger(next)||next<0||next>=body.size||next%alignment!==0)throw Error('Unexpected cloud upload range');offset=next;}
  while(offset<body.size){signal?.throwIfAborted();const end=Math.min(offset+CHUNK,body.size),last=end===body.size;let r;
   try{r=await request(upload,{method:'PUT',headers:{...headers,'Content-Range':`bytes ${offset}-${end-1}/${body.size}`},body:body.slice(offset,end)},signal);signal?.throwIfAborted();
    if([409,412].includes(r.status)){await close(r);return {conflict:true};}

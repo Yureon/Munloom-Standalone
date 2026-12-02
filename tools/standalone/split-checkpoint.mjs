@@ -18,6 +18,7 @@ export const splitCheckpointStorage={
  read(set,index){return transaction('readonly',(jobs,parts,done,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{if(r.result?.set!==set||!r.result.ready){fail(Error('Backup checkpoint changed'));return;}const p=parts.get(index);p.onsuccess=()=>{try{const row=p.result;if(!row||!(row.blob instanceof Blob))throw Error('Missing backup checkpoint file');done(new File([row.blob],row.name));}catch(e){fail(e);}};};});},
  uploadRecord(set,target){return transaction('readonly',(jobs,parts,done,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{if(r.result?.set!==set||r.result.target!==target||!r.result.ready){fail(Error('Backup checkpoint changed'));return;}const u=jobs.get('upload');u.onsuccess=()=>done(u.result||null);};});},
  saveUpload(set,target,row){return transaction('readwrite',(jobs,parts,done,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{const job=r.result;if(job?.set!==set||job.target!==target||!job.ready||!job.encrypted||!validUploadRecord(row)){fail(Error('Invalid encrypted upload checkpoint'));return;}const old=jobs.get('upload');old.onsuccess=()=>{if(old.result){fail(Error('An unfinished encrypted upload checkpoint exists'));return;}jobs.put(row,'upload');};};});},
+ replaceUpload(set,target,row){return transaction('readwrite',(jobs,parts,done,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{const job=r.result;if(job?.set!==set||job.target!==target||!job.ready||!job.encrypted||!validUploadRecord(row)){fail(Error('Invalid replacement upload checkpoint'));return;}const old=jobs.get('upload');old.onsuccess=()=>{if(!validUploadRecord(old.result)||old.result.wire.size!==row.wire.size){fail(Error('Upload checkpoint changed'));return;}jobs.put(row,'upload');};};});},
  clearUpload(set,target){return change((job,jobs)=>{if(job?.set!==set||job.target!==target||!job.ready)throw Error('Backup checkpoint changed');jobs.delete('upload');});},
  clear(){return change((job,jobs,parts)=>{jobs.clear();parts.clear();});}
 };
@@ -38,7 +39,7 @@ export function createSplitCheckpoint({storage=splitCheckpointStorage,lock=exclu
    return {set,count,bytes};
   }finally{await prepared.cleanup();}
  });}
- async function resume(session,{target,encrypted=false,persistSession=false,signal,onProgress=()=>{}}={}){return lock(async()=>{
+ async function resume(session,{target,encrypted=false,persistSession=false,confirmExpired,signal,onProgress=()=>{}}={}){return lock(async()=>{
   signal?.throwIfAborted();const job=await storage.status();if(!job?.ready||!HEX.test(job.set)||!Number.isSafeInteger(job.count)||job.count<1||job.count>MAX_PARTS)throw Error('No complete backup checkpoint');
   if(typeof target!=='string'||!target||typeof encrypted!=='boolean')throw Error('Missing checkpoint destination');
   const targetHash=await hashBlob(new Blob([target]),signal);await storage.bind(job.set,targetHash,encrypted);
@@ -48,7 +49,7 @@ export function createSplitCheckpoint({storage=splitCheckpointStorage,lock=exclu
   const pending=await storage.uploadRecord?.(job.set,targetHash);signal?.throwIfAborted();
   if(pending&&!persistSession)throw Error('An encrypted upload checkpoint exists; enable encrypted session resume or delete the local checkpoint');
   if(persistSession&&(!encrypted||!session.supportsUploadJournal||typeof storage.saveUpload!=='function'||typeof storage.clearUpload!=='function'))throw Error('Encrypted cloud checkpoint required for session resume');
-  const uploadJournal=persistSession?{set:job.set,target:targetHash,storage:{read:async()=>pending||null,save:row=>storage.saveUpload(job.set,targetHash,row),clear:()=>storage.clearUpload(job.set,targetHash)}}:undefined;
+  const uploadJournal=persistSession?{set:job.set,target:targetHash,confirmExpired,storage:{read:async()=>pending||null,save:row=>storage.saveUpload(job.set,targetHash,row),replace:typeof storage.replaceUpload==='function'?row=>storage.replaceUpload(job.set,targetHash,row):undefined,clear:()=>storage.clearUpload(job.set,targetHash)}}:undefined;
   return session.uploadSnapshot(manifest,i=>storage.read(job.set,i),{signal,onProgress,uploadJournal});
  });}
  async function exportPart(number,{signal}={}){return lock(async()=>{
