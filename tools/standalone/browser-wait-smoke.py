@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check the CSP-safe harness without pretending to run a browser."""
 import ast, json, pathlib, subprocess, unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, serve_google_fixture
 from browser_wait import wait_condition
 
 class Target:
@@ -39,25 +40,43 @@ class Polling(unittest.TestCase):
         self.assertIn("query=search.locator('input[type=search]');query.click()",s)
         self.assertIn("query.press_sequentially('Stage10 Remote Fixture')",s)
         self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
-    def test_google_init_script_executes_without_evaluate_wrapper(self):
-        # Execute the exact string passed to add_init_script as a raw script.
-        # A bare arrow expression silently returns a function and installs nothing.
-        tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
-        scripts=[ast.literal_eval(n.args[0]) for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='add_init_script']
-        google=[s for s in scripts if 'fixture-google-token' in s]
-        self.assertEqual(len(google),1)
+    def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
-        for(const pathname of ['/munloom-qa/google-oauth.html','/munloom-qa/local-library.html']){
-          const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname}});
-          if(!pathname.endsWith('/google-oauth.html')){assert.equal(window.google,undefined);continue;}
-          assert.equal(window.__munloomGoogleFixtureInstalled,true);let grant;
-          const config={client_id:'123456-fixture.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/drive.readonly',include_granted_scopes:false,callback:value=>grant=value};
-          window.google.accounts.oauth2.initTokenClient(config).requestAccessToken();
-          assert.equal(grant.access_token,'fixture-google-token');assert.equal(grant.scope,config.scope);
-          assert.throws(()=>window.google.accounts.oauth2.initTokenClient({...config,scope:'https://www.googleapis.com/auth/drive'}));
-        }"""
-        result=subprocess.run(['node','-e',harness,google[0]],capture_output=True,text=True,timeout=10)
+        const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname:'/munloom-qa/google-oauth.html'}});
+        assert.equal(window.__munloomGoogleFixtureInstalled,true);let grant;
+        const config={client_id:'123456-fixture.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/drive.readonly',include_granted_scopes:false,callback:value=>grant=value};
+        window.google.accounts.oauth2.initTokenClient(config).requestAccessToken();
+        assert.equal(grant.access_token,'fixture-google-token');assert.equal(grant.scope,config.scope);
+        assert.throws(()=>window.google.accounts.oauth2.initTokenClient({...config,scope:'https://www.googleapis.com/auth/drive'}));
+        assert.throws(()=>vm.runInNewContext(process.argv[1],{window:{},location:{pathname:'/munloom-qa/local-library.html'}}));"""
+        result=subprocess.run(['node','-e',harness,GOOGLE_FIXTURE_SCRIPT],capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
+    def test_google_sdk_route_fails_closed(self):
+        def request(url=GOOGLE_FIXTURE_URL,method='GET',resource='script'):
+            route=Mock();route.request.url=url;route.request.method=method;route.request.resource_type=resource;return route
+        served=[]
+        for route in [request(url=GOOGLE_FIXTURE_URL+'?extra'),request(method='POST'),request(resource='fetch'),request(url='https://www.gstatic.com/anything')]:
+            serve_google_fixture(route,served);route.abort.assert_called_once();route.fulfill.assert_not_called()
+        self.assertEqual(served,[])
+        route=request();serve_google_fixture(route,served)
+        route.fulfill.assert_called_once_with(status=200,content_type='application/javascript',headers={'Cache-Control':'no-store'},body=GOOGLE_FIXTURE_SCRIPT)
+        route.abort.assert_not_called();self.assertEqual(served,[('GET',GOOGLE_FIXTURE_URL)])
+        duplicate=request();serve_google_fixture(duplicate,served);duplicate.abort.assert_called_once();duplicate.fulfill.assert_not_called()
+    def test_google_sdk_fulfillment_failure_not_counted(self):
+        route=Mock();route.request.url=GOOGLE_FIXTURE_URL;route.request.method='GET';route.request.resource_type='script';route.fulfill.side_effect=RuntimeError('failed')
+        served=[]
+        with self.assertRaisesRegex(RuntimeError,'failed'):
+            serve_google_fixture(route,served)
+        self.assertEqual(served,[])
+    def test_google_sdk_request_audit_keeps_other_requests(self):
+        source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        tree=ast.parse(source)
+        self.assertFalse(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='add_init_script' for n in ast.walk(tree)))
+        assignment=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='unexpected' for t in n.targets))
+        url='http://127.0.0.1:1234/munloom-qa/'
+        requests=[('GET',url+'local-library.html'),('GET',GOOGLE_FIXTURE_URL),('GET',GOOGLE_FIXTURE_URL),('GET','https://www.gstatic.com/other'),('POST',url+'api/test')]
+        result=eval(compile(ast.Expression(assignment.value),'<audit>','eval'),{'requests':requests,'google_fixture_index':1,'url':url})
+        self.assertEqual(result,requests[2:])
     def test_all_harness_polling_migrated(self):
         p=pathlib.Path(__file__).with_name('browser-smoke.py');tree=ast.parse(p.read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
