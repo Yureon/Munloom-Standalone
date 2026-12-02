@@ -1,7 +1,7 @@
 import {registeredRemoteIds} from './remote-profiles.mjs';
 import {reconcileReading,validateReadingLedger} from './reading-sync.mjs';
 import {updateLocalState} from './scripts/rebuild/local/library-store.mjs';
-import {listSources,getSource,sourceFile,parseDirect,registerOpfs,hashBlob,isDirectSource,sourceLimit} from './source-store.mjs';
+import {listSources,getSource,sourceFile,parseDirect,registerOpfs,hashBlob,isDirectSource,sourceLimit,snapshotBackupFile} from './source-store.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {verifyBackup} from './remote-backup.mjs';
 import {button,tr,downloadFile} from './source-ui.mjs';
@@ -12,9 +12,10 @@ const bad=()=>Error('Invalid or oversized portable backup');
 export async function packPortable(ordinary,entries,{signal,readingLedger=null}={}){
  await verifyBackup(ordinary,signal);if(entries.length>MAX_RECORDS)throw bad();
  const rows=[],parts=[ordinary],seen=new Set();let bytes=ordinary.size;
- for(const {record,file} of entries){
-  signal?.throwIfAborted();if(!hex.test(record.token)||seen.has(record.token)||!hex.test(record.hash)||!validName(file.name)||file.size>sourceLimit(file.name)||file.size<=0)throw bad();
-  seen.add(record.token);bytes+=file.size;if(bytes>MAX)throw bad();
+ for(const {record,file:original} of entries){
+  signal?.throwIfAborted();if(!hex.test(record.token)||seen.has(record.token)||!hex.test(record.hash)||!validName(original.name)||!Number.isSafeInteger(original.size)||original.size>sourceLimit(original.name)||original.size<=0)throw bad();
+  seen.add(record.token);bytes+=original.size;if(bytes>MAX)throw bad();
+  const file=await snapshotBackupFile(original,signal);
   await parseDirect(file,record.token,{expectedHash:record.hash,signal});
   rows.push({token:record.token,hash:record.hash,name:file.name,size:file.size,rawHash:await hashBlob(file,signal)});parts.push(file);
  }

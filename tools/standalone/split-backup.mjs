@@ -1,6 +1,6 @@
 // One ordinary staged export plus one raw source per part. No entire portable
 // archive is assembled. Manifest is emitted last; incomplete sets are rejected.
-import {listSources,getSource,sourceFile,registerOpfs,parseDirect,hashBlob,newToken,sourceLimit,isDirectSource} from './source-store.mjs';
+import {listSources,getSource,sourceFile,registerOpfs,parseDirect,hashBlob,newToken,sourceLimit,isDirectSource,snapshotBackupFile} from './source-store.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,joinVolumes,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {button,tr,downloadFile} from './source-ui.mjs';
 const HEX=/^[a-f0-9]{64}$/,MAX_PARTS=2048,MAX_MANIFEST=2*1024**2,MAX_TOTAL=64*1024**3;
@@ -14,7 +14,7 @@ export async function prepareSplit({signal,prepare=prepareStagedLocalBackup,sour
  return {count,async nextPart(){if(closed||busy||next>count)throw invalid();busy=true;try{signal?.throwIfAborted();if(next===count){const text=JSON.stringify({schema:1,set,parts});const payload=new Blob([text]);const manifest=new Blob([text,'\n',await hashBlob(payload,signal)]);if(manifest.size>MAX_MANIFEST)throw invalid();next++;return new File([manifest],`${set}.munloom-set`);}
  let blob,descriptor;
  if(next<ordinary.count){const stream=ordinary.stream(next,{signal});blob=await new Response(stream).blob();if(!ordinary.isComplete(stream)||blob.size>LOCAL_BACKUP_MAX_BYTES)throw invalid();descriptor={kind:'ordinary',index:next};}
- else{const record=rows[next-ordinary.count];blob=await read(record);if(!HEX.test(record.token)||!HEX.test(record.hash)||!validName(blob.name)||blob.size>sourceLimit(blob.name))throw invalid();await parseDirect(blob,record.token,{expectedHash:record.hash,signal});descriptor={kind:'source',token:record.token,hash:record.hash,name:blob.name};}
+ else{const record=rows[next-ordinary.count];blob=await read(record);if(!HEX.test(record.token)||!HEX.test(record.hash)||!validName(blob.name)||blob.size>sourceLimit(blob.name))throw invalid();blob=await snapshotBackupFile(blob,signal);await parseDirect(blob,record.token,{expectedHash:record.hash,signal});descriptor={kind:'source',token:record.token,hash:record.hash,name:blob.name};}
  const name=`${set}.${String(next).padStart(4,'0')}.munloom-part`;total+=blob.size;if(total>MAX_TOTAL)throw invalid();parts.push({...descriptor,file:name,size:blob.size,rawHash:await hashBlob(blob,signal)});next++;return new File([blob],name);
  }finally{busy=false;}},async cleanup(){if(!closed){closed=true;await ordinary.cleanup();}}};
  }catch(e){await ordinary.cleanup();throw e;}

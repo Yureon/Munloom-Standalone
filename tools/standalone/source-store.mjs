@@ -27,6 +27,18 @@ export async function hashBlob(blob,signal){
  }
  return hash.digestHex();
 }
+// An OPFS/external File can be a disk-backed snapshot, not owned bytes.
+// Backups must survive unlinking or changing the source after export.
+// Copy bounded slices rather than wrapping the original in another Blob.
+export async function snapshotBackupFile(file,signal){
+ if(!isDirectSource(file?.name)||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid backup source size or format');
+ const size=file.size,parts=[];
+ for(let start=0;start<size;start+=1024*1024){
+  signal?.throwIfAborted();const end=Math.min(size,start+1024*1024),bytes=await file.slice(start,end).arrayBuffer();
+  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Backup source byte length changed');parts.push(bytes);
+ }
+ return new File(parts,file.name,{type:file.type,lastModified:file.lastModified});
+}
 const nameFor=token=>{if(!tokenPattern.test(token))throw Error('Invalid source ID');return token+'.txt';};
 let opening;
 function db(){

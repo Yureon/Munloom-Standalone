@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real browser qualification against only a static HTTP server, never Express."""
-import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re
+import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -9,6 +9,10 @@ from playwright.sync_api import sync_playwright
 class Handler(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.mjs':'text/javascript','.js':'text/javascript'}
     def log_message(self,*args):pass
+    def end_headers(self):
+        # Do not let the HTTP cache mask a missing service-worker asset.
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
     def do_GET(self):
         self.server.fixture_gets.append(self.path.split('?',1)[0])
         super().do_GET()
@@ -270,11 +274,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 result=page.evaluate("""async () => {
                   const src=await import('./source-store.mjs'),backup=await import('./portable-backup.mjs');
                   const record=await src.registerOpfs(new File(['Portable restore fixture.'],'Portable-check.txt'));
-                  const packed=await backup.createPortable();await src.removeSource(record);
+                  let phase='create';try{const packed=await backup.createPortable();phase='remove-original';await src.removeSource(record);phase='verify-after-removal';await backup.unpackPortable(packed);phase='restore';
                   const restored=await backup.restorePortable(packed);const next=await src.getSource(record.token);
                   const same=next?.hash===record.hash && await (await src.sourceFile(next)).text()==='Portable restore fixture.';
                   const retry=await backup.restorePortable(packed);await src.removeSource(next);
-                  return {same,added:restored.added,retryAdded:retry.added};
+                  return {same,added:restored.added,retryAdded:retry.added};}catch(e){throw Error('Portable '+phase+': '+e.name+': '+e.message,{cause:e});}
                 }""")
                 assert result=={'same':True,'added':1,'retryAdded':0},result
                 print(json.dumps({'phase':'portable-opfs-restore','browser':args.browser,**result}),flush=True)
@@ -334,16 +338,27 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(page, 'document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
             print(json.dumps({'phase':'local-file-import-and-render','browser':args.browser}),flush=True)
             # Force a genuine offline navigation: stop the static host and emulate offline.
-            server.shutdown();server.server_close();context.set_offline(True)
+            # WebKit's Playwright offline emulation can reject SW-served navigations
+            # before the app's worker runs (playwright#34402, #42775). Stop the
+            # actual host for every engine; only Chromium/Firefox also use emulation.
+            server.shutdown();server.server_close()
+            with socket.socket() as probe:
+                probe.settimeout(2);assert probe.connect_ex(('127.0.0.1',server.server_port))!=0,'Static host still reachable'
+            host_gets=len(server.fixture_gets)
+            page.evaluate('window.__munloomBeforeOfflineReload = true')
+            if args.browser!='webkit':context.set_offline(True)
+            print(json.dumps({'phase':'offline-host-stopped','browser':args.browser,'emulatedOffline':args.browser!='webkit','hostUnreachable':True}),flush=True)
             page.reload(wait_until='domcontentloaded',timeout=45000);wait_condition(page, reader_ready,timeout=45000)
+            assert page.evaluate('window.__munloomBeforeOfflineReload !== true && !!navigator.serviceWorker.controller'), 'Offline reload did not create a controlled new document'
             wait_condition(page, 'document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
             page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
             wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
+            assert len(server.fixture_gets)==host_gets,'Static host received a request after shutdown'
             # No novel, account, telemetry or other-origin request is expected.
             unexpected=[(method,u) for method,u in requests if not u.startswith(('blob:','data:')) and (method not in ('GET','HEAD') or not u.startswith(url) or '/api/' in u)]
             assert not unexpected,unexpected;assert not errors,errors;assert not bad_responses,bad_responses
-            print(json.dumps({'pass':'standalone-browser','browser':args.browser,'base':base,'staticHostOnly':True,'offlineAfterHostStopped':True,'txtImportAndReader':True,'returnToShelf':True,'temporaryReader':True,'directEpubAndCbz':True,'portableRestore':opfs_supported,'opfsReopen':opfs_supported,'unexpectedRequests':unexpected}),flush=True)
+            print(json.dumps({'pass':'standalone-browser','browser':args.browser,'base':base,'staticHostOnly':True,'offlineAfterHostStopped':True,'emulatedOffline':args.browser!='webkit','txtImportAndReader':True,'returnToShelf':True,'temporaryReader':True,'directEpubAndCbz':True,'portableRestore':opfs_supported,'opfsReopen':opfs_supported,'unexpectedRequests':unexpected}),flush=True)
         except Exception as error:
             # Fixture-only evidence. Do not capture request headers or query strings.
             if args.evidence_dir:
