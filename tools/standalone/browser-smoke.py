@@ -2,6 +2,7 @@
 """Real browser qualification against only a static HTTP server, never Express."""
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re
 from functools import partial
+from browser_wait import wait_condition
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -26,10 +27,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             context.on('request',lambda r:requests.append((r.method,r.url)))
             page=context.pages[0] if context.pages else context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:bad_responses.append((r.status,r.url)) if r.status>=400 else None)
             page.goto(url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
-            page.wait_for_function('window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             assert page.locator('#library-server-page-link').is_hidden()
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
-            page.wait_for_function('document.documentElement.dataset.localAppReady === "true"',timeout=150000)
+            wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=150000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
             # Real IndexedDB transaction and a same-origin OAuth return fixture.
             stage13=page.evaluate("""async base=>{
@@ -46,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             with page.expect_popup(timeout=10000) as popup_info:
                 page.locator('#stage13-oauth-fixture').click()
             popup=popup_info.value
-            page.wait_for_function('window.__stage13Return === true',timeout=10000)
+            wait_condition(page, 'window.__stage13Return === true',timeout=10000)
             assert popup.url.endswith('/microsoft-oauth-return.html'),popup.url
             popup.close();page.locator('#stage13-oauth-fixture').evaluate('(el)=>el.remove()')
             print(json.dumps({'phase':'stage13-idb-index-and-oauth-return','browser':args.browser,'liveOAuth':False}),flush=True)
@@ -122,10 +123,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert {k:v for k,v in remote.items() if k!='token'}=={'dav':1,'s3':'한글.txt','boundary':True} and re.fullmatch(r'[a-f0-9]{64}',remote['token']),remote
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('document.querySelector("#content")?.textContent.includes("Remote fixture text only")',timeout=45000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Remote fixture text only")',timeout=45000)
             child.evaluate('async () => { await window.TxtReaderRebuild.reader.goBlock(40); }')
-            child.wait_for_function('window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex>=35',timeout=30000)
+            wait_condition(child, 'window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex>=35',timeout=30000)
             child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted"); }')
             saved=child.evaluate('window.TxtReaderRebuild.state.progress.byNovel[window.TxtReaderRebuild.state.current.novel.id].globalBlockIndex')
             page.locator('.standalone-temporary > button').click()
@@ -133,8 +134,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate("""() => {const s=window.__stage7RemoteSnapshot;window.TxtReaderRebuild.standaloneOpenTemporary(s.file,{token:s.token,rememberPosition:true});delete window.__stage7RemoteSnapshot;}""")
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('(saved)=>Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-saved)<=2',arg=saved,timeout=30000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, '(saved)=>Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-saved)<=2',arg=saved,timeout=30000)
             assert child.evaluate('window.TxtReaderRebuild.state.current.novel.id')=='local-'+remote['token']
             page.locator('.standalone-temporary > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
@@ -144,8 +145,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Temporary-test.txt','mimeType':'text/plain','buffer':('EP.1: Temp\n'+'Temporary text only.\n'*120).encode()})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "Temporary-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('document.querySelector("#content")?.textContent.includes("Temporary text only")',timeout=45000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Temporary-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Temporary text only")',timeout=45000)
             page.locator('.standalone-temporary > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
@@ -163,8 +164,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Direct.epub','mimeType':'application/epub+zip','buffer':epub})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
             page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             # Range EPUB uses the actual DOMParser and cross-frame common reader.
             with zipfile.ZipFile(io.BytesIO(epub)) as z:
@@ -177,15 +178,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               window.TxtReaderRebuild.standaloneOpenTemporary(resource,{token,release:()=>resource.close()});
             }""",{'base':base,'bytes':list(expanded)})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
             page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stage9_stats=page.evaluate('window.__stage9Stats');assert stage9_stats['bytes']<len(expanded)//2 and stage9_stats['closed']==1,stage9_stats
             print(json.dumps({'phase':'stage9-epub-range-and-profile','browser':args.browser,**stage9_stats}),flush=True)
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Direct.cbz','mimeType':'application/vnd.comicbook+zip','buffer':zipped({'01.png':png,'02.png':png})})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.isComic === true && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            child.wait_for_function('Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.isComic === true && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
             page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             print(json.dumps({'phase':'direct-archive-render','browser':args.browser,'epub':True,'cbz':True}),flush=True)
             # Cross-frame range resource: real browser parser, real image bytes,
@@ -199,8 +200,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               window.TxtReaderRebuild.standaloneOpenTemporary(resource,{token,release:()=>resource.close()});return token;
             }""",{'base':base,'bytes':list(archive)})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-            child.wait_for_function('(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+range_token,timeout=45000)
-            child.wait_for_function('Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
+            wait_condition(child, '(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+range_token,timeout=45000)
+            wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
             page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stats=page.evaluate('window.__stage7RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
             print(json.dumps({'phase':'remote-range-cross-frame-render','browser':args.browser,'requestedBytes':stats['bytes'],'archiveBytes':len(archive),'closed':True}),flush=True)
@@ -218,9 +219,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                   window.TxtReaderRebuild.standaloneOpenTemporary(resource,{token,release:()=>resource.close()});return token;
                 }""",{'base':base,'filename':filename,'bytes':list(content)})
                 page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
-                child.wait_for_function('(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+token,timeout=45000)
-                child.wait_for_function('(text)=>document.querySelector("#content")?.textContent.includes(text)',arg='First range text fixture.' if kind=='text' else 'Illustrated range fixture.',timeout=45000)
-                if kind=='illustrated':child.wait_for_function('Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
+                wait_condition(child, '(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+token,timeout=45000)
+                wait_condition(child, '(text)=>document.querySelector("#content")?.textContent.includes(text)',arg='First range text fixture.' if kind=='text' else 'Illustrated range fixture.',timeout=45000)
+                if kind=='illustrated':wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
                 page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
                 stats=page.evaluate('window.__stage8RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
                 if kind=='illustrated':assert stats['bytes']<len(content),stats
@@ -235,12 +236,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 row.wait_for(timeout=45000)
                 row.locator('[data-standalone-read]').click()
                 page.wait_for_url('**/local-reader.html?**',timeout=45000)
-                page.wait_for_function('window.TxtReaderRebuild?.state?.current?.novel?.title === "OPFS-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
-                page.wait_for_function('document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
+                wait_condition(page, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "OPFS-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+                wait_condition(page, 'document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
                 page.reload(wait_until='domcontentloaded',timeout=45000)
-                page.wait_for_function('document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
+                wait_condition(page, 'document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
                 page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
-                page.wait_for_function('window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+                wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
                 page.locator('.standalone-source-panel summary').first.click()
                 page.locator('.standalone-source-row').filter(has_text='OPFS-test.txt').wait_for(timeout=45000)
                 print(json.dumps({'phase':'opfs-reopen','browser':args.browser}),flush=True)
@@ -308,15 +309,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('#standalone-import-and-read').set_input_files({'name':'Standalone-test.txt','mimeType':'text/plain','buffer':('EP.1: Beginning\n'+'The quick brown fox jumps over the lazy dog.\n'*120+'EP.2: End\n'+'Second chapter.\n'*120).encode()})
             page.wait_for_url('**/local-reader.html?**',timeout=45000)
             reader_ready='window.TxtReaderRebuild?.isLocalLibrary && window.TxtReaderRebuild?.state?.current?.novel?.title === "Standalone-test" && document.documentElement.dataset.appReady === "true"'
-            page.wait_for_function(reader_ready,timeout=45000)
-            page.wait_for_function('document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
+            wait_condition(page, reader_ready,timeout=45000)
+            wait_condition(page, 'document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
             print(json.dumps({'phase':'local-file-import-and-render','browser':args.browser}),flush=True)
             # Force a genuine offline navigation: stop the static host and emulate offline.
             server.shutdown();server.server_close();context.set_offline(True)
-            page.reload(wait_until='domcontentloaded',timeout=45000);page.wait_for_function(reader_ready,timeout=45000)
-            page.wait_for_function('document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
+            page.reload(wait_until='domcontentloaded',timeout=45000);wait_condition(page, reader_ready,timeout=45000)
+            wait_condition(page, 'document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
             page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
-            page.wait_for_function('window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
             # No novel, account, telemetry or other-origin request is expected.
             unexpected=[(method,u) for method,u in requests if not u.startswith(('blob:','data:')) and (method not in ('GET','HEAD') or not u.startswith(url) or '/api/' in u)]

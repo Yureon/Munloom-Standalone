@@ -36,6 +36,7 @@ jobs:
           node-version: '24.22.3'
       - name: Build and validate static target
         run: |
+          python3 -B tools/standalone/browser-wait-smoke.py
           python3 tools/standalone/build.py --base /munloom-qa/ --output "$RUNNER_TEMP/standalone-qa"
           node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-qa"
@@ -83,6 +84,7 @@ jobs:
           repo="${GITHUB_REPOSITORY##*/}"
           base="${REQUESTED_BASE:-/$repo/}"
           if [[ -z "$REQUESTED_BASE" && "${repo,,}" == "${GITHUB_REPOSITORY_OWNER,,}.github.io" ]]; then base=/; fi
+          python3 -B tools/standalone/browser-wait-smoke.py
           python3 tools/standalone/build.py --base "$base" --output "$RUNNER_TEMP/standalone-site"
           node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-site"
