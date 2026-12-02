@@ -3,7 +3,7 @@ import {tr,button as action} from './source-ui.mjs';
 import {isLocalReadingSource} from './scripts/rebuild/shared/document-source-types.mjs';
 // Read-only, bounded on-demand traversal. Explicitly saved directory/file
 // handles live in the standalone source catalog.
-export function installFolderBrowser(panel, app){
+export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
   if(typeof globalThis.showDirectoryPicker!=='function')return;
   const button=document.createElement('button');button.type='button';button.dataset.standaloneFolder='true';button.textContent=tr('폴더 탐색','Browse folder');panel.append(button);
   let picking=false;
@@ -12,7 +12,7 @@ export function installFolderBrowser(panel, app){
     try{
       const root=await globalThis.showDirectoryPicker({mode:'read'});
       open(root);
-    }catch(error){if(error.name!=='AbortError'){const status=panel.querySelector('[role=status]');if(status)status.textContent=String(error.message||error);}}
+    }catch(error){if(error.name!=='AbortError'){const status=pickerStatus||panel.querySelector('[role=status]');if(status)status.textContent=String(error.message||error);}}
     finally{picking=false;button.disabled=false;}
   };
   app.standaloneBrowseFolder=open;

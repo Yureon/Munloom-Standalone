@@ -48,6 +48,7 @@ jobs:
           node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage14-smoke.mjs "$RUNNER_TEMP/standalone-qa"
       - name: Install browser QA
         run: |
           python3 -m venv "$RUNNER_TEMP/standalone-browser"
@@ -96,6 +97,7 @@ jobs:
           node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage14-smoke.mjs "$RUNNER_TEMP/standalone-site"
           (cd "$RUNNER_TEMP/standalone-site" && zip -q -r "$RUNNER_TEMP/munloom-standalone.zip" .)
           (cd "$RUNNER_TEMP" && sha256sum munloom-standalone.zip > munloom-standalone-SHA256SUMS.txt)
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

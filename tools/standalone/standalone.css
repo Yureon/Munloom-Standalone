@@ -30,3 +30,11 @@
 @media(max-width:480px){.standalone-quick-actions button {flex-basis:100%}.standalone-folder-dialog {width:calc(100vw - 1rem);box-sizing:border-box;padding:.65rem}}
 .standalone-backup-group:not([open]) > :not(summary) {display:none}
 .standalone-remote input[type=checkbox] {width:auto}
+/* Shelf controls only: keep long tool forms out of the initial shelf view. */
+.standalone-backup-subgroup {display:grid;gap:.45rem;min-width:0}
+.standalone-backup-subgroup h3 {font-size:.9rem;margin:.45rem .15rem .1rem;font-weight:600}
+.standalone-source-paging:not([hidden]) {display:flex;gap:.5rem;justify-content:flex-end;margin-top:.4rem}
+.standalone-source-paging button {min-height:40px}
+.standalone-tools :is(button,summary):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.standalone-quick-actions button[data-standalone-temporary] {font-weight:600}
+.standalone-tools button:disabled {opacity:.55;cursor:default}

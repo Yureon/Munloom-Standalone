@@ -40,6 +40,36 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
             wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
+            # Deferred backup UI and connected-source pagination against real DOM/IDB.
+            assert page.locator('.standalone-quick-actions [data-standalone-temporary]').is_visible()
+            backup_group=page.locator('.standalone-backup-group')
+            assert backup_group.get_attribute('data-standalone-backup')=='idle'
+            assert backup_group.locator('.standalone-source-panel').count()==0
+            backup_group.locator(':scope > summary').click()
+            wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
+            assert backup_group.locator('.standalone-backup-subgroup').count()==3
+            assert backup_group.locator('.standalone-source-panel').count()==7
+            backup_group.locator(':scope > summary').click();backup_group.locator(':scope > summary').click()
+            assert backup_group.locator('.standalone-source-panel').count()==7
+            backup_group.locator(':scope > summary').click()
+            connected=page.locator('.standalone-source-panel').first
+            fixture_tokens=page.evaluate("""async base=>{const m=await import(base+'source-store.mjs'),tokens=[];for(let i=0;i<105;i++){const token=m.newToken();tokens.push(token);await m.saveSource({token,kind:'folder',name:'Shelf fixture '+i,createdAt:i});}return tokens;}""",base)
+            try:
+                connected.locator('summary').click()
+                wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 50',timeout=20000)
+                paging=connected.locator('.standalone-source-paging')
+                paging.locator('button').last.click();assert connected.locator('.standalone-source-row').count()==50
+                paging.locator('button').last.click();assert connected.locator('.standalone-source-row').count()==5
+                assert paging.locator('button').last.is_disabled()
+                query=connected.locator('input[type=search]');query.click();query.press_sequentially('Shelf fixture 104')
+                wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 1',timeout=15000)
+                assert 'Shelf fixture 104' in connected.locator('.standalone-source-row').first.inner_text()
+                connected.locator('summary').click()
+                wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 0',timeout=15000)
+                query.evaluate('(el)=>el.value=""')
+            finally:
+                page.evaluate("""async ({base,tokens})=>{const m=await import(base+'source-store.mjs');for(const token of tokens)await m.forgetSource(token);}""",{'base':base,'tokens':fixture_tokens})
+            print(json.dumps({'phase':'stage14-deferred-tools-and-connected-pagination','browser':args.browser}),flush=True)
             # Real IndexedDB transaction and a same-origin OAuth return fixture.
             stage13=page.evaluate("""async base=>{
               const m=await import(base+'remote-index.mjs'),oauth=await import(base+'microsoft-oauth.mjs');
@@ -354,6 +384,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
             wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
+            # First open in a new offline shelf document must load all deferred tools from the qualified static cache.
+            offline_backup=page.locator('.standalone-backup-group')
+            assert offline_backup.get_attribute('data-standalone-backup')=='idle'
+            offline_backup.locator(':scope > summary').click()
+            wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
+            assert offline_backup.locator('.standalone-source-panel').count()==7
             assert len(server.fixture_gets)==host_gets,'Static host received a request after shutdown'
             # No novel, account, telemetry or other-origin request is expected.
             unexpected=[(method,u) for method,u in requests if not u.startswith(('blob:','data:')) and (method not in ('GET','HEAD') or not u.startswith(url) or '/api/' in u)]
