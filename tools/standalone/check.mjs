@@ -24,14 +24,14 @@ const pwa=JSON.parse(read('manifest.json'));assert.equal(pwa.start_url,base+'loc
 // Run the actual generated worker in a deterministic CacheStorage adapter.
 const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false;
 const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return {async put(key,value){store.set(String(key),value.clone());},async match(key){return store.get(String(key))?.clone();},async keys(){return [...store.keys()].map(url=>({url}));}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);}};
-const sandbox=vm.createContext({self:{location:{origin},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
+const sandbox=vm.createContext({self:{location:{origin},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Headers,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
 vm.runInContext(read('sw.js').toString(),sandbox);
 async function event(type,props={}){let promise;registered[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;}
 const own='munloom-standalone:'+base+':'+revision;const unrelated='other-app';await caches.open(unrelated);
 tamper='index.html';await assert.rejects(event('install'),/integrity mismatch/);assert(!stores.has(own));tamper='';await event('install');assert.equal(stores.get(own).size,Object.keys(files).length);await event('activate');assert(claimed&&stores.has(unrelated));
 const request={url:origin+base+'local-reader.html?novelId=test',method:'GET'};const before=requests;const cached=await event('fetch',{request});assert.equal(digest(Buffer.from(await cached.arrayBuffer())),files['local-reader.html']);assert.equal(requests,before);
 assert.equal(await event('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
-let status;const statusPort={postMessage(v){status=v;}};await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);const missingKey=origin+base+'index.html',previous=stores.get(own).get(missingKey);stores.get(own).delete(missingKey);await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,false);assert.equal(status.missing,1);stores.get(own).set(missingKey,previous);console.log('STANDALONE_CACHE_KEYS_STATUS_PASS');
+let status;const statusPort={postMessage(v){status=v;}};await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);const missingKey=origin+base+'index.html',previous=stores.get(own).get(missingKey);stores.get(own).delete(missingKey);await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,false);assert.equal(status.missing,1);await event('message',{data:{type:'TXT_READER_PREPARE_LOCAL_APP'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);assert.equal(digest(Buffer.from(await stores.get(own).get(missingKey).arrayBuffer())),files['index.html']);console.log('STANDALONE_CACHE_KEYS_STATUS_AND_REPAIR_PASS');
 const key=origin+base+'local-reader.html';stores.get(own).delete(key);tamper='local-reader.html';assert.equal((await event('fetch',{request})).status,503);assert(!stores.get(own).has(key));tamper='';assert.equal((await event('fetch',{request})).status,200);assert(stores.get(own).has(key));
 // Verify browser fetch boundary in the generated bootstrap using a controlled adapter.
 const calls=[];const browser={fetch:async (input,init)=>{calls.push([input,init]);return new Response('ok');}};
@@ -80,4 +80,17 @@ await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-pr
  context.navigator.onLine=false;window.dispatchEvent(new Event('offline'));await tick();assert.equal(sent,3);assert.equal(timers.size,1);
  window.dispatchEvent(new Event('pagehide'));assert.equal(timers.size,0);dispose();assert.equal(timers.size,0);
  console.log('STANDALONE_STATUS_RETRY_LIFECYCLE_PASS');
+}
+
+// Exact stable direct identity and per-novel transactional progress merge.
+{
+ const {directResumeOptions,persistDirectProgress}=await import(new URL('file://'+root+'/direct-resume.mjs'));
+ const id='local-'+'a'.repeat(64),other='local-'+'b'.repeat(64),novel={id,contentHash:'hash'},snap={novelId:id,chunk:1,globalBlockIndex:40,ts:100,chapterAnchor:{contentHash:'hash'}},opts={globalBlockIndex:40};
+ assert.equal(directResumeOptions(novel,snap,opts).source,'standalone-direct-resume');assert.equal(directResumeOptions({...novel,contentHash:'different'},snap,opts),opts);assert.equal(directResumeOptions(novel,{...snap,novelId:other},opts),opts);
+ const newer={...snap,ts:200,globalBlockIndex:80},unrelated={novelId:other,ts:100};
+ const progress={byNovel:{[id]:snap,[other]:unrelated},lastRead:snap,positions:{},readMeta:{}};
+ const result=await persistDirectProgress(snap,async(key,change)=>{assert.equal(key,'reader-state');return change({sharedVersion:2,shared:{favorites:[other],progress:{byNovel:{[id]:newer,[other]:unrelated}}}});});
+ assert.equal(result.sharedVersion,3);assert.deepEqual(result.shared.favorites,[other]);assert.equal(result.shared.progress.byNovel[id],newer);assert.equal(result.shared.progress.byNovel[other],unrelated);
+ await assert.rejects(persistDirectProgress({...snap,novelId:"invalid"},async()=>{throw Error('must not write');}),/Invalid direct reading position/);
+ console.log('STANDALONE_DIRECT_RESUME_AND_ATOMIC_PROGRESS_PASS');
 }

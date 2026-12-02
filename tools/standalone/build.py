@@ -37,15 +37,17 @@ def build(output,base):
                 if name=='scripts/rebuild/core/offline-shell.mjs':
                     # Standalone status is a single cache-key lookup; retry transient
                     # message delivery failures without changing the server watcher.
-                    text=patch(text,")),90000);\n    signal.addEventListener('abort',abort,{once:true});",")),20000);\n    signal.addEventListener('abort',abort,{once:true});")
+                    text=patch(text,")),90000);\n    signal.addEventListener('abort',abort,{once:true});",")),60000);\n    signal.addEventListener('abort',abort,{once:true});")
                     text=patch(text,'let pending=null,lastWorker,lastPrepare,paused=false,disposed=false;','let pending=null,lastWorker,lastPrepare,paused=false,disposed=false,retryTimer=0,retryWorker=null,retries=0;')
                     text=patch(text,'const cancel = () => { pending?.abort(); pending=null; };','const cancel = () => { clearTimeout(retryTimer);retryTimer=0;pending?.abort(); pending=null; };')
                     text=patch(text,'if (!worker) return; // controllerchange starts the first request.', 'if (!worker) return; // controllerchange starts the first request.\n    if(retryWorker!==worker){retryWorker=worker;retries=0;}')
                     text=patch(text,'if(value?.ready!==true)lastWorker=undefined;','''if(value?.ready!==true){
+        document.documentElement.dataset.standaloneStatusMissing=Number.isSafeInteger(value?.missing)?String(value.missing):'unknown';
+        document.documentElement.dataset.standaloneStatusReason=value?.error?'worker-error':'incomplete';
         lastWorker=undefined;
         if(retries<3){document.documentElement.dataset.standaloneStatusError='retrying';retries++;retryTimer=setTimeout(refresh,2000);}
         else document.documentElement.dataset.standaloneStatusError='true';
-      }else{retries=0;delete document.documentElement.dataset.standaloneStatusError;}''')
+      }else{retries=0;delete document.documentElement.dataset.standaloneStatusError;delete document.documentElement.dataset.standaloneStatusMissing;delete document.documentElement.dataset.standaloneStatusReason;}''')
                     text=patch(text,'if (pending) { cancel();lastWorker=undefined; }','if (pending||retryTimer) { cancel();lastWorker=undefined; }')
                     text=patch(text,'const resume = () => { paused=false;refresh(); };','const resume = () => { paused=false;retries=0;refresh(); };')
                     text=patch(text,'  refresh();\n  return () => {','  refresh();\n  workers.ready?.then(()=>{if(!disposed&&!pending&&!retryTimer)refresh();}).catch(()=>{});\n  return () => {')
@@ -71,6 +73,12 @@ def build(output,base):
       const projection=state.get('local-shelf.v2');projection.onsuccess=()=>{state.put({id:'local-shelf.v2',value:{...projection.result?.value,favorites:shared.favorites}});};
      }catch(error){stop(error);}}else if(count||!known.size||records)state.put({id:'reader-state',value:{...value,shared}});""")
 
+                if name=='scripts/rebuild/main.mjs':
+                    text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
+  if(app.isLocalLibrary && !explicit && new URL(location.href).searchParams.has('standaloneSource')){
+    const {directResumeOptions}=await import('../../direct-resume.mjs');
+    openOptions=directResumeOptions(novel,snap,openOptions);
+  }""")
                 if name=='scripts/rebuild/features/reader.mjs':
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: () => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true}); },')
                 if name=='scripts/rebuild/features/reader/progress.mjs':
@@ -78,6 +86,11 @@ def build(output,base):
                     text=patch(text,'if (!options.conflictBase && successful?.scope','if (!options.standaloneClose && !options.conflictBase && successful?.scope')
                     text=patch(text,'return syncProgressState(app, { ...options, snapshot:snap, signature });',"""if(options.standaloneClose && app.isLocalLibrary){
     const saved=await persistence.persistencePromise;
+    if(new URL(location.href).searchParams.has('standaloneSource')){
+      const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
+      await persistDirectProgress(snap);
+      return {synced:true,localOnly:true,saved:true};
+    }
     return {synced:true,localOnly:true,saved:!!(saved?.idbResult?.ok||saved?.localSaved)};
   }
   return syncProgressState(app, { ...options, snapshot:snap, signature });""")
@@ -179,7 +192,7 @@ def build(output,base):
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','text-checkpoint.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','text-checkpoint.mjs','direct-resume.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())
