@@ -578,8 +578,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-remote-library').get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             page.locator('.standalone-remote-library').wait_for(state='detached',timeout=10000)
             recent.locator('summary').click()
-            search=page.locator('.standalone-source-panel').filter(has=page.locator('input[type=search]')).nth(1)
-            search.locator('summary').click()
+            search=page.locator('[data-standalone-unified]')
+            search.locator(':scope > summary').click()
             query=search.locator('input[type=search]')
             enter_text(query, 'Stage10 Remote Fixture')
             search.locator('[data-unified-filter]').select_option('ordinary')
@@ -676,7 +676,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert search.locator('[data-unified-filter]').input_value()=='all'
             assert search.locator('[data-unified-scope]').input_value()=='all'
             print(json.dumps({'phase':'stage61-fix1-unified-search-entry','browser':args.browser,'queryReset':True,'sourceReset':True,'scopeReset':True}),flush=True)
-            search.locator('summary').click()
+            search.locator(':scope > summary').click()
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');createProfileStore().remove(id);}""",{'base':base,'id':profile_id})
             print(json.dumps({'phase':'stage10-profile-transfer-and-search','browser':args.browser}),flush=True)
 
@@ -1201,11 +1201,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             projected=page.evaluate("""async ({base,id})=>{const m=await import(base+'scripts/rebuild/local/library-store.mjs');const rows=await m.readLocalSearchHeaders(),full=await m.getLocalBookRecord(id),row=rows.find(r=>r.id===id);const c=new AbortController();c.abort();let canceled=false;try{await m.readLocalSearchHeaders({signal:c.signal});}catch(e){canceled=e.name==='AbortError';}return {title:row?.title,expected:full?.title,keys:Object.keys(row||{}).sort(),canceled};}""",{'base':base,'id':local_recent_id})
             assert projected['title']=='Standalone-test' and projected['title']==projected['expected'],projected
             assert projected['keys']==['author','fileName','folderPath','id','localRelativePath','path','title'] and projected['canceled'],projected
-            search=page.locator('[data-standalone-unified]');search.locator('summary').click()
+            search=page.locator('[data-standalone-unified]');search.locator(':scope > summary').click()
             search.locator('[data-unified-filter]').select_option('ordinary')
             offline_query=search.locator('input[type=search]');offline_query.click();offline_query.press_sequentially('Standalone-test')
             search.locator('[data-unified-kind=ordinary]').filter(has_text='Standalone-test').first.wait_for(timeout=15000)
-            search.locator('summary').click()
+            search.locator(':scope > summary').click()
             print(json.dumps({'phase':'stage18-offline-projected-search','browser':args.browser,'projected':True,'canceled':True}),flush=True)
             # First open in a new offline shelf document must load all deferred tools from the qualified static cache.
             offline_backup=page.locator('.standalone-backup-group')
