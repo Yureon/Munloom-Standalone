@@ -111,7 +111,11 @@ class Polling(unittest.TestCase):
         self.assertIn("menu_action(page,'sources')",source)
         fixture=pathlib.Path(__file__).with_name('stage64-browser.js').read_text()
         self.assertIn("windowed.syncScroll();const beforeEdge=host.scrollTop",fixture)
-        self.assertIn("await waitUntil(()=>windowed.range.end===192,'automatic next')",fixture)
+        self.assertIn("ensure(windowed.range.end===192,'automatic next ",fixture)
+        self.assertIn("if(!nearEdge()){edgeSamples.push(geometry());host.scrollTop=host.scrollHeight;}",fixture)
+        self.assertIn("cardStyle.contentVisibility==='visible'",fixture)
+        css=pathlib.Path(__file__).with_name('standalone.css').read_text()
+        self.assertIn('.standalone-main-shelf .standalone-unified-entry .library-shelf-card.novel-item{content-visibility:visible!important;contain-intrinsic-size:none!important}',css)
         self.assertNotIn("host.dispatchEvent(new Event('scroll'))",fixture)
     def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');

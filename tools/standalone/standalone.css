@@ -274,6 +274,12 @@ body[data-client-profile="library"][data-standalone-main-active] #library-view-t
 /* Keep responsive grid row membership stable across page pruning. */
 .standalone-unified-results[data-unified-window]{display:flex!important;flex-direction:column;gap:12px;align-items:stretch}
 .standalone-unified-window-page{width:100%;min-width:0;margin:0;max-width:none;box-sizing:border-box}
+/* The bounded window already limits live cards to 144. Native estimated
+   offscreen heights can change scrollHeight while approaching an edge and
+   invalidate measured anchors (notably Firefox/WebKit). Keep layout exact;
+   the separate cover observer still defers image loading. */
+.standalone-main-shelf .standalone-unified-entry .library-shelf-card.novel-item{content-visibility:visible!important;contain-intrinsic-size:none!important}
+
 
 body[data-standalone-main-active]:has(.standalone-main-shelf[data-unified-view]:not([data-unified-view="shelf"])) #library-display-popover :is(.library-card-layout-section,.library-density-section,section:has(#library-title-jump-visible)){display:none!important}
 .library-smart-shelf-row-actions>button[hidden]{display:none!important}

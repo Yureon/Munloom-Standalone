@@ -10,7 +10,8 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
  const twoFrames=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  try{
   results.append(...rows.slice(0,48).map(make));windowed=installUnifiedWindow({box:host,results,paging,status,total:rows.length,offset:0,count:48,fetchPage:offset=>({offset,total:rows.length,rows:rows.slice(offset,offset+48)}),make,covers,current:()=>current,onRange:(start,end)=>{status.textContent=`${start}:${end}`;peak=Math.max(peak,cards().length);},onError:error=>{throw error;}});
-  ensure(cards().length===48,'initial limit');ensure(await windowed.move('next'),'next page');ensure(await windowed.move('next'),'second next');ensure(cards().length===144,'three-page cap');
+  ensure(cards().length===48,'initial limit');
+  const cardStyle=getComputedStyle(cards()[0].querySelector('.library-shelf-card'));ensure(cardStyle.contentVisibility==='visible','bounded cards must use exact layout');ensure(cardStyle.containIntrinsicSize==='none','no estimated card height');ensure(await windowed.move('next'),'next page');ensure(await windowed.move('next'),'second next');ensure(cards().length===144,'three-page cap');
   // Place a retained card at the top before eviction. Its exact Y must survive
   // removal of the first page, including variable-height card footers.
   const anchor=cards()[100];host.scrollTop+=rect(anchor)-8;await twoFrames();const before=rect(anchor);ensure(await windowed.move('next'),'evict first page');await twoFrames();const delta=Math.abs(rect(anchor)-before);ensure(delta<=3,'forward anchor delta '+delta);ensure(cards().length===144&&cards()[0].dataset.unifiedId==='row-48','bounded forward');
@@ -27,13 +28,25 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
   host.scrollTop=middle;await waitUntil(()=>Math.abs(host.scrollTop-middle)<=2,'middle scroll');await twoFrames();
   ensure(windowed.range.end===144,'unexpected page before edge '+JSON.stringify(geometry()));
   windowed.syncScroll();const beforeEdge=host.scrollTop;
-  host.scrollTop=host.scrollHeight;await waitUntil(()=>host.scrollTop>beforeEdge+1||windowed.range.end===192,'edge movement');
-  await waitUntil(()=>windowed.range.end===192,'automatic next');
+  // Follow the *current* bottom, not a scrollHeight captured before layout.
+  // Fonts or responsive wrapping can still change heights independently of
+  // content-visibility. Reissue a real scroll only if the viewport is no
+  // longer within the production edge threshold. Never call move() here.
+  const nearEdge=()=>host.scrollHeight-host.clientHeight-host.scrollTop<=Math.max(240,host.clientHeight*.6);
+  const edgeSamples=[];const deadline=performance.now()+6000;
+  host.scrollTop=host.scrollHeight;
+  while(windowed.range.end===144&&performance.now()<deadline){
+   await twoFrames();
+   if(windowed.range.end!==144)break;
+   if(!nearEdge()){edgeSamples.push(geometry());host.scrollTop=host.scrollHeight;}
+   await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  ensure(windowed.range.end===192,'automatic next '+JSON.stringify({geometry:geometry(),beforeEdge,edgeSamples:edgeSamples.slice(-8)}));
   // User-operated buttons still work when the scroll position is at an edge.
   ensure(await windowed.move('next',true),'manual next');ensure(cards().some(card=>card.dataset.unifiedId==='row-192'),'manual new page');
   const stale=windowed.move('next');current=false;const count=cards().length;ensure(await stale===false,'stale render result');ensure(cards().length===count,'stale page detached');
   ensure(!results.querySelector('[data-novel-id],[data-library-shelf-action]'),'no native mutation identifiers');ensure(peak===144&&removed>=48,'peak and cover release');
   ensure(host.scrollWidth<=host.clientWidth+2,'horizontal overflow');
-  return {peakMounted:peak,forwardAnchorDelta:delta,reverseAnchorDelta:backDelta,autoNext:true,staleCancelled:true,removed};
+  return {peakMounted:peak,forwardAnchorDelta:delta,reverseAnchorDelta:backDelta,autoNext:true,exactCardLayout:true,edgeRetargets:edgeSamples.length,staleCancelled:true,removed};
  }finally{current=false;windowed?.dispose();host.remove();if(prior?.isConnected)prior.focus({preventScroll:true});}
 }

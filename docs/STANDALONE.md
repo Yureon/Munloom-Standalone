@@ -1024,3 +1024,7 @@ Existing stored smart-shelf records are not rewritten, and ordinary smart-shelf
 storage and original file-management behavior are unchanged. No reader, backup,
 provider transport or server source change is required. The full native and
 combined renderers remain internally distinct.
+
+### Stage 66 Fix 2 — bounded shelf layout stability
+
+The unified card window (at most 144 mounted cards) uses exact card layout rather than the native unbounded shelf's `content-visibility: auto` intrinsic height estimates. Cover lazy loading remains enabled. The browser fixture follows the measured current bottom when layout changes, without invoking the next-page operation directly or relaxing the edge threshold. Ordinary shelf CSS and server sources remain unchanged.
