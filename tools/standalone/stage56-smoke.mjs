@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';import {pathToFileURL} from 'node:url';
+const root=path.resolve(process.argv[2]),load=n=>import(pathToFileURL(path.join(root,n)).href);
+const {buildUnifiedIndex,searchUnifiedIndex,unifiedHistory,unifiedReadingId,setUnifiedFavorite,allowUnifiedRow}=await load('unified-search.mjs');
+const {mergeLocalBookEdit}=await load('scripts/rebuild/local/book-data.mjs');
+const token=n=>n.toString(16).padStart(64,'0'),id=n=>'local-'+token(n);
+const books=[{id:id(1),title:'Ordinary',author:'Author',hasLocalCover:true,localCoverKey:'shared-cover'},{id:id(2),title:'Deleted',localDeletedAt:1},{id:id(3),title:'Hidden',localHiddenAt:1},{id:id(4),title:'Unread'}];
+const sources=[{kind:'linked',token:token(5),name:'Linked'},{kind:'opfs',token:token(6),name:'OPFS'},{kind:'folder',token:token(7),name:'Folder'}];
+const remote={profiles:[{id:'a',label:'A'},{id:'b',label:'B'}],recent:[{profileId:'a',key:'old',mode:'full',name:'A older',token:token(8),at:15},{profileId:'b',key:'new',mode:'full',name:'Z newer',token:token(8),at:20},{profileId:'removed',key:'x',mode:'full',name:'Removed',token:token(9),at:200}],indexes:[{profileId:'a',at:1,rows:[{key:'unread',name:'Indexed',trail:[]}]}]};
+const snap=(n,ts)=>({novelId:id(n),ts});let saved={shared:{favorites:[id(1),id(5),id(8),id(2),id(9)],progress:{byNovel:{[id(1)]:snap(1,70),[id(8)]:snap(8,90),[id(6)]:snap(6,50)}}}},shelf={favorites:[id(4)],recent:{[id(5)]:80}},state={favorites:new Set([id(4)])};
+const history=unifiedHistory(saved,shelf,state);assert(!history.favorites.includes(id(4)));assert.deepEqual(unifiedHistory({shared:{favorites:[]}},shelf,state).favorites,[]);
+const index=buildUnifiedIndex(books,sources,remote,history);const search=(scope,kind='all',query='')=>searchUnifiedIndex(index,query,{browse:true,scope,kind});
+assert.equal(index.length,7);assert.deepEqual(search('recent').rows.map(r=>r.title),['Z newer','Linked','Ordinary','OPFS']);assert.deepEqual(search('recent').rows.map(r=>r.hasPosition),[true,false,true,true]);
+assert.equal(search('favorites').total,3);assert.equal(search('favorites','remote-all').rows[0].title,'Z newer');assert.equal(search('favorites','ordinary','author').rows[0].coverKey,'shared-cover');assert.equal(search('favorites','ordinary','author').rows[0].author,'Author');assert.equal(search('all','remote-index').rows[0].readingId,null);assert(!search('all','remote-index').rows[0].favorite);assert(!allowUnifiedRow(search('favorites','linked').rows[0],{showAdultWorks:false}));
+// Exercise the same delta merger as common persistent book edits; no separate favorite store.
+let writes=0,checks=0;const app={state,async localBookEdit(owner,fields,_recent,_bookmark,delta){assert.equal(owner,this);assert.deepEqual(fields,['favorites']);saved={...saved,shared:mergeLocalBookEdit(saved.shared,{favorites:delta.before},{favorites:delta.after},fields)};writes++;return {synced:true};}};
+const deps={resolve:async()=>{checks++;return {};},read:async()=>[saved,shelf]};const linked=search('favorites','linked').rows[0];assert.equal(unifiedReadingId(linked),id(5));assert(await setUnifiedFavorite(app,linked,false,deps));assert(!saved.shared.favorites.includes(id(5)));assert(saved.shared.favorites.includes(id(1)));assert(await setUnifiedFavorite(app,linked,true,deps));assert(saved.shared.favorites.includes(id(5)));assert(await setUnifiedFavorite(app,linked,true,deps));assert.equal(writes,2);assert.equal(checks,6);
+assert.equal(await setUnifiedFavorite(app,search('all','remote-index').rows[0],true,deps),false);let calls=0;await assert.rejects(setUnifiedFavorite(app,linked,false,{...deps,resolve:async()=>{if(++calls===2)throw Error('Removed');}}),/Removed/);assert.equal(writes,2);
+// Existing favorite state is not inferred from names or unregistered IDs.
+const fresh=buildUnifiedIndex(books,sources,{...remote,recent:[]},unifiedHistory(saved,shelf,state));assert.equal(searchUnifiedIndex(fresh,'',{browse:true,scope:'favorites'}).total,2);
+const large=buildUnifiedIndex(Array.from({length:10000},(_,i)=>({id:id(i+100),title:'Book '+i})),[],{profiles:[],recent:[]},{favorites:Array.from({length:10000},(_,i)=>id(i+100))});assert.equal(searchUnifiedIndex(large,'',{browse:true,scope:'favorites',offset:9900}).rows.length,100);
+console.log(JSON.stringify({pass:'standalone-stage56-reading-scope-metadata',rows:index.length,favorites:3,recent:4,largeRows:large.length,commonFavoriteDelta:true,removedRouteRejected:true,unopenedIndexExcluded:true,metadataProjection:true,browser:false}));

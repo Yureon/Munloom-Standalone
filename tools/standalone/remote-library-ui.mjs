@@ -10,9 +10,10 @@ import {button,tr,downloadFile,labelText,labelAttr,labelOption} from './source-u
 // The reader receives only a bounded File or a capability for one revision.
 export function installRemoteLibrary(panel,app,{createSession=config=>window.__munloomRemoteLibrary(config)}={}){
  const launch=button('원격 서재 탐색','Browse remote library',()=>open());launch.dataset.standaloneRemoteLibrary='true';panel.append(launch);
+ app.standaloneBrowseRemote=trigger=>open(null,null,trigger);
  app.standaloneReopenRemote=recent=>open(recent);
  app.standaloneLocateIndexedRemote=async hit=>{const {profile}=await resolveIndexedHit(createRemoteIndexStore(),createProfileStore().load().profiles,hit);open(null,{hit,profile});};
- function open(recent=null,indexed=null){
+ function open(recent=null,indexed=null,trigger=launch){
   if(document.querySelector('.standalone-remote-library'))return;
   const dialog=document.createElement('dialog');dialog.className='standalone-folder-dialog standalone-remote-library standalone-remote';
   const title=document.createElement('h2');labelText(title,'원격 서재 탐색','Browse remote library');
@@ -134,7 +135,7 @@ export function installRemoteLibrary(panel,app,{createSession=config=>window.__m
    if(!resume&&autoCheck.checked&&activeProfile?.scope?.trim()&&!closed)await checkIndexChanges(signal,{skipMissing:true});
   }));
   const disconnect=button('연결 해제','Disconnect',disconnected),back=button('상위 폴더','Parent folder',()=>void run(s=>load({up:true},s))),more=button('다음 페이지','Next page',()=>void run(s=>load({next:true},s))),refresh=button('새로고침','Refresh',()=>void run(s=>load({},s))),cancel=button('취소','Cancel',()=>controller?.abort()),closeButton=button('닫기','Close',close);
-  const onHide=()=>{release();close();};window.addEventListener('pagehide',onHide);dialog.addEventListener('close',()=>{closed=true;release();window.removeEventListener('pagehide',onHide);dialog.remove();launch.focus();},{once:true});
+  const onHide=()=>{release();close();};window.addEventListener('pagehide',onHide);dialog.addEventListener('close',()=>{closed=true;release();window.removeEventListener('pagehide',onHide);dialog.remove();if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});},{once:true});
   const profileTools=document.createElement('details'),profileHeading=document.createElement('summary');labelText(profileHeading,'연결 프로필 관리','Manage connection profiles');profileTools.append(profileHeading,profileNote,saveProfile,deleteProfile,transfer,clearIndex);
   const recentTools=document.createElement('details'),recentHeading=document.createElement('summary');labelText(recentHeading,'최근 원격 작품','Recent remote books');recentTools.append(recentHeading,recentList);
   const indexTools=document.createElement('details'),indexHeading=document.createElement('summary');labelText(indexHeading,'검색 인덱스 관리','Manage search index');indexTools.append(indexHeading,indexNote,buildIndex,refreshIndexFolder,detectChanges,cachedSearch);

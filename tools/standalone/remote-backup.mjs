@@ -33,7 +33,7 @@ export function installRemoteBackup(panel,app){
   options.disable(true);controller=new AbortController();const signal=controller.signal;const timer=setTimeout(()=>controller?.abort(),180000);let prepared,release;
   upload.disabled=download.disabled=mergeButton.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');
   try{
-   release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller)});let body;if(method==='PUT'){
+   release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller),purpose:method==='PUT'?'backup':'restore'});let body;if(method==='PUT'){
     prepared=await prepareStagedLocalBackup({signal});if(prepared.count!==1||prepared.bytes>LOCAL_BACKUP_MAX_BYTES)throw Error('Use the normal multivolume backup for libraries over 128 MiB.');
     const stream=prepared.stream(0,{signal});body=await new Response(stream).blob();if(!prepared.isComplete(stream))throw Error('Backup preparation incomplete.');await verifyBackup(body,signal);
    }

@@ -3,7 +3,7 @@
 import ast, json, pathlib, subprocess, tempfile, unittest, hashlib
 from unittest.mock import patch
 from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, SDK_NAME, prepare_google_fixture_site, unexpected_requests
-from browser_wait import wait_condition, enter_text
+from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 
 class Target:
     def __init__(self, results):
@@ -68,12 +68,55 @@ class Polling(unittest.TestCase):
                 self.assertIs(caught.exception,error)
                 delay.assert_not_called()
                 self.assertEqual(len(t.calls),1)
+    def test_parent_back_dispatch(self):
+        t=Target([True]);click_reader_back(t,'iframe[data-provisional-engine]')
+        self.assertEqual(t.calls[0][1],'iframe[data-provisional-engine]')
+        self.assertIn('button.click();return true;',t.calls[0][0])
+        self.assertIn('frames.length!==1',t.calls[0][0])
+        with self.assertRaises(AssertionError):click_reader_back(Target([False]))
+        with self.assertRaisesRegex(RuntimeError,'unavailable'):click_reader_back(Target([RuntimeError('Reader back action unavailable')]))
+    def test_reader_stability_requires_quiet_geometry(self):
+        a={'block':40,'top':800,'height':400,'scrollHeight':5000,'pending':False}
+        b={**a,'block':21,'top':420};p={**a,'pending':True}
+        t=Target([a,b,p,a,a,a]);e=[]
+        with patch('browser_wait.monotonic',side_effect=[0,.1,.2,.3,.4,.6,1.3]),patch('browser_wait.sleep'):
+            self.assertEqual(wait_stable_reader_position(t,40,quiet_ms=800,evidence=e),a)
+        self.assertEqual(e,[a,b,p,a,a,a])
+        self.assertEqual(len(t.calls),6)
+    def test_reader_stability_never_accepts_wrong_block(self):
+        a={'block':21,'top':420,'height':400,'scrollHeight':5000,'pending':False};e=[]
+        with patch('browser_wait.monotonic',side_effect=[0,.01,.1]),patch('browser_wait.sleep'):
+            with self.assertRaisesRegex(TimeoutError,'block 40'):
+                wait_stable_reader_position(Target([a,a]),40,timeout=50,evidence=e)
+        self.assertEqual(e,[a,a])
     def test_guarded_search_uses_user_input(self):
         s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
-        self.assertIn("query=search.locator('input[type=search]')",s)
+        self.assertIn("query=page.locator('.standalone-main-query')",s)
         self.assertIn("enter_text(query, 'Stage10 Remote Fixture')",s)
         self.assertIn("enter_text(query, 'Stage35 Indexed Fixture')",s)
         self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
+    def test_unified_search_uses_single_source_entry(self):
+        source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        self.assertIn("source_select.select_option('ordinary')",source)
+        self.assertIn("source_select.select_option('all')",source)
+        self.assertNotIn("search.locator(':scope > summary')",source)
+        self.assertNotIn("menu_action(page,'search')",source)
+        self.assertNotIn("search.locator('[data-unified-filter]')",source)
+    def test_connected_sources_use_workspace_identity(self):
+        source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        self.assertIn("[data-standalone-workspace] details.standalone-source-panel:has(> .standalone-source-list)",source)
+        self.assertNotIn("page.locator('.standalone-source-panel').first",source)
+        self.assertNotIn("page.locator('.standalone-source-panel summary').first",source)
+        self.assertNotIn("connected.locator('summary')",source)
+        self.assertIn("menu_action(page,'sources')",source)
+        fixture=pathlib.Path(__file__).with_name('stage64-browser.js').read_text()
+        self.assertIn("windowed.syncScroll();const beforeEdge=host.scrollTop",fixture)
+        self.assertIn("ensure(windowed.range.end===192,'automatic next ",fixture)
+        self.assertIn("if(!nearEdge()){edgeSamples.push(geometry());host.scrollTop=host.scrollHeight;}",fixture)
+        self.assertIn("cardStyle.contentVisibility==='visible'",fixture)
+        css=pathlib.Path(__file__).with_name('standalone.css').read_text()
+        self.assertIn('.standalone-main-shelf .standalone-unified-entry .library-shelf-card.novel-item{content-visibility:visible!important;contain-intrinsic-size:none!important}',css)
+        self.assertNotIn("host.dispatchEvent(new Event('scroll'))",fixture)
     def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
         const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname:'/munloom-qa/google-oauth.html'}});
@@ -167,6 +210,7 @@ class TextEntry(unittest.TestCase):
         tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
-        self.assertEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='enter_text' for n in calls),5)
+        # Stage 59 adds three metadata fields and one alias search.
+        self.assertEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='enter_text' for n in calls),9)
 
 if __name__=='__main__': unittest.main()

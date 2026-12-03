@@ -9,6 +9,8 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ '등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.':'Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.',
+ '등록 작품의 정보와 표지를 암호화하여 동기화합니다.':'Synchronize registered book information and covers with encryption.',
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',
  '저장된 위치 있음':'Saved position available','최근 열기 기록':'Recently opened',
  '보관본 삭제':'Delete stored copy','연결 기록 제거':'Forget connection',
@@ -101,11 +103,27 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  restart=json.loads((HERE/'stage50-labels.json').read_text())
  if set(restart['locales'])!=set(legacy) or len(restart['source'])!=1 or any(set(row)!=set(restart['source']) for row in restart['locales'].values()):raise ValueError('stage50 restart consent coverage mismatch')
  if any(english.get(k)!=v for k,v in restart['source'].items()):raise ValueError('stage50 restart consent wording changed')
+ policy=json.loads((HERE/'stage55-labels.json').read_text())
+ if set(policy['locales'])!=set(legacy) or len(policy['source'])!=1 or any(set(row)!=set(policy['source']) for row in policy['locales'].values()):raise ValueError('stage55 policy coverage mismatch')
+ if any(english.get(k)!=v for k,v in policy['source'].items()):raise ValueError('stage55 policy wording changed')
+ policy60=json.loads((HERE/'stage60-labels.json').read_text())
+ if set(policy60['locales'])!=set(legacy) or any(set(row)!=set(policy60['source']) for row in policy60['locales'].values()):raise ValueError('stage60 policy coverage mismatch')
+ if any(english.get(k)!=v for k,v in policy60['source'].items()):raise ValueError('stage60 policy wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in policy60['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage60 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in policy['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage55 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in restart['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)

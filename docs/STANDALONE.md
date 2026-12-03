@@ -727,3 +727,304 @@ and listing limits remain. Repeated/ambiguous change-feed IDs and unknown
 deletions still fall back. The stage 41 fixture now exercises mixed/nested
 changes, cancellation, incomplete listings and parity with a full sweep.
 The feed and listings are not a server-side transactional snapshot.
+
+### Integrated shelf actions (stages 52–53)
+
+Stage 52 removed the inline management panel from the shelf status row.
+Stage 53 removes the separate Standalone header drawer entirely. The common
+library menu provides contextual routes to temporary reading, supported folder
+browsing, remote libraries, connected storage, all-library search, recent remote
+reading, backup/sync and job management. The existing file importer temporarily
+owns the same extra source controls, then returns them to their hidden home on
+close. A search shortcut and a settings data-action shortcut open the existing
+management forms in a bounded native dialog. Closing the dialog does not cancel
+backup/sync; active jobs and pending updates remain discoverable through the
+library menu. Local search semantics, the storage schema, and provider transport
+contracts are unchanged. The shared Server Edition sources are unchanged; the
+Standalone builder installs the contextual hooks in its own generated modules.
+Browser qualification covers menu routing, import control ownership, viewport
+geometry, language switching, focus return and background job continuity.
+
+### Source-aware shelf browsing and linked-file sessions (stage 54)
+
+Ordinary file/folder imports commit to the common local catalog. A duplicate-only
+batch also requests a catalog refresh. The separate temporary picker remains
+volatile; the import dialog explains durable import next to its native controls,
+not beside the temporary and remote browsing actions.
+
+The integrated all-library search opens with the current native search text;
+without a query it is a paged, source-aware catalog. It displays ordinary books,
+linked files, OPFS copies, recent remote routes, and saved remote indexes. Ordinary
+headers are filtered using the common local adult-tag policy before projection;
+remote/linked items have no local classification. The source selector is retained.
+Linked/OPFS entries can be copied through the normal import dialog. This is a
+read-only projection, not fabricated records in the ordinary catalog. Remote
+index entries still require current connection authentication and path verification.
+
+A linked file is opened in an owner-bound reader iframe rather than navigating
+the shelf away after requesting permission. The selected File and the recorded
+content hash are passed to the owning frame; the parser must still match the
+hash, and the same source token is retained for reading state. A denied OS grant
+or changed file fails closed. OPFS continues to use the durable direct reader
+route. On pagehide (including BFCache), the volatile reader closes and its lease
+is revoked once. Copied reader URLs remain invalid outside the owning frame.
+No storage schema, permission escalation, server source, or migration of existing
+records is introduced. Existing linked and OPFS records are not automatically
+copied into ordinary local books.
+
+### Main source-aware shelf (stage 55)
+
+The contextual search-all control now switches the main shelf content to the
+existing unified catalog instead of opening a second floating search panel.
+The unified search control is moved into the native search row; the ordinary
+query, view mode and catalog remain mounted and are restored on return. The
+combined catalog uses compact title cards and explicit source filters, including
+both recent remote records and saved remote indexes. The menu's existing
+search workspace remains a secondary entry point. Ordinary books retain their
+normal reader route; linked and OPFS sources retain their explicit open/copy
+routes; an indexed remote entry navigates to its verified remote folder, not to
+an invented local novel ID. Bulk mutations and native metadata filters are not
+exposed in the combined view. No persistent storage schema is modified.
+
+The unified catalog and recent-reading projection now honor the ordinary adult
+display preference. Since registered external sources and remote index entries
+have no reliable adult classification, they are conservatively omitted when
+adult content is hidden; this is a display policy, not parental access control.
+A policy change invalidates the current projection and cancels stale snapshot
+publication. The ordinary local tag predicate is also checked on opening a row.
+The explicit source-management and remote-browsing tools remain separate and
+are not a security boundary. The new policy note is included in all 23 authored
+foreign-language overlays. No automatic classification, remote favorite
+mutation or remote deletion is introduced.
+
+### Integrated reading scopes and card presentation (stage 56)
+
+The main unified shelf offers All / Favorites / Recent alongside its existing
+source filter. Reading identity is the registered book ID, direct source token,
+or previously opened remote revision token; index-only results have no verified
+reading identity and cannot be favorited. Favorites use the existing local book
+edit journal and delta merge (no new persistence schema). Scope filtering uses
+committed favorites, latest reading evidence, and the newest remote route for a
+repeated revision. Source/visibility validation is repeated before edits.
+Ordinary catalog headers carry only the existing author and optional cover
+reference. The common lazy cover renderer is reused, with no remote cover
+requests, and object URLs are released on result replacement or close. Ordinary
+book info opens the existing local metadata editor; external records have a
+placeholder and do not inherit metadata from unrelated local books.
+
+
+### Contextual first-use and data settings (stage 57)
+
+The ordinary empty shelf provides the existing file/folder importer and remote
+library browser as direct entry points. Search/filter/scope recovery remains
+separate in the card view; a focused folder or search in the file view retains
+its existing recovery actions. No automatic import, network login or storage
+permission request is performed on startup. The settings Data tab exposes
+local capacity management, connected sources, backup/device sync and current
+offline preparation status. It uses the same dialogs as the shelf and does not
+create a separate storage or backup implementation. Server restart and catalog
+refresh controls stay hidden without hiding the locally supported adult-tag
+editor. Existing reader preferences, settings import/export and reset behavior
+are preserved. No data migration or change to the server source is introduced.
+
+
+### Backup workspace destination and sync controls
+
+Backup and Restore offer a local/remote destination choice; only that group of
+existing tools is displayed. Device sync displays the three existing sync scopes.
+Settings provides direct Backup, Restore and Device sync entry points. Changing
+purpose or destination hides other tools without closing them or cancelling
+their running jobs. Job controls return to the original purpose and destination.
+Explicitly closing a split tool retains its existing cleanup policy. Starting
+sync or selecting Sync now can run immediately within its own visible management
+workspace; scheduled ticks remain blocked by open dialogs and other modals block
+manual ticks as well. Existing network, encryption, transfer, confirmation,
+format and storage limits are unchanged. No new stored preferences are added.
+
+### External book annotations (stage 59)
+
+In the unified shelf, use **Book information** on a linked file, an OPFS item or a previously opened remote revision. Edit the display title, author, comma-separated tags, classification (unclassified, general or adult), and optionally select a local raster cover of at most 5 MiB. Reset clears the annotation when saved. The original filename stays searchable. Unopened remote index entries cannot be annotated until a stable reading revision exists. Neither source bytes, file permissions, connection paths nor reading IDs are changed. A remote revision change does not inherit annotations.
+
+The separate IndexedDB stores hold up to 2,000 annotation records, including reset records; cover bytes are fetched separately from list headers. A metadata revision check prevents stale editors from replacing newer changes. Annotations are local to the browser origin, are not yet included in backup/restore or device synchronization, and may remain after a source is forgotten. Clearing site data removes them. They are a shelf presentation layer, not reader title overrides or provider-side metadata. When adult content is hidden, the unified shelf and recent reading show external items only when explicitly classified general and not matching an adult tag (including custom adult tags); this is a display filter, not an authorization or age-verification boundary.
+
+### External metadata transfer and common shelf cards (stage 60)
+
+The unified shelf uses the ordinary shelf's card renderer with a presentation
+projection. Source badges, reading position, favorites, local/external cover
+loading and the existing book-info action share the card layout; external
+IDs never enter the ordinary catalog or bulk mutation handlers. The unified
+catalog, filters and paging remain separate from the native shelf pipeline.
+
+Portable unified backups and split unified backups (including their existing
+remote transports) now carry an optional external metadata block with titles,
+authors, tags, classification, cover blobs and revision timestamps. Old
+backups remain readable; older clients cannot read backups containing the new
+block. The ordinary-only backup format does not include external annotations.
+There is also a standalone `.munloom-metadata` export/import in the local
+backup and restore workspace. It is a checksummed, **unencrypted** local file;
+handle it as private data. The metadata payload is bounded at 32 MiB, including
+headers and cover bytes. Individual covers remain limited to 5 MiB. Oversized
+exports fail explicitly rather than omit metadata. Existing records are preserved
+on manual restore. A linked source restored as OPFS maps the annotation only
+when the verified token matches. Other unavailable-source annotations remain
+stored for future registration. The metadata transaction is atomic; the entire
+multi-store library restore is not globally atomic.
+
+The metadata-only sync scope requires encryption, uses separate HTTPS snapshot
+URLs ending in `.munloom-metadata`, and exchanges only annotations and covers
+for registered revisions, without source files, paths or credentials. Both
+endpoints must support the existing conditional snapshot protocol. Newer
+annotation timestamps win, with revision ordering as a tie break; clocks should
+be synchronized. The full snapshot scope also transfers metadata using the
+existing full-sync encryption policy. Reading-only and connection-only sync
+retain their original scopes. Local cleanup is not synchronized as deletion.
+Metadata-only transfer's encrypted wire payload must also fit the 32 MiB cap.
+
+Cleanup is manual: preview records absent from registered sources and recent
+remote history, then confirm deletion. Remote history eviction can make an
+annotation a cleanup candidate; review the preview before deleting. The current
+registration set and stored revision are checked again before deleting metadata
+and its cover. No source file, reading position, permission, or remote object is
+deleted by this action. Clearing an annotation through its editor remains the
+way to synchronize a reset. No automatic cross-device garbage collection occurs.
+
+### Shared catalog selection and reader chrome (stage 61)
+
+The mixed shelf now obtains ordinary visible books through the same local API
+selection and resident catalog snapshot as the ordinary shelf. The generated
+Standalone catalog predicate also handles the mixed projection's tokenized
+search and reading scopes; the ordinary URL query remains unchanged. The
+mixed projection does not enroll external routes in the ordinary catalog or
+mutation handlers. Remote indexes and external source validation remain
+separate, as do native file-tree, facet and virtual-scroll behaviors. The
+previous bounded search-header reader remains a compatibility fallback if
+the host lacks the shared selection API.
+
+User tags and genres are searchable in the mixed view. Explicit page navigation
+uses a separate control row and restores focus to the result status. Cover
+resources are released on hidden/pagehide and mounted on return. The temporary
+reader gains a compact title and close toolbar with common theme tokens; the
+preview offset follows the same reserved chrome height. No reader coordinates,
+permission handoff, backup format or persistence schema changes.
+
+
+### Native reader back and volatile session cleanup (stage 62)
+
+A ready temporary/linked/remote reader uses its existing Back to library action
+(including the existing toolbar menu and reader shortcut). The action asks the
+owning shelf to close the current iframe, rather than navigating the iframe
+to another library. A remembered reader awaits its existing progress flush;
+if saving fails, the existing confirmation permits staying or closing anyway.
+The owning window and source token must match. Repeated exits are coalesced,
+and close revokes the lease and releases the source. A recovery-only close
+button remains while booting, on a boot error, or while the parent preview owns
+the screen. Its layout space is removed when the canonical reader is ready.
+For a ready provisional reader, native Back returns to the parent preview
+without persisting its read-only position; the preview's close action can
+then cancel the whole session. Top-level ordinary/OPFS reader navigation and
+Server Edition sources are unchanged.
+
+### Source-qualified folder filters and bounded card rendering (stage 63)
+
+The unified shelf now offers a collapsible filter area using the existing
+filter trigger, count badge and commit controls. Ordinary folder paths use the
+same normalization as the local catalog. Remote folders are grouped by the
+registered profile ID and saved folder trail, not by display names. Only known
+saved-index folder labels are presented; absent intermediate labels are not
+invented. No remote scan, permission request or source mutation is triggered
+by browsing this projection. Each folder level mounts at most 100 children.
+Folder counts are counts of the current adult-policy-eligible source rows,
+not counts after text or detailed filters. Linked and OPFS items are grouped
+by storage kind because their records do not contain durable folder ancestry.
+
+Tag inclusion/exclusion, author and publication status use the common catalog
+predicate. Values are comma-separated exact matches, and exclusion takes
+precedence. New entries reset the projection filters without changing native
+shelf settings. The folder index is built lazily and discarded immediately
+on catalog or visibility-policy invalidation. Empty filtered results offer
+reset instead of suggesting a new import. Remote scope explanations are moved
+into the filter area to reduce the always-visible header content.
+
+The existing 100-card page remains bounded, but cards now mount in batches of
+20 separated by animation frames. A superseding query, close or pagehide
+prevents old batches from publishing. Shared cover rendering is incremental.
+This is cooperative rendering, not the ordinary shelf's virtual-scroll engine;
+full virtual-scroll and native folder-tree UI reuse remain future work. No
+storage schema, reader session, server or shared source file is changed.
+
+
+### Stage 63 Fix 2: direct reader exit persistence
+
+The remembered temporary reader sets an exit fence before capturing its final
+position. Only the explicit exit save may sample while the fence is active;
+background, lifecycle and checkpoint saves are blocked through iframe teardown.
+Earlier direct writes are serialized ahead of the final captured snapshot and
+the canonical committed position must match before closing. Choosing to stay
+after a failed save removes the fence. Pagehide checkpoints remain best effort;
+the frame is sealed before hiding or removal. The browser smoke records the
+position before exit, the explicit saved snapshot and the persisted position,
+without relaxing the existing block tolerance.
+
+
+### Stage 63 Fix 3: explicit direct-text position intent and browser exit
+
+Fix 2 evidence showed a position change before the explicit exit save, not an
+acknowledged final save being overwritten by teardown. A new direct scroll-mode
+text block jump cancels outstanding viewport/anchor corrections both before
+and after manifest resolution, unless superseded by another input or reader
+session. Exact start-of-block jumps without an explicit character use the
+existing measured slider positioning path; other navigation is unchanged.
+The exit write fence and existing position tolerance remain in place. The
+browser fixture observes stable geometry at the requested block without retrying
+navigation, before and after saving and after reopen. Back-button dispatch in
+embedded readers now runs from the parent automation context, since returning
+from the actual provisional back button can synchronously detach the child.
+The test still checks the expected removal and preview restoration.
+
+### Stage 63 fix 4
+
+The temporary-reader loading/preview exit action is an overlay: removing it does not change the canonical iframe viewport. Exact same-revision scroll-mode text resume uses the existing measured anchor path and observes geometry before accepting an initial position; an explicit same-chunk seek may reapply the target once after stable drift, with session/chapter/input-version guards and a bounded observation window. Ordinary readers, paged readers, and comics retain their existing navigation. The existing two-block browser test tolerance is unchanged. Resume of an encrypted upload journal materializes and verifies owned ciphertext before replacing or clearing the IndexedDB record; this costs up to one additional bounded wire object (128 MiB plus envelope). The browser mock consumes uploaded bytes instead of retaining storage-backed Blob references.
+
+### Shared view settings and bounded card scrolling (stage 64)
+
+The main unified shelf uses the existing View menu, including automatic/detailed/compact/horizontal card layout, width presets, title/recent/random order and the existing shuffle seed. Settings remain device-scoped in the ordinary shelf's storage; no second preference store is created. The ordinary-only smart shelves and title-jump switches remain hidden in the unified view. The modal search uses the same card settings and ordering but keeps its 100-result page controls. Recent ordering uses the reading timestamp where available, otherwise the local registration timestamp; index-only items have no fabricated reading timestamp.
+
+For large main-shelf results, the initial page is 48 cards. Scroll toward either edge to load the next/previous page; the existing Previous/Next controls remain available. The window retains at most three pages (144 cards), releases covers belonging to evicted cards, and reuses the ordinary shelf's actual measured DOM scroll anchor with a source-qualified identity. Incoming pages are built in batches of 20 off-DOM and committed only while the original query is current. The page grids keep their row membership when other pages are pruned; an incomplete last grid row can occur at a page boundary. The scrollbar represents the mounted window, not the estimated height of all results. This is the bounded bidirectional card-window approach, not the fixed-height virtual file-tree renderer. A catalog refresh attempts to locate the same visible source-qualified card or its fallback within the new sorted result and restores an adjacent page window. New queries, filters, sort changes and new search entries reset the window. External IDs are not installed in ordinary catalog mutation or selection handlers.
+
+### Shared shelf navigation (stage 65)
+
+The native view tabs switch the combined shelf between cards, folder-list and explorer views. Source-qualified folder routes are never passed to the native file move/delete handlers. Folder-list and explorer views use existing novel rows and folder controls, with breadcrumbs, at most 100 child folders at a time, and the bounded 48-row/144-row window. With an empty query, all scope and no detail filters, the current folder shows its direct items; searches and detailed scopes include descendants. A remote item with no named indexed ancestor belongs to its nearest known folder. Folder counts describe the policy-visible source catalog before query and detail filtering. This is drill-down navigation, not the full native multi-branch expandable tree. No additional provider requests are issued for browsing saved folders. The native folder action menu and drag/drop remain unavailable for external works.
+
+The existing title drawer jumps into the current filtered title-sorted card result, using the same initial classification as the ordinary shelf. Other sorting modes and list views do not use title jump. The existing smart-shelf manager saves and reopens combined source, folder, query, scope, filters, sort and view conditions in a separate per-device storage namespace. It does not change the ordinary smart-shelf collection; pinned tabs remain ordinary-only. A missing saved folder is rejected rather than silently broadened. Combined view mode is retained during the current page session and may be saved in a smart shelf. Presets are not included in portable backups or sync.
+
+
+### Single source entry (stage 66)
+
+The shelf header now contains one source selector (ordinary, all, linked, OPFS,
+remote, recent remote, saved remote indexes). The standalone search toggle and
+separate workspace search panel/menu entry are removed. Only the active search
+field and shelf surface are visible. Ordinary remains the initial source on a
+new shelf document and uses the existing native file-management surface; all
+other selections use the combined renderer, without exposing external source
+identities to ordinary bulk/move/delete handlers. The source picker is disabled
+while native bulk selection is active; its transition guard also checks live
+busy state. The ordinary search and native view are retained when returning to
+ordinary. Entering the combined view starts from the ordinary query and view,
+with all reading scopes and detail filters reset; changing between combined
+sources keeps query, reading scope and non-folder detail filters, while resetting
+the source-qualified folder. Combined source selection is page-local; no new
+persistent preference or navigation history is introduced.
+
+Combined smart-shelf records from earlier versions with an ordinary-only source
+are restored as the all-source view restricted to their original ordinary folder
+(or the ordinary root). Incompatible folder roots are rejected. If the selected
+folder disappears during a catalog refresh, the filter remains restrictive until
+the user explicitly clears or changes it; it does not expand to the full catalog.
+Existing stored smart-shelf records are not rewritten, and ordinary smart-shelf
+storage and original file-management behavior are unchanged. No reader, backup,
+provider transport or server source change is required. The full native and
+combined renderers remain internally distinct.
+
+### Stage 66 Fix 2 — bounded shelf layout stability
+
+The unified card window (at most 144 mounted cards) uses exact card layout rather than the native unbounded shelf's `content-visibility: auto` intrinsic height estimates. Cover lazy loading remains enabled. The browser fixture follows the measured current bottom when layout changes, without invoking the next-page operation directly or relaxing the edge threshold. Ordinary shelf CSS and server sources remain unchanged.

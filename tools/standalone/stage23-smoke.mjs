@@ -7,7 +7,7 @@ const origin='https://app.invalid',directory='https://storage.invalid/backups/',
 const fixtureText='TXT-READER-LOCAL-BACKUP/1\nfixture';const payload=new Blob([fixtureText,sha(fixtureText)]);
 // Generate real split manifest using production exporter and genuine checksum-framed ordinary fixture.
 const stage={count:1,bytes:payload.size,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){}};
-const prepared=await prepareSplit({prepare:async()=>stage,sources:async()=>[]});const generated=[await prepared.nextPart(),await prepared.nextPart()];await prepared.cleanup();assert.equal((await validateSplit(generated)).ordinary.length,1);
+const prepared=await prepareSplit({metadata:async()=>null,prepare:async()=>stage,sources:async()=>[]});const generated=[await prepared.nextPart(),await prepared.nextPart()];await prepared.cleanup();assert.equal((await validateSplit(generated)).ordinary.length,1);
 // Multi-part transport fixture exercises the actual descriptor format but is not
 // an ordinary multivolume restore qualification.
 const parts=Array.from({length:3},(_,i)=>new File([`test part ${i}`],`${set}.${String(i).padStart(4,'0')}.munloom-part`));

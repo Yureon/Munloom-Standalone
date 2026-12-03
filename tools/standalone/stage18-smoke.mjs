@@ -19,7 +19,10 @@ globalThis.indexedDB={open(){const r={result:database};setImmediate(()=>r.onsucc
 globalThis.IDBKeyRange={lowerBound:(lower,lowerOpen)=>({lower,lowerOpen})};
 const headers=await readLocalSearchHeaders();assert.equal(headers.length,9998);assert.deepEqual(metrics,{transactions:1,requests:79,peak:128,rows:10000,aborts:0});const fullMetrics={...metrics};
 assert.deepEqual(Object.keys(headers[0]).sort(),['id','title','fileName','path','author','folderPath','localRelativePath'].sort());assert(!headers.some(b=>b.id===keys[2]||b.id===keys[3]));
+const {filterLocalCatalog}=await load('scripts/rebuild/local/catalog.mjs');
+raw[0].tags=['19세'];const state={novelUserTags:{[keys[1]]:['19세']}};const filtered=await readLocalSearchHeaders({filterBatch:rows=>filterLocalCatalog(rows,new URLSearchParams(),state,{showAdultWorks:false,skipSort:true})});assert.equal(filtered.length,9996);assert(!filtered.some(b=>b.id===keys[0]||b.id===keys[1]));delete raw[0].tags;
 const ordinary=buildUnifiedIndex(headers,[]);assert.deepEqual(ordinary,buildUnifiedIndex(raw,[]));
+raw[0].hasLocalCover=true;raw[0].localCoverKey='cover-fixture';const coverHeaders=await readLocalSearchHeaders();assert.equal(coverHeaders[0].localCoverKey,'cover-fixture');assert.equal(coverHeaders[0].hasLocalCover,true);assert(!('metadata' in coverHeaders[0]));delete raw[0].hasLocalCover;delete raw[0].localCoverKey;
 const bytes=value=>Buffer.byteLength(JSON.stringify(value));const beforeBytes=bytes(raw.filter(b=>!b.localDeletedAt&&!b.localHiddenAt)),projectedBytes=bytes(headers);assert(projectedBytes<beforeBytes);
 // Count actual search-text reads rather than claiming a timing improvement.
 let visits=0;const instrumented=ordinary.map(row=>({...row,get searchText(){visits++;return row.searchText;}}));

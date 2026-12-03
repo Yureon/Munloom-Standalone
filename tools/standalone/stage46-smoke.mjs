@@ -30,7 +30,7 @@ try{
  controller.update(reader(1),'utf-8');assert(await controller.open());assert.equal(frames().length,1);const first=frames()[0];assert(first.inert);assert(first.dataset.provisionalPending);assert.equal(window.__munloomProvisionalSource({},token(first)),null);ready(first);assert(!first.inert);assert.equal(first.dataset.provisionalEngine,'true');const firstSnap=lookup(first);assert.equal(firstSnap.manifest.totalChunks,1);
  assert.equal(await controller.open(true),false);assert.equal(sequence,1);assert(control('refresh').disabled);
  // Candidate boot failure leaves the old frame, position and capability alive.
- controller.update(reader(2),'utf-8');assert(await controller.open(true));assert.equal(frames().length,2);const rejected=frames()[1],rejectedSnap=lookup(rejected);assert(first.inert);assert.equal(lookup(first),firstSnap);assert.equal(await controller.open(true),false);ready(rejected,false);assert.deepEqual(frames(),[first]);assert(!first.inert);assert.equal(lookup(first),firstSnap);assert.throws(()=>rejectedSnap.readTextRange(0,1),/expired/);assert.equal(failures,1);
+ controller.update(reader(2),'utf-8');assert(await controller.open(true));assert.equal(frames().length,2);const rejected=frames()[1],rejectedSnap=lookup(rejected);assert(first.inert);assert.equal(lookup(first),firstSnap);assert.equal(await controller.open(true),false);assert(controller.requestBack(first.contentWindow,token(first)));assert.equal(frames().length,2);ready(rejected,false);assert.deepEqual(frames(),[first]);assert(!first.inert);assert.equal(lookup(first),firstSnap);assert.throws(()=>rejectedSnap.readTextRange(0,1),/expired/);assert.equal(failures,1);
  // A bounded boot deadline rolls back without revoking the live reader.
  const realTimer=globalThis.setTimeout;let expire;
  globalThis.setTimeout=(fn,ms,...args)=>{if(ms===45000)expire=fn;return realTimer(fn,ms,...args);};
@@ -40,6 +40,8 @@ try{
  // Late ready notifications cannot commit a stale candidate or replace a live reader.
  window.__munloomProvisionalReady(staleWindow,staleToken,true);assert.deepEqual(frames(),[replacement]);
  controller.update(reader(3),'utf-8');assert(await controller.open(true));const cancelled=frames()[1],cancelledSnap=lookup(cancelled),late=window.__munloomProvisionalReady,cancelToken=token(cancelled);control('back').onclick();assert.equal(frames().length,0);assert.equal(restored,5);assert.equal(window.__munloomProvisionalSource,undefined);assert.throws(()=>cancelledSnap.readTextRange(0,1),/expired/);late(cancelled.contentWindow,cancelToken,true);assert.equal(frames().length,0);assert.equal(finished,0);
+ // Native back from a ready provisional reader returns to the preview.
+ controller.update(reader(2),'utf-8');assert(await controller.open());const native=frames()[0];ready(native);assert(control('back').hidden);assert(!controller.requestBack({},token(native)));assert(controller.requestBack(native.contentWindow,token(native)));assert.equal(frames().length,0);assert.equal(restored,0);
  // Closing during prefix construction cannot publish a late iframe.
  const interrupted=controller.open();controller.reset();assert.equal(await interrupted,false);assert.equal(frames().length,0);assert.equal(controller.available,false);
  // First boot failure cleans all hooks and frames.

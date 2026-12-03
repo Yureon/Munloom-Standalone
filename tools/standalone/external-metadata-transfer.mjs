@@ -1,0 +1,31 @@
+import {captureExternalMetadata,mergeExternalMetadata,compareMetadataVersion,normalizeExternalMetadata,validateExternalCover,MAX_EXTERNAL_RECORDS,MAX_EXTERNAL_COVER,externalMetadataKey,listExternalMetadata,deleteExternalMetadataPreview} from './external-metadata.mjs';
+import {listSources,hashBlob} from './source-store.mjs';
+import {createProfileStore} from './remote-profiles.mjs';
+const MAGIC='MUNLOOM-EXTERNAL-METADATA/1\n',HEX=/^[a-f0-9]{64}$/,KEY=/^external:(linked|opfs|remote):[a-f0-9]{64}$/;
+const REV=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const METADATA_MAX_BYTES=32*1024**2;
+const MAX_HEADER=16*1024**2,invalid=()=>Error('Invalid or oversized external metadata snapshot');
+function cleanRow(row){if(!KEY.test(row?.id)||!REV.test(row?.revision)||typeof row.hasCover!=='boolean'||(row.hasCover?!REV.test(row.coverRevision):row.coverRevision!==null))throw invalid();const updatedAt=row.updatedAt??0;if(!Number.isSafeInteger(updatedAt)||updatedAt<0||updatedAt>=1e15)throw invalid();return {id:row.id,...normalizeExternalMetadata(row),revision:row.revision,updatedAt,hasCover:row.hasCover,coverRevision:row.coverRevision};}
+export async function packExternalMetadata(entries,{signal}={}){
+ if(!Array.isArray(entries)||entries.length>MAX_EXTERNAL_RECORDS)throw invalid();const rows=[],parts=[],seen=new Set();let total=0;
+ for(const entry of [...entries].sort((a,b)=>a.row.id.localeCompare(b.row.id))){signal?.throwIfAborted();const row=cleanRow(entry.row),cover=entry.cover;if(seen.has(row.id)||row.hasCover!==!!cover)throw invalid();seen.add(row.id);let size=0,type='';if(cover){await validateExternalCover(cover);size=cover.size;type=cover.type;total+=size;if(total>METADATA_MAX_BYTES)throw invalid();parts.push(cover);}rows.push({row,size,type});}
+ const header=new TextEncoder().encode(JSON.stringify({rows}));if(header.length>MAX_HEADER)throw invalid();const n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,header.length);const body=new Blob([MAGIC,n,header,...parts]);if(body.size+64>METADATA_MAX_BYTES)throw invalid();return new Blob([body,await hashBlob(body,signal)]);
+}
+export async function unpackExternalMetadata(blob,{signal}={}){
+ if(!(blob instanceof Blob)||blob.size>METADATA_MAX_BYTES||blob.size<=MAGIC.length+4+64||await blob.slice(0,MAGIC.length).text()!==MAGIC)throw invalid();const end=blob.size-64,digest=await blob.slice(end).text();if(!HEX.test(digest)||await hashBlob(blob.slice(0,end),signal)!==digest)throw Error('External metadata checksum mismatch');
+ const len=new DataView(await blob.slice(MAGIC.length,MAGIC.length+4).arrayBuffer()).getUint32(0);let pos=MAGIC.length+4;if(!len||len>MAX_HEADER||pos+len>end)throw invalid();const header=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await blob.slice(pos,pos+len).arrayBuffer()));pos+=len;if(!Array.isArray(header?.rows)||header.rows.length>MAX_EXTERNAL_RECORDS)throw invalid();const entries=[],seen=new Set();
+ for(const r of header.rows){signal?.throwIfAborted();const row=cleanRow(r?.row);if(seen.has(row.id)||!Number.isSafeInteger(r.size)||r.size<0||r.size>MAX_EXTERNAL_COVER||pos+r.size>end||row.hasCover!==(r.size>0)||typeof r.type!=='string'||(!r.size&&r.type!==''))throw invalid();seen.add(row.id);const cover=r.size?blob.slice(pos,pos+r.size,r.type):null;pos+=r.size;if(cover)await validateExternalCover(cover);entries.push({row,cover});}if(pos!==end)throw invalid();return entries;
+}
+export function registeredMetadataKeys(sources,remote){const keys=new Set();for(const s of sources){if(s.kind==='linked'||s.kind==='opfs'){const key=externalMetadataKey({kind:s.kind,id:s.token});if(key)keys.add(key);}}const profiles=new Set(remote.profiles.map(p=>p.id));for(const r of remote.recent)if(profiles.has(r.profileId)){const key=externalMetadataKey({kind:'remote',remote:r});if(key)keys.add(key);}return keys;}
+export async function currentMetadataKeys(){return registeredMetadataKeys(await listSources(),createProfileStore().load());}
+// A linked source restored on another device becomes OPFS, keeping its
+// verified token. Map only the direct kind; never map remote to local.
+export function mapMetadataEntries(entries,keys,{registeredOnly=false}={}){
+ const result=new Map();for(const entry of entries){let id=entry.row.id;if(!keys.has(id)&&!id.startsWith('external:remote:')){const alternate=id.replace(/^external:(linked|opfs):/,(_,kind)=>`external:${kind==='linked'?'opfs':'linked'}:`);if(keys.has(alternate))id=alternate;}if(registeredOnly&&!keys.has(id))continue;const next={row:{...entry.row,id},cover:entry.cover},old=result.get(id);if(!old||compareMetadataVersion(next.row,old.row)>0)result.set(id,next);}return [...result.values()];
+}
+export async function makeExternalMetadataSnapshot({signal,registeredOnly=false,omitEmpty=false}={}){const keys=registeredOnly?await currentMetadataKeys():undefined;const rows=await captureExternalMetadata({signal,keys,maxBytes:METADATA_MAX_BYTES});if(omitEmpty&&!rows.length)return null;return packExternalMetadata(rows,{signal});}
+export async function applyExternalMetadataEntries(entries,{signal,newer=false,registeredOnly=false}={}){const keys=await currentMetadataKeys();return mergeExternalMetadata(mapMetadataEntries(entries,keys,{registeredOnly}),{signal,newer});}
+export async function restoreExternalMetadataSnapshot(blob,{signal,newer=false,registeredOnly=false}={}){const result=await applyExternalMetadataEntries(await unpackExternalMetadata(blob,{signal}),{signal,newer,registeredOnly});return {added:result.added+result.updated,ordinary:{records:0},metadata:result};}
+export function orphanMetadataRows(headers,keys){return [...headers.values()].filter(row=>!keys.has(row.id)&&(!/^external:(linked|opfs):/.test(row.id)||!keys.has(row.id.replace(/^external:(linked|opfs):/,(_,kind)=>`external:${kind==='linked'?'opfs':'linked'}:`))));}
+export async function previewMetadataCleanup(){const [headers,keys]=await Promise.all([listExternalMetadata(),currentMetadataKeys()]);return orphanMetadataRows(headers,keys);}
+export async function commitMetadataCleanup(preview,{signal}={}){const current=new Map((await previewMetadataCleanup()).map(row=>[row.id,row.revision]));return deleteExternalMetadataPreview(preview.filter(row=>current.get(row.id)===row.revision),{signal});}

@@ -22,15 +22,41 @@ export async function readDirectResume(novel,snapshot,read=loadLocalState,initia
  if(initial?.novelId===novel.id)return initial;
  return await captureDirectResume(novel.id,read)||snapshot;
 }
-// One guarded post-commit correction for an exact same-revision text source.
-// The common goBlock path is also used for normal in-reader navigation.
-export async function settleDirectResume(app,novel,options,opened,inputVersion){
- const current=app.state.current;
- if(options.source!=='standalone-direct-resume'||novel.isComic||current!==opened||current?.novel?.id!==novel.id||!novel.contentHash||current.contentHash!==novel.contentHash||Number(app.state.readerPositionInputVersion||0)!==inputVersion)return 'skipped';
- const expected=options.globalBlockIndex,actual=app.reader.getViewportAddress()?.globalBlockIndex;
- if(!Number.isSafeInteger(expected)||expected<0||!Number.isFinite(actual)||Math.abs(actual-expected)<=2)return 'already-positioned';
- await app.reader.goBlock(expected,{charIndex:options.charIndex,align:'start'});
- return 'reapplied';
+// Observe a settled viewport, not a one-frame match. A bounded wait also
+// covers the common reader's debounced resize and measured row correction.
+// Do not hold or override a newer input, a new session or hidden reader.
+export async function observeDirectViewport(app,expected,valid,{now=()=>performance.now(),pause=()=>new Promise(r=>setTimeout(r,50)),quiet=500,limit=2200}={}){
+ const deadline=now()+limit;let previous='',since=now(),sample;
+ while(valid()){
+  const r=app.els?.reader,v=app.state.readerVirtual;
+  if(!r||r.ownerDocument?.hidden)return {status:'cancelled'};
+  const a=app.reader.getViewportAddress(),block=a?.globalBlockIndex;
+  const pending=!!(v?.pendingScrollTarget||v?.pendingFocusRaf||v?.pendingViewportTransitionAnchor||v?.pendingSliderMeasureTarget||v?.measureRaf||v?.renderRaf||r.ownerDocument?.fonts?.status==='loading');
+  sample={block,top:Math.round(r.scrollTop),height:r.clientHeight,scrollHeight:r.scrollHeight,width:r.clientWidth,pending};
+  const signature=JSON.stringify(sample);if(pending||!r.clientHeight||!Number.isFinite(block)||signature!==previous){previous=signature;since=now();}
+  else if(now()-since>=quiet)return {status:Math.abs(block-expected)<=2?'matched':'drifted',...sample};
+  if(now()>=deadline)return {status:'unsettled',...sample};
+  await pause();
+ }
+ return {status:'cancelled'};
+}
+// One correction only, after geometry settles. A real input supersedes it.
+export async function stabilizeDirectSeek(app,expected,valid,reapply,observe=observeDirectViewport){
+ const before=await observe(app,expected,valid);if(before.status!=='drifted'||!valid())return before.status;
+ const nextValid=reapply();if(typeof nextValid!=='function')return 'cancelled';
+ const after=await observe(app,expected,nextValid);return after.status==='matched'?'reapplied':after.status;
+}
+// Exact same-revision resume. Keep paged/comic navigation on the common path.
+export async function settleDirectResume(app,novel,options,opened,inputVersion,observe=observeDirectViewport){
+ const current=app.state.current,session=app.state.readerSessionId,chapter=current?.chapterView;
+ const valid=()=>app.state.current===current&&app.state.readerSessionId===session&&current?.chapterView===chapter&&Number(app.state.readerPositionInputVersion||0)===inputVersion&&!app.state.standaloneExitPending&&app.state.prefs?.readerReadingMode!=='paged';
+ if(options.source!=='standalone-direct-resume'||novel.isComic||current!==opened||current?.novel?.id!==novel.id||!novel.contentHash||current.contentHash!==novel.contentHash||!valid())return 'skipped';
+ const expected=options.globalBlockIndex;if(!Number.isSafeInteger(expected)||expected<0)return 'skipped';
+ const result=await observe(app,expected,valid);if(!valid())return 'skipped';
+ if(result.status==='matched')return 'already-positioned';
+ if(result.status!=='drifted')return result.status;
+ const corrected=await app.reader.goBlock(expected,{charIndex:options.charIndex,align:'start',standaloneResumeCorrection:true});
+ return corrected||'reapplied';
 }
 export async function persistDirectProgress(snapshot,write=updateLocalState){
  if(!validId(snapshot?.novelId)||!Number.isFinite(snapshot.ts)||snapshot.ts<=0||!Number.isSafeInteger(snapshot.chunk)||snapshot.chunk<1)throw Error('Invalid direct reading position');

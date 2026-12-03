@@ -61,6 +61,12 @@ await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.inval
 const profileEnvelope=new Blob(['MUNLOOM-ENCRYPTED/1\n',new Uint8Array(100)]);
 await browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-profile-sync',method:'PUT',etag:'"old"',body:profileEnvelope});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].redirect,'error');await assert.rejects(browser.__munloomProfileTransfer({url:'https://remote.invalid/a.munloom-reading',method:'GET'}));console.log('STANDALONE_PROFILE_TRANSPORT_PASS');
 
+// Metadata-only exchange has its own bounded encrypted transport scope.
+const metadataUrl='https://remote.invalid/a.munloom-metadata';
+for(const url of [origin+'/a.munloom-metadata','http://remote.invalid/a.munloom-metadata',metadataUrl+'?secret=x','https://remote.invalid/a.munloom-reading'])await assert.rejects(browser.__munloomMetadataTransfer({url,method:'GET'}));
+await assert.rejects(browser.__munloomMetadataTransfer({url:metadataUrl,method:'PUT',body:new Blob(['plaintext'])}));await assert.rejects(browser.__munloomMetadataTransfer({url:metadataUrl,method:'PUT',body:new Blob([new Uint8Array(32*1024**2+1)])}));await assert.rejects(browser.__munloomMetadataTransfer({url:metadataUrl,method:'DELETE'}));await assert.rejects(browser.fetch(metadataUrl));
+await browser.__munloomMetadataTransfer({url:metadataUrl,method:'PUT',etag:'"old"',body:profileEnvelope});assert.equal(calls.at(-1)[1].headers.get('if-match'),'"old"');assert.equal(calls.at(-1)[1].credentials,'omit');assert.equal(calls.at(-1)[1].redirect,'error');console.log('STANDALONE_METADATA_TRANSPORT_PASS');
+
 // Dedicated create-only split object boundary; never broaden ordinary fetch.
 const splitName='a'.repeat(64)+'.0000.munloom-part',splitUrl='https://remote.invalid/backup/'+splitName;
 for(const url of [origin+'/'+splitName,'http://remote.invalid/'+splitName,splitUrl+'?token=x','https://remote.invalid/arbitrary.munloom-part','https://user@remote.invalid/'+splitName])await assert.rejects(browser.__munloomSplitTransfer({url,method:'GET'}));
@@ -105,8 +111,8 @@ await browser.__munloomSplitTransfer({url:splitUrl,method:'PUT',body:new Blob(['
  assert.equal(await readDirectResume(novel,snap,async()=>{throw Error('IDB unavailable');}),snap);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).globalBlockIndex,40);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).chunk,2);
- const opened={novel,contentHash:'hash'},jumps=[],app={state:{current:opened,readerPositionInputVersion:0},reader:{getViewportAddress:()=>({globalBlockIndex:0}),goBlock:async(...args)=>jumps.push(args)}};
- assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'reapplied');assert.equal(jumps[0][0],40);
+ const opened={novel,contentHash:'hash'},jumps=[],app={state:{current:opened,readerPositionInputVersion:0},reader:{getViewportAddress:()=>({globalBlockIndex:0}),goBlock:async(...args)=>{jumps.push(args);}}};
+ assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0,async()=>({status:'drifted'})),'reapplied');assert.equal(jumps[0][0],40);
  app.state.readerPositionInputVersion=1;assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'skipped');assert.equal(jumps.length,1);
  assert.equal(await settleDirectResume(app,{...novel,isComic:true},directResumeOptions(novel,snap,opts),opened,1),'skipped');
  const progress={byNovel:{[id]:snap,[other]:unrelated},lastRead:snap,positions:{},readMeta:{}};
