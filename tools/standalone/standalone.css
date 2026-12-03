@@ -122,3 +122,27 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 .standalone-early-engine-frames {position:relative;flex:1;min-height:0;overflow:hidden}
 .standalone-early-engine-frames iframe {position:absolute;inset:0;width:100%;height:100%}
 .standalone-early-engine-frames iframe[data-provisional-pending] {opacity:0;pointer-events:none}
+
+/* Standalone management is an independent, opt-in shelf surface. Do not
+   place its variable-height forms inside the common header status row. */
+body[data-client-profile="library"] .standalone-drawer {
+  grid-column:1/-1;min-width:0;box-sizing:border-box;
+  width:100%;margin:0;align-self:start;
+}
+.standalone-drawer-toggle {
+  display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;
+  min-height:40px;box-sizing:border-box;padding:.4rem .7rem;
+  border:1px solid var(--border,#8885);border-radius:10px;
+  background:var(--surface,var(--bg,#fff));color:var(--text,#222);cursor:pointer;
+  list-style:none;font-size:.82rem;line-height:1.35;
+}
+.standalone-drawer-toggle > strong {font:inherit;font-weight:700;white-space:nowrap}
+.standalone-drawer-toggle::-webkit-details-marker {display:none}
+.standalone-drawer-toggle::before {content:"";width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);flex:none;margin-right:.1rem}
+.standalone-drawer[open] > .standalone-drawer-toggle::before {transform:rotate(45deg)}
+.standalone-drawer-toggle:focus-visible {outline:2px solid var(--accent,currentColor);outline-offset:2px}
+.standalone-drawer-offline {min-width:0;flex:1 1 10rem;color:var(--text2,currentColor);overflow-wrap:anywhere;text-align:end}
+.standalone-drawer-job {color:var(--accent,currentColor);overflow-wrap:anywhere}
+.standalone-drawer:not([open]) > .standalone-tools {display:none!important}
+.standalone-drawer > .standalone-tools {box-sizing:border-box;margin:.35rem 0 0;max-height:min(40dvh,28rem);overflow:auto;overscroll-behavior:contain;min-width:0;background:var(--surface,var(--bg,#fff))}
+@media(max-width:700px){body[data-client-profile="library"] .standalone-drawer{width:100%}.standalone-drawer-toggle{min-height:44px}.standalone-drawer-offline{text-align:start;flex-basis:100%}.standalone-drawer-job{flex-basis:100%}}

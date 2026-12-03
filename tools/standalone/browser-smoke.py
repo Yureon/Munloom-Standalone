@@ -41,6 +41,23 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
             wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
+            # Real shelf layout: no management forms in the header status row.
+            drawer=page.locator('[data-standalone-drawer]')
+            assert drawer.count()==1 and drawer.get_attribute('open') is None
+            assert page.locator('.standalone-tools').is_hidden()
+            for width,height in [(1799,832),(820,1180),(390,844)]:
+                page.set_viewport_size({'width':width,'height':height})
+                geometry=page.evaluate('''()=>{const d=document.querySelector('[data-standalone-drawer]'),h=document.querySelector('.sb-header'),s=document.querySelector('.library-shelf-status-row'),list=document.querySelector('#novel-list');return {outside:!s.contains(d)&&d.parentElement===h,header:h.getBoundingClientRect().height,status:s.getBoundingClientRect().height,drawer:d.getBoundingClientRect().height,shelf:list.getBoundingClientRect().height,overflow:d.scrollWidth>d.clientWidth+1}}''')
+                assert geometry['outside'] and geometry['drawer']<=120 and geometry['status']<=100 and geometry['shelf']>0 and not geometry['overflow'],(width,height,geometry)
+            page.set_viewport_size({'width':820,'height':1180})
+            drawer.locator(':scope > summary').click()
+            assert page.locator('.standalone-tools').is_visible()
+            assert page.locator('.standalone-drawer-toggle').evaluate('el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
+            assert page.locator('.standalone-tools').evaluate('el=>el.getBoundingClientRect().height<=innerHeight*.4+2')
+            drawer.locator(':scope > summary').click()
+            assert page.locator('.standalone-tools').is_hidden()
+            drawer.locator(':scope > summary').click()
+            print(json.dumps({'phase':'stage52-standalone-shelf-drawer','browser':args.browser,'viewports':3,'collapsedByDefault':True,'outsideStatusRow':True}),flush=True)
             # Stage 19: switch already-mounted controls without a reload or
             # replacing the user's titles, profile names, or typed values.
             locale_check=page.evaluate("""async base=>{
@@ -300,6 +317,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 google_page.bring_to_front()
                 wait_condition(google_page,'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
                 wait_condition(google_page,'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
+                google_page.locator('[data-standalone-drawer] > summary').click()
                 google_page.locator('[data-standalone-remote-library]').click()
                 remote_dialog=google_page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
                 remote_dialog.locator('form select').first.select_option('google')
@@ -811,6 +829,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 wait_condition(page, 'document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
                 page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
                 wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+                page.locator('[data-standalone-drawer] > summary').click()
                 page.locator('.standalone-source-panel summary').first.click()
                 page.locator('.standalone-source-row').filter(has_text='OPFS-test.txt').wait_for(timeout=45000)
                 print(json.dumps({'phase':'opfs-reopen','browser':args.browser}),flush=True)
@@ -912,6 +931,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
             # The sparse, real IndexedDB lookup and recent projection must
             # also work offline in a new shelf document.
+            page.locator('[data-standalone-drawer] > summary').click()
             recent=page.locator('[data-standalone-recent]');recent.locator('summary').click()
             row=recent.locator('[data-recent-kind=ordinary][data-recent-id="'+local_recent_id+'"]')
             row.wait_for(timeout=15000)

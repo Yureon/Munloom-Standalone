@@ -8,11 +8,17 @@ import {installFolderBrowser} from './folder-browser.mjs';
 // The common importer owns copied-file imports, including the TXT read shortcut.
 export function installStandaloneLibrary(app){
   const anchor=document.getElementById('library-shelf-summary');
-  if(!anchor||document.querySelector('.standalone-tools'))return;
+  const header=anchor?.closest('.sb-header');
+  if(!header||document.querySelector('.standalone-tools'))return;
+  // Keep the management UI out of the shelf-header status row. A single
+  // native disclosure stays available in card, tree and explorer views.
+  const drawer=document.createElement('details');drawer.className='standalone-drawer';drawer.dataset.standaloneDrawer='true';
+  const toggle=document.createElement('summary');toggle.className='standalone-drawer-toggle';
+  const hint=document.createElement('span');hint.className='standalone-drawer-job';hint.hidden=true;
   const panel=document.createElement('section');panel.className='standalone-tools';
   const title=document.createElement('strong');title.textContent='Munloom Standalone';
   const status=document.createElement('span');status.setAttribute('role','status');labelText(status,'가져온 파일은 이 기기에 저장됩니다.','Imported files stay on this device.');
-  const offline=document.createElement('span');offline.setAttribute('role','status');const offlineState=document.createElement('span'),updateState=document.createElement('span');offline.append(offlineState,updateState);
+  const offline=document.createElement('span');offline.className='standalone-drawer-offline';offline.setAttribute('role','status');const offlineState=document.createElement('span'),updateState=document.createElement('span');offline.append(offlineState,updateState);
   const sync=()=>{const d=document.documentElement.dataset;
     if(d.standaloneCacheError==='true'||d.standaloneStatusError==='true')labelText(offlineState,'오프라인 준비 실패 · 온라인에서 다시 열어 주세요.','Offline preparation failed; reopen online.');
     else if(d.localAppReady==='true')labelText(offlineState,'오프라인 앱 준비 완료','Offline app ready');
@@ -42,7 +48,7 @@ export function installStandaloneLibrary(app){
   jobCancel.dataset.backupJobCancel='true';jobOpen.dataset.backupJobOpen='true';dismiss.dataset.backupJobDismiss='true';
   // Keep only one job state subscription; never mirror credentials or raw errors.
   let jobState={job:null,sync:null,last:null},jobObserver,watchedSignal;
-  function renderJob(){const {job,sync,last}=jobState;jobs.hidden=!job&&!sync&&!last&&!(backup.open&&purpose==='jobs');
+  function renderJob(){const {job,sync,last}=jobState;hint.hidden=!job&&!sync&&!last;if(job){if(job.signal?.aborted)labelText(hint,'작업 취소 중…','Cancelling job…');else labelText(hint,'처리 중…','Working…');}else if(sync)labelText(hint,'동기화 대기 중','Waiting for sync');else if(last)labelText(hint,'작업 관리','Job management');jobs.hidden=!job&&!sync&&!last&&!(backup.open&&purpose==='jobs');
     jobCancel.hidden=!job?.cancel;jobCancel.disabled=!!job?.signal?.aborted;jobOpen.hidden=!(job||sync||last)?.owner;syncStop.hidden=!sync;dismiss.hidden=!!job||!!sync||!last;
     if(job){if(job.signal?.aborted)labelText(jobName,'작업 취소 중…','Cancelling job…');else labelText(jobName,'처리 중…','Working…');}
     else if(sync)labelText(jobName,'동기화 대기 중','Waiting for sync');else if(last)labelText(jobName,'작업 종료 · 상세 결과는 작업 화면에서 확인하세요.','Job ended. Check its controls for the result.');else labelText(jobName,'실행 중인 작업 없음','No active jobs');
@@ -70,5 +76,6 @@ export function installStandaloneLibrary(app){
     else{backup.removeAttribute('aria-busy');if(state==='failed')labelText(backupStatus,'백업 도구를 불러오지 못했습니다. 저장 중인 작업을 종료한 뒤 온라인에서 앱을 다시 열어 주세요.','Backup tools could not be loaded. Finish any active work and reopen the app online.');}
   });
   backup.addEventListener('toggle',()=>{if(backup.open)void deferred.ensure();renderJob();});
-  panel.append(title,offline,quick,status,libraries,jobs,backup);anchor.after(panel);
+  toggle.append(title,offline,hint);panel.append(quick,status,libraries,jobs,backup);
+  drawer.append(toggle,panel);header.append(drawer);
 }
