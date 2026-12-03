@@ -109,6 +109,7 @@ export function installStandaloneLibrary(app){
   const sections={sources:libraries.querySelector('.standalone-source-panel'),recent:libraries.querySelector('[data-standalone-recent]'),backup};
   let returnFocus=null;
   const nativeList=document.getElementById('novel-list'),searchWrap=document.querySelector('.library-search-wrap'),nativeSearch=searchWrap?.querySelector('#search');
+  const pins=document.createElement('div');pins.className='standalone-smart-pins';pins.dataset.standaloneSmartPins='true';pins.hidden=true;pins.setAttribute('role','group');labelAttr(pins,'aria-label','스마트 서재');header.append(pins);app.standaloneSmartPinHost=pins;
   mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
   function openWorkspace(key,trigger,initialPurpose='backup'){
     returnFocus=trigger||document.getElementById('library-toolbar-menu-btn');

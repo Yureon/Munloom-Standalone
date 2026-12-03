@@ -9,6 +9,7 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ '검색 목록 새로고침':'Refresh search list',
  '등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.':'Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.',
  '등록 작품의 정보와 표지를 암호화하여 동기화합니다.':'Synchronize registered book information and covers with encryption.',
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',

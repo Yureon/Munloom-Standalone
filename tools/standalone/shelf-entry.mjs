@@ -15,7 +15,7 @@ export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,
  // if that work ends without another bar mutation.
  const syncBulk=()=>{filter.disabled=!active&&!!bulkBar&&!bulkBar.hidden;};
  const observer=new MutationObserver(syncBulk);if(bulkBar)observer.observe(bulkBar,{attributes:true,attributeFilter:['hidden']});syncBulk();
- function select(next){
+ function select(next,saved=null){
   if(![...filter.options].some(option=>option.value===next)){filter.value=source;return false;}
   const useUnified=next!=='ordinary';
   if(useUnified&&!active&&busy()){filter.value=source;syncBulk();return false;}
@@ -28,8 +28,8 @@ export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,
   const display=document.getElementById('library-display-popover');if(display){display.open=false;display.hidden=!active&&app.state.libraryViewMode!=='shelf';}
   if(active){
    closeWorkspace?.();scope.value='all';unified.resetDetails();unified.prepareView(app.state.libraryViewMode);app.standaloneSetUnifiedQuery(nativeSearch.value||'');
-   section.open=true;unified.refresh();mainShelf.scrollTop=0;
-  }else{section.open=false;unified.refresh();}
+   if(saved)unified.restoreNavigation?.(saved);section.open=true;unified.refresh();mainShelf.scrollTop=0;
+  }else{section.open=false;unified.clearNavigation?.();unified.refresh();}
   app.state.libraryTitleJumpClose?.();syncChrome(app);app.state.libraryShuffleControl?.sync();syncBulk();
   return true;
  }
@@ -40,5 +40,6 @@ export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,
  app.standaloneSyncSource=()=>{if(active&&filter.value!=='ordinary')source=filter.value;};
  filter.addEventListener('change',()=>select(filter.value));
  window.addEventListener('pagehide',event=>{if(!event.persisted)observer.disconnect();});
+ const remembered=unified.readNavigation?.();if(remembered)select(remembered.conditions.kind,remembered);
  return {mainShelf,filter,select,get active(){return active;}};
 }

@@ -49,10 +49,10 @@ export function createSnapshotExchange({own,peer,transfer,make=createPortable,re
    const mine=await get(own,ownTag,signal);
    if(!mine.unchanged){
     if(initialized)throw Error('Own remote snapshot changed outside this session; stop and review before restarting.');
-    if(mine.blob){if(restoreOwn){const r=await restore(mine.blob,{signal});additions+=r.added+(r.ordinary?.count||0)+(r.ordinary?.records||0)+(r.metadataChanges||0);}ownDigest=await digest(mine.blob);ownTag=mine.tag;}
+    if(mine.blob){if(restoreOwn){const r=await restore(mine.blob,{signal});additions+=r.added+(r.ordinary?.count||0)+(r.ordinary?.records||0)+(r.metadataChanges||0)+(r.smartShelfChanges||0);}ownDigest=await digest(mine.blob);ownTag=mine.tag;}
    }
    const theirs=await get(peer,peerTag,signal);
-   if(theirs.blob){const r=await restore(theirs.blob,{signal});additions+=r.added+(r.ordinary?.count||0)+(r.ordinary?.records||0)+(r.metadataChanges||0);peerTag=theirs.tag;}
+   if(theirs.blob){const r=await restore(theirs.blob,{signal});additions+=r.added+(r.ordinary?.count||0)+(r.ordinary?.records||0)+(r.metadataChanges||0)+(r.smartShelfChanges||0);peerTag=theirs.tag;}
    else if(theirs.missing)peerTag=null;
    signal?.throwIfAborted();const snapshot=await make({signal});if(snapshot.size>maxBytes)throw Error('Snapshot exceeds the transfer limit.');
    const nextDigest=await digest(snapshot);if(ownTag&&nextDigest===ownDigest){initialized=true;return {additions,uploaded:false};}
