@@ -111,8 +111,8 @@ await browser.__munloomSplitTransfer({url:splitUrl,method:'PUT',body:new Blob(['
  assert.equal(await readDirectResume(novel,snap,async()=>{throw Error('IDB unavailable');}),snap);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).globalBlockIndex,40);
  assert.equal(directResumeOptions(novel,{...snap,chunk:2,charIndex:123},{chunk:1,globalBlockIndex:0}).chunk,2);
- const opened={novel,contentHash:'hash'},jumps=[],app={state:{current:opened,readerPositionInputVersion:0},reader:{getViewportAddress:()=>({globalBlockIndex:0}),goBlock:async(...args)=>jumps.push(args)}};
- assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'reapplied');assert.equal(jumps[0][0],40);
+ const opened={novel,contentHash:'hash'},jumps=[],app={state:{current:opened,readerPositionInputVersion:0},reader:{getViewportAddress:()=>({globalBlockIndex:0}),goBlock:async(...args)=>{jumps.push(args);}}};
+ assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0,async()=>({status:'drifted'})),'reapplied');assert.equal(jumps[0][0],40);
  app.state.readerPositionInputVersion=1;assert.equal(await settleDirectResume(app,novel,directResumeOptions(novel,snap,opts),opened,0),'skipped');assert.equal(jumps.length,1);
  assert.equal(await settleDirectResume(app,{...novel,isComic:true},directResumeOptions(novel,snap,opts),opened,1),'skipped');
  const progress={byNovel:{[id]:snap,[other]:unrelated},lastRead:snap,positions:{},readMeta:{}};

@@ -101,7 +101,7 @@ console.log(JSON.stringify({pass:'standalone-stage40-encrypted-upload-journal',p
   // and original ciphertext. The next restart resumes its confirmed offset.
   const interrupted=new AbortController();cloud.interrupt(interrupted);
   await assert.rejects(fresh().resume(session(),{...args,confirmExpired:approve,signal:interrupted.signal}),{name:'AbortError'});
-  const replacement=data.job.get('upload'),newMeta=await decode(replacement);assert.notEqual(newMeta.upload,meta.upload);assert.equal(newMeta.id,meta.id);assert.equal(newMeta.wireHash,meta.wireHash);assert.equal(replacement.wire,old.wire);assert.equal(cloud.creates,3);assert.equal(approvals,2);assert.equal(sends(),before+1);
+  const replacement=data.job.get('upload'),newMeta=await decode(replacement);assert.notEqual(newMeta.upload,meta.upload);assert.equal(newMeta.id,meta.id);assert.equal(newMeta.wireHash,meta.wireHash);assert.notEqual(replacement.wire,old.wire);assert.equal(await hashBlob(replacement.wire),await hashBlob(old.wire));assert.equal(cloud.creates,3);assert.equal(approvals,2);assert.equal(sends(),before+1);
   assert(cloud.calls.filter(c=>/^bytes \d+-/.test(c.range||'')).at(-1).range.startsWith('bytes 0-'));
   if(provider==='google')assert.equal(cloud.calls.filter(c=>c.url.includes('generateIds')).length,1);
   cloud.probeStatus(0);const done=await fresh().resume(session(),{...args,confirmExpired:()=>{throw Error('Unexpected recovery prompt');}});assert.equal(done.uploaded,2);assert.equal(cloud.objects.size,2);assert.equal(data.job.has('upload'),false);
@@ -124,4 +124,17 @@ console.log(JSON.stringify({pass:'standalone-stage40-encrypted-upload-journal',p
   console.log(JSON.stringify({provider,expiredStatus:provider==='google'?404:410,declinedRetained:true,authErrorNotRestarted:true,quotaRollback:true,replacementCiphertextReused:true,reopenedReplacement:true,completedRaceSkipped:true,consentCancellation:true,conflictRaceRejected:true,googleIdReused:provider==='google',actualCloud:false}));
  }
  console.log(JSON.stringify({pass:'standalone-stage50-expired-session-recovery',providers:2,actualCloud:false,actualBrowser:false}));
+}
+
+{
+// A durable IDB Blob may be invalidated after the backing record changes.
+// Confirm the detached ciphertext can still be read, and cancellation before
+// copying never returns a partial object.
+const {ownUploadWire}=await load('cloud-upload-journal.mjs');
+const original=new Blob([new Uint8Array(1024*1024+256).fill(9)]);const originalHash=await hashBlob(original);let removed=false;
+class StorageBlob extends Blob{slice(...args){if(removed)throw Error('Blob loading failed');return super.slice(...args);}}
+const storageWire=new StorageBlob([original]);const owned=await ownUploadWire(storageWire);removed=true;assert.throws(()=>storageWire.slice(0,1),/Blob loading failed/);assert.equal(await hashBlob(owned),originalHash);assert.notEqual(owned,storageWire);
+const ac=new AbortController();ac.abort();await assert.rejects(ownUploadWire(original,ac.signal),{name:'AbortError'});
+console.log(JSON.stringify({pass:'standalone-stage63-fix4-owned-upload-wire',originalBytes:original.size,ownedBytes:owned.size,backingRecordInvalidated:true,hashPreserved:true,cancelled:true,realIndexedDB:false}));
+
 }

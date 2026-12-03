@@ -61,7 +61,7 @@ let waits=[],moves=[],nextTimer=0,timers=new Map(),cleared=[];
 const clock={clearTimeout:id=>{cleared.push(id);timers.delete(id);},cancelAnimationFrame:id=>{timers.delete(id);}};
 const oldAnchor=app=>{const timer=++nextTimer;timers.set(timer,()=>{moves.push({stale:true});});app.state.readerVirtual.viewportTransitionTimers.push(timer);app.state.readerVirtual.pendingViewportTransitionAnchor={block:21};return timer;};
 const runTimers=()=>{for(const fn of timers.values())fn();timers.clear();};
-const ctxJump={URL,location:{href:'https://test.invalid/local-reader.html?standaloneSource=temporary'},cancelReaderPositionCorrections,clearPendingSliderMeasureTarget(app){app.state.readerVirtual.pendingSliderMeasureTarget=null;},isReaderPaged:app=>app.paged===true,ensureBlockManifest:()=>new Promise(r=>waits.push(r)),resolveGlobalBlock:(_app,n)=>({chunk:n>=100?2:1,globalBlockIndex:n,blockIndex:n%100,exact:n!==7}),goChunkInternal:async(_app,chunk,options)=>moves.push({chunk,options}),scrollToVirtualTarget:(_app,target)=>moves.push(target),status:()=>{}};
+const ctxJump={stabilizeDirectSeek:async()=>'matched',URL,location:{href:'https://test.invalid/local-reader.html?standaloneSource=temporary'},cancelReaderPositionCorrections,clearPendingSliderMeasureTarget(app){app.state.readerVirtual.pendingSliderMeasureTarget=null;},isReaderPaged:app=>app.paged===true,ensureBlockManifest:()=>new Promise(r=>waits.push(r)),resolveGlobalBlock:(_app,n)=>({chunk:n>=100?2:1,globalBlockIndex:n,blockIndex:n%100,exact:n!==7}),goChunkInternal:async(_app,chunk,options)=>moves.push({chunk,options}),scrollToVirtualTarget:(_app,target)=>moves.push(target),status:()=>{}};
 const goBlock=vm.runInNewContext(jumpSource+';goBlock;',ctxJump);
 const newApp=()=>({isLocalLibrary:true,els:{reader:{ownerDocument:{defaultView:clock}}},state:{current:{novel:{id:'local-'+id}},readerSessionId:1,readerPositionInputVersion:0,loadedChunks:new Map([[1,{}]]),readerVirtual:{viewportTransitionTimers:[],pendingSliderMeasureTarget:{block:21}}}});
 let ja=newApp();const firstTimer=oldAnchor(ja),seek=goBlock(ja,40);assert(cleared.includes(firstTimer));const lateTimer=oldAnchor(ja);waits.shift()();await seek;assert(cleared.includes(lateTimer));runTimers();assert.equal(moves.length,1);assert.equal(moves[0].globalBlockIndex,40);assert.equal(moves[0].source,'nav-slider');assert.equal(moves[0].directScroll,true);assert.equal(moves[0].charAnchor,true);assert.equal(moves[0].charIndex,undefined);assert.equal(ja.state.readerVirtual.pendingViewportTransitionAnchor,null);
@@ -74,3 +74,27 @@ ja=newApp();moves=[];let task=goBlock(ja,140);waits.shift()();await task;assert.
 for(const [configure,n,options] of [[()=>{},40,{charIndex:123}],[()=>{},40,{align:'center'}],[()=>{},7,{}],[a=>a.state.current.novel.isComic=true,40,{}],[a=>a.paged=true,40,{}],[a=>a.isLocalLibrary=false,40,{}]]){ja=newApp();configure(ja);moves=[];task=goBlock(ja,n,options);waits.shift()();await task;assert.equal(moves.length,1);assert.equal(moves[0].source,undefined);assert.equal(moves[0].directScroll,undefined);assert.equal(moves[0].charIndex,options.charIndex);}
 ja=newApp();moves=[];ctxJump.location.href='https://test.invalid/local-reader.html';task=goBlock(ja,40);waits.shift()();await task;assert.equal(moves[0].source,undefined);assert.equal(ja.state.readerPositionInputVersion,0);
 console.log(JSON.stringify({pass:'standalone-stage63-fix3-direct-seek-intent',generatedGoBlock:true,actualIntentCancellation:true,cancelledOldTimers:2,supersedingInputAndScopeCases:6,measuredBlock:true,crossChunk:true,legacyNavigationCases:7,browser:false}));
+
+{
+// Fix 4: an instantaneous match must not accept a drifting viewport; only
+// one bounded correction is permitted and newer input/hidden state wins.
+const {observeDirectViewport,stabilizeDirectSeek,settleDirectResume}=await load('direct-resume.mjs');
+let tick=0,block=40,live=true,calls=0;
+const rect={scrollTop:100,clientHeight:400,clientWidth:300,scrollHeight:2000,ownerDocument:{hidden:false,fonts:{status:'loaded'}}};
+const vapp={els:{reader:rect},state:{readerVirtual:{}},reader:{getViewportAddress:()=>({globalBlockIndex:block})}};
+const observed=(app,expected,valid)=>observeDirectViewport(app,expected,valid,{now:()=>tick,pause:async()=>{tick+=50;if(tick===100){block=43;rect.scrollTop=130;}},quiet:200,limit:800});
+assert.equal(await stabilizeDirectSeek(vapp,40,()=>live,()=>{calls++;block=40;rect.scrollTop=100;return ()=>live;},observed),'reapplied');assert.equal(calls,1);assert.equal(block,40);
+tick=0;block=40;calls=0;live=true;
+const cancelled=await stabilizeDirectSeek(vapp,40,()=>live,()=>{calls++;return ()=>true;},(app,expected,valid)=>observeDirectViewport(app,expected,valid,{now:()=>tick,pause:async()=>{tick+=50;live=false;},quiet:200,limit:800}));assert.equal(cancelled,'cancelled');assert.equal(calls,0);
+rect.ownerDocument.hidden=true;assert.equal((await observeDirectViewport(vapp,40,()=>true)).status,'cancelled');rect.ownerDocument.hidden=false;
+const pending=vapp.state.readerVirtual;pending.pendingSliderMeasureTarget={globalBlockIndex:40};tick=0;
+assert.equal((await observeDirectViewport(vapp,40,()=>true,{now:()=>tick,pause:async()=>{tick+=50;},quiet:200,limit:300})).status,'unsettled');delete pending.pendingSliderMeasureTarget;
+let correctionCalls=0;const resumeNovel={id:'local-'+id,contentHash:'fixture'},resumeCurrent={novel:resumeNovel,contentHash:'fixture'};
+const resumeApp={...vapp,state:{current:resumeCurrent,readerSessionId:1,readerPositionInputVersion:0},reader:{...vapp.reader,goBlock:async(n,opts)=>{assert.equal(n,40);assert.equal(opts.charIndex,9081);assert.equal(opts.standaloneResumeCorrection,true);correctionCalls++;return 'matched';}}};
+const resumeOpts={source:'standalone-direct-resume',globalBlockIndex:40,charIndex:9081};
+assert.equal(await settleDirectResume(resumeApp,resumeNovel,resumeOpts,resumeCurrent,0,async()=>({status:'drifted'})),'matched');assert.equal(correctionCalls,1);
+assert.equal(await settleDirectResume(resumeApp,resumeNovel,resumeOpts,resumeCurrent,0,async()=>{resumeApp.state.readerPositionInputVersion++;return {status:'drifted'};}),'skipped');assert.equal(correctionCalls,1);
+assert(readerSource.includes("openLoadOptions.source='nav-slider';"));assert(readerSource.includes("opts.source==='standalone-direct-resume'&&!imageReader&&!isReaderPaged(app)"));
+console.log(JSON.stringify({pass:'standalone-stage63-fix4-settled-direct-position',initialMatchThenDrift:true,oneCorrection:true,newInputWins:true,hiddenCancelled:true,pendingMeasureTimeout:true,exactResumeCharPreserved:true,browser:false}));
+
+}

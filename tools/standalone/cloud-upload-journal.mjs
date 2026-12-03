@@ -10,6 +10,16 @@ const HEX=/^[a-f0-9]{64}$/,NAME=/^[a-f0-9]{64}(?:\.munloom-set|\.[0-9]{4}\.munlo
 const encryptedWire=async wire=>(await wire.slice(0,20).text()).startsWith('MUNLOOM-ENCRYPTED/1\n');
 export const UPLOAD_META_MAX=32768,UPLOAD_WIRE_MAX=128*1024**2+ENCRYPTION_OVERHEAD;
 export function validUploadRecord(row){return !!row&&Object.keys(row).length===2&&row.sealed instanceof Blob&&row.sealed.size>ENCRYPTION_OVERHEAD&&row.sealed.size<=UPLOAD_META_MAX&&row.wire instanceof Blob&&row.wire.size>ENCRYPTION_OVERHEAD&&row.wire.size<=UPLOAD_WIRE_MAX;}
+// Own the bytes before replacing/deleting a persisted upload record. In
+// particular a WebKit IDB Blob may still refer to the record's backing file.
+export async function ownUploadWire(wire,signal){
+ if(!(wire instanceof Blob)||wire.size<=ENCRYPTION_OVERHEAD||wire.size>UPLOAD_WIRE_MAX)throw Error('Invalid encrypted upload wire');
+ const parts=[];for(let start=0;start<wire.size;start+=1024*1024){
+  signal?.throwIfAborted();const end=Math.min(wire.size,start+1024*1024),bytes=await wire.slice(start,end).arrayBuffer();
+  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Encrypted upload wire length changed');parts.push(bytes);
+ }
+ return new Blob(parts,{type:wire.type});
+}
 export async function createCloudUploadJournal({storage,set,target,passphrase,provider,expected,signal}){
  if(!HEX.test(set)||!HEX.test(target)||!['google','onedrive'].includes(provider)||typeof passphrase!=='string'||passphrase.length<12||passphrase.length>1024||!(expected instanceof Map))throw Error('Invalid encrypted upload checkpoint binding');
  const matches=(name,rawHash,wire)=>{const e=expected.get(name);return NAME.test(name)&&name.startsWith(set+'.')&&HEX.test(rawHash)&&e?.rawHash===rawHash&&wire instanceof Blob&&wire.size===e.size+ENCRYPTION_OVERHEAD&&wire.size<=UPLOAD_WIRE_MAX;};
@@ -17,9 +27,11 @@ export async function createCloudUploadJournal({storage,set,target,passphrase,pr
  if(saved){
   if(!validUploadRecord(saved))throw Error('Invalid encrypted upload checkpoint');
   let meta;try{meta=JSON.parse(await (await decryptBackup(saved.sealed,passphrase,{maxBytes:UPLOAD_META_MAX,signal})).text());}catch(e){signal?.throwIfAborted();throw Error('Cannot unlock encrypted upload checkpoint');}
-  if(meta?.version!==1||meta.set!==set||meta.target!==target||meta.provider!==provider||!matches(meta.name,meta.rawHash,saved.wire)||!await encryptedWire(saved.wire)||!HEX.test(meta.wireHash)||await hashBlob(saved.wire,signal)!==meta.wireHash||provider==='google'&&!validId(meta.id)||provider==='onedrive'&&meta.id!==null)throw Error('Encrypted upload checkpoint does not match this backup');
+  if(meta?.version!==1||meta.set!==set||meta.target!==target||meta.provider!==provider||!matches(meta.name,meta.rawHash,saved.wire)||!HEX.test(meta.wireHash)||provider==='google'&&!validId(meta.id)||provider==='onedrive'&&meta.id!==null)throw Error('Encrypted upload checkpoint does not match this backup');
   let upload;try{upload=opaqueUrl(meta.upload,provider);}catch{throw Error('Invalid saved upload endpoint');}
-  active=Object.freeze({name:meta.name,id:meta.id,upload,wire:saved.wire,rawHash:meta.rawHash,wireHash:meta.wireHash});
+  const wire=await ownUploadWire(saved.wire,signal);
+  if(!await encryptedWire(wire)||await hashBlob(wire,signal)!==meta.wireHash)throw Error('Encrypted upload checkpoint does not match this backup');
+  active=Object.freeze({name:meta.name,id:meta.id,upload,wire,rawHash:meta.rawHash,wireHash:meta.wireHash});
  }
  return {
   get current(){return active;},

@@ -105,7 +105,7 @@ def wait_stable_reader_position(target, expected, *, timeout=30000, quiet_ms=800
           const app=window.TxtReaderRebuild,v=app?.state?.readerVirtual,r=app?.els?.reader;
           const block=app?.reader?.getViewportAddress()?.globalBlockIndex;
           return {block,top:Math.round(r?.scrollTop??-1),height:r?.clientHeight??0,
-            scrollHeight:r?.scrollHeight??0,pending:!!(v?.pendingScrollTarget||v?.pendingFocusRaf||v?.pendingViewportTransitionAnchor||v?.measureRaf||v?.renderRaf),
+            scrollHeight:r?.scrollHeight??0,pending:!!(v?.pendingScrollTarget||v?.pendingFocusRaf||v?.pendingViewportTransitionAnchor||v?.pendingSliderMeasureTarget||v?.measureRaf||v?.renderRaf),
             transition:v?.lastViewportTransitionAnchor?.phase??null,
             transitionReason:v?.lastViewportTransitionAnchor?.reason??null,
             measured:v?.lastSliderMeasuredCharAnchor?.applied??null};

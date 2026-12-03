@@ -980,3 +980,7 @@ navigation, before and after saving and after reopen. Back-button dispatch in
 embedded readers now runs from the parent automation context, since returning
 from the actual provisional back button can synchronously detach the child.
 The test still checks the expected removal and preview restoration.
+
+### Stage 63 fix 4
+
+The temporary-reader loading/preview exit action is an overlay: removing it does not change the canonical iframe viewport. Exact same-revision scroll-mode text resume uses the existing measured anchor path and observes geometry before accepting an initial position; an explicit same-chunk seek may reapply the target once after stable drift, with session/chapter/input-version guards and a bounded observation window. Ordinary readers, paged readers, and comics retain their existing navigation. The existing two-block browser test tolerance is unchanged. Resume of an encrypted upload journal materializes and verifies owned ciphertext before replacing or clearing the IndexedDB record; this costs up to one additional bounded wire object (128 MiB plus envelope). The browser mock consumes uploaded bytes instead of retaining storage-backed Blob references.

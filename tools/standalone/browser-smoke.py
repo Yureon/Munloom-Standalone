@@ -272,16 +272,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 const id=u.pathname.split('/').at(-1);if(u.pathname.startsWith('/download/'))return new Response(objects.get(id).body);
                 const session=sessions.get(id);if(init.method==='GET')return expired&&id==='f-1'?missing():json({nextExpectedRanges:[session.offset+'-']});
                 const [,a,b,total]=init.headers['Content-Range'].match(/^bytes ([0-9]+)-([0-9]+)\\/([0-9]+)$/).map(Number);if(a!==session.offset)throw Error('Replayed unconfirmed bytes');
-                if(!interrupted){interrupted=true;session.parts.push(init.body.slice(0,320*1024));session.offset=320*1024;ac.abort();throw new DOMException('fixture interrupted','AbortError');}
-                if(a===320*1024)resumed=true;if(expired&&id==='f-2'&&a===0)restarted=true;session.parts.push(init.body);session.offset=b+1;if(session.offset<total)return json({nextExpectedRanges:[session.offset+'-']},202);
+                if(!interrupted){interrupted=true;session.parts.push(await init.body.slice(0,320*1024).arrayBuffer());session.offset=320*1024;ac.abort();throw new DOMException('fixture interrupted','AbortError');}
+                if(a===320*1024)resumed=true;if(expired&&id==='f-2'&&a===0)restarted=true;session.parts.push(await init.body.arrayBuffer());session.offset=b+1;if(session.offset<total)return json({nextExpectedRanges:[session.offset+'-']},202);
                 const wire=new Blob(session.parts);objects.set(id,{id,name:session.name,body:wire});return json({id,name:session.name,size:wire.size},201);
               };
               const session=()=>createSplitTransfer({directory:CLOUD_SPLIT_DIRECTORY,origin:location.origin,passphrase,transfer:createCloudSplitAdapter({provider:'onedrive',folderId,token:'fixture-token'},fetcher)}),opts={target,encrypted:true,persistSession:true,...(expired?{confirmExpired:()=>{approvals++;return true;}}:{})};
-              try{await first.prepare();let stopped=false;try{await first.resume(session(),{...opts,signal:ac.signal});}catch(e){stopped=e.name==='AbortError';}
-                const job=await first.status(),saved=await splitCheckpointStorage.uploadRecord(job.set,job.target),savedHash=await hashBlob(saved.wire);
-                const result=await fresh().resume(session(),opts),after=await splitCheckpointStorage.uploadRecord(job.set,job.target);
-                return {supported:true,stopped,resumed,exactCiphertext:savedHash===await hashBlob([...objects.values()][0].body),cleared:after===null,uploaded:result.uploaded,creates:serial,manifestLast:[...objects.values()].at(-1).name.endsWith('.munloom-set'),...(expired?{approvals,restarted}:{})};
-              }finally{await first.clear();}
+              let phase='prepare';
+              try{await first.prepare();phase='interrupt';let stopped=false;try{await first.resume(session(),{...opts,signal:ac.signal});}catch(e){if(e.name!=='AbortError')throw e;stopped=true;}
+                phase='read persisted ciphertext';const job=await first.status(),saved=await splitCheckpointStorage.uploadRecord(job.set,job.target),savedHash=await hashBlob(saved.wire);
+                phase='resume or replace session';const result=await fresh().resume(session(),opts),after=await splitCheckpointStorage.uploadRecord(job.set,job.target);
+                phase='verify uploaded bytes';return {supported:true,stopped,resumed,exactCiphertext:savedHash===await hashBlob([...objects.values()][0].body),cleared:after===null,uploaded:result.uploaded,creates:serial,manifestLast:[...objects.values()].at(-1).name.endsWith('.munloom-set'),...(expired?{approvals,restarted}:{})};
+              }catch(e){throw Error('Encrypted upload fixture '+phase+': '+String(e?.message||e));}finally{await first.clear();}
             }"""
             stage40=page.evaluate(stage40_fixture,{'base':base,'expired':False})
             if stage40['supported']:
@@ -694,16 +695,19 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               const {parseS3List}=await import(base+'remote-library.mjs');
               const s3=parseS3List('<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Prefix>books%2F</Prefix><EncodingType>url</EncodingType><IsTruncated>false</IsTruncated><Contents><Key>books%2F%ED%95%9C%EA%B8%80.txt</Key><Size>3</Size><ETag>"e"</ETag></Contents></ListBucketResult>','books/');
               window.__stage7RemoteSnapshot=snapshot;window.TxtReaderRebuild.standaloneOpenTemporary(snapshot.file,{token:snapshot.token,rememberPosition:true});
-              return {dav:list.entries.length,s3:s3.entries[0].name,boundary:typeof window.__munloomRemoteLibrary==='function',token:snapshot.token};
+              const frame=document.querySelector('.standalone-temporary > iframe');return {dav:list.entries.length,s3:s3.entries[0].name,boundary:typeof window.__munloomRemoteLibrary==='function',token:snapshot.token,initialHeight:frame.clientHeight,initialWidth:frame.clientWidth};
             }""",base)
-            assert {k:v for k,v in remote.items() if k!='token'}=={'dav':1,'s3':'한글.txt','boundary':True} and re.fullmatch(r'[a-f0-9]{64}',remote['token']),remote
+            assert {k:remote[k] for k in ('dav','s3','boundary')}=={'dav':1,'s3':'한글.txt','boundary':True} and re.fullmatch(r'[a-f0-9]{64}',remote['token']),remote
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Remote fixture text only")',timeout=45000)
-            # The fallback bar disappears at reader-ready and resizes the
-            # iframe. Finish this transition before testing position changes.
+            # Fallback is now an overlay, not an iframe resize. Verify the
+            # ready state before explicit navigation.
             wait_condition(page, 'document.querySelector(".standalone-reader-fallback")?.hidden === true',timeout=15000)
+            dimensions=page.evaluate('()=>{const f=document.querySelector(".standalone-temporary > iframe");return {height:f.clientHeight,width:f.clientWidth};}')
+            reader_evidence['frameGeometry']={'before':[remote['initialWidth'],remote['initialHeight']],'after':[dimensions['width'],dimensions['height']]}
+            assert remote['initialHeight']>0 and remote['initialWidth']>0 and abs(dimensions['height']-remote['initialHeight'])<=1 and abs(dimensions['width']-remote['initialWidth'])<=1,reader_evidence['frameGeometry']
             child.evaluate('async () => { await window.TxtReaderRebuild.reader.goBlock(40); }')
             # A one-frame match can precede a queued viewport restoration.
             # Keep target 40 and the original tolerance; require settled geometry.
