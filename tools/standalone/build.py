@@ -80,6 +80,13 @@ def build(output,base):
                     text=patch(text,"const modalAction=modalContext?mappedUiAction(input,map):'';", "const modalAction=modalContext&&!preview?mappedUiAction(input,map):'';")
                     text=patch(text, '            : modalContext\n', "            : preview ? (!hardwareNavigationBlocked(app)?['readerNext','readerPageNext','readerPrev','readerPagePrev'].find(id=>map[id]?.includes(input)):'')\n            : modalContext\n")
                     text=patch(text,'Promise.resolve(dispatch(action,{deviceKey:gamepadDeviceKey(pad),mapping:pad.mapping,steps})).catch(()=>{});', "if(preview){if(preview===previewSurface(gamepadNavigationRoot(doc)))preview.dispatchEvent(new env.CustomEvent('munloom:preview-page-action',{cancelable:true,detail:{action}}));}else Promise.resolve(dispatch(action,{deviceKey:gamepadDeviceKey(pad),mapping:pad.mapping,steps})).catch(()=>{});")
+                if name=='scripts/rebuild/local/catalog.mjs':
+                    # The mixed shelf uses the same query predicate as the local
+                    # catalog. Only the trusted in-process projection opts in;
+                    # ordinary URL parameters cannot enable this mode.
+                    text=patch(text,"function localCatalogQuery(params,state,{showAdultWorks=true,adultTags=['19세'],skipSort=false}={}){", "export function localCatalogQuery(params,state,{showAdultWorks=true,adultTags=['19세'],skipSort=false,standaloneProjection=false}={}){")
+                    text=patch(text," const sort=params.get('sort')", " const terms=standaloneProjection?q.normalize('NFKC').split(/\\s+/).filter(Boolean):null;\n const sort=params.get('sort')")
+                    text=patch(text,"  if(scope==='favorites'&&!favorites.has(book.id)||scope==='recent'&&!recent.has(book.id))return false;", "  if(scope==='favorites'&&!(standaloneProjection?book.favorite:favorites.has(book.id))||scope==='recent'&&!(standaloneProjection?book.at:recent.has(book.id)))return false;\n  if(standaloneProjection)return (!terms.length||terms.every(term=>book.searchText.includes(term))); ")
                 if name=='scripts/rebuild/local/library-backup.mjs':
                     text=patch(text,'async function joinVolumes(', 'export async function joinVolumes(')
                     text=patch(text,'restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress}={})','restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress,directIds=[],preserveExisting=false,readingLedger=null}={})')
@@ -118,7 +125,7 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
     const request=books.getAll(lower===undefined?null:IDBKeyRange.lowerBound(lower,true),LOCAL_SEARCH_BATCH);
     request.onsuccess=()=>{if(signal?.aborted)return;try{
      const batch=request.result;
-     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath});
+     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath,...(Array.isArray(b.tags)&&b.tags.length?{tags:b.tags.slice(0,64)}:{}),...(b.extent?{extent:b.extent}:{}),...(b.hasIllustrations?{hasIllustrations:true}:{}),...(b.isComic?{isComic:true,comicExtension:b.comicExtension}:{}),...(b.sourceExtension?{sourceExtension:b.sourceExtension}:{}),...(b.hasLocalCover?{hasLocalCover:true,localCoverKey:b.localCoverKey||''}:{})});
      if(batch.length===LOCAL_SEARCH_BATCH)scan(batch[batch.length-1].id);
     }catch(error){stop(error);}};
    }catch(error){stop(error);}
@@ -311,8 +318,39 @@ async function startLocalReader(){""")
                     text=patch(text,"const fingerprint=JSON.stringify(saved.shared||{});applyReadDataCleanup(data,plan);", """if(JSON.stringify(direct)!==JSON.stringify(await sourceIds()))throw error();
  const fingerprint=JSON.stringify(saved.shared||{});applyReadDataCleanup(data,plan);""")
                     text=patch(text,"if(JSON.stringify(current.shared||{})!==fingerprint", "if(registeredRemoteIds().some(id=>!ids.has(id))||JSON.stringify(current.shared||{})!==fingerprint")
+                if name=='scripts/rebuild/features/library-shelf-render-runtime.mjs':
+                    text=patch(text,'function createShelfCard(app, novel, renderOptions = {}) {','export function createShelfCard(app, novel, renderOptions = {}) {\n  const projection=renderOptions.projection;')
+                    text=patch(text,"  const active = String(app.state.current?.novel?.id || '') === String(novel.id || '') || novelMatchesNavigationTarget(novel, app.state.libraryNavigationTarget);","  const active = projection?.active ?? (String(app.state.current?.novel?.id || '') === String(novel.id || '') || novelMatchesNavigationTarget(novel, app.state.libraryNavigationTarget));")
+                    text=patch(text,'  const percent = shelfProgressPercent(app,novel);','  const percent = projection?.percent ?? shelfProgressPercent(app,novel);')
+                    text=patch(text,'  const favorite = isNovelFavoriteForState(app.state, novel);','  const favorite = projection?.favorite ?? isNovelFavoriteForState(app.state, novel);')
+                    text=patch(text,'  const adult=novelIsAdult(novel);','  const adult=projection?.adult ?? novelIsAdult(novel);')
+                    text=patch(text,"  const category = String(novel.categoryPath || '').split(/\\s*>\\s*|\\//).filter(Boolean).slice(-1)[0] || '서재';","  const category = projection?.category ?? (String(novel.categoryPath || '').split(/\\s*>\\s*|\\//).filter(Boolean).slice(-1)[0] || '서재');")
+                    text=patch(text,'dataset:{localCoverId:novel.id,localCoverKey:novel.localCoverKey','dataset:{localCoverId:projection?.coverId??novel.id,localCoverKey:novel.localCoverKey')
+                    # Empty, unfiltered shelf: the existing importer is the primary action.
+                    text=patch(text,"    fragment.append(createEl('div', { class:'library-shelf-empty' }, [", """    if(app.isLocalLibrary&&!app.state.libraryShelfError&&!hasSearch&&!hasFilters&&!scoped&&!app.state.libraryBulkSelectionMode){
+      const add=createEl('button',{type:'button',class:'library-shelf-retry-btn standalone-empty-primary',dataset:{standaloneEmptyAction:'import'},text:'파일·폴더 가져오기'});
+      const remote=createEl('button',{type:'button',class:'library-shelf-retry-btn',dataset:{standaloneEmptyAction:'remote'},text:'원격 서재 탐색'});
+      add.addEventListener('click',()=>app.standaloneImportFiles?.(undefined,add));
+      remote.addEventListener('click',()=>app.standaloneBrowseRemote?.(remote));
+      recoveryActions.push(add,remote);
+    }
+    fragment.append(createEl('div', { class:'library-shelf-empty' }, [""")
+                    text=patch(text,"'다른 범위를 선택해 보세요.') }),", "(recoveryActions.some(a=>a.dataset.standaloneEmptyAction)?'가져온 파일은 이 기기에 저장됩니다.':'다른 범위를 선택해 보세요.')) }),")
+                if name=='scripts/rebuild/features/library-empty-renderer.mjs':
+                    text=patch(text,"  const message=createEl('span'", """  if(app.isLocalLibrary&&!hasSearch&&!focused&&!state.libraryBulkSelectionMode){
+    for(const [key,label,run] of [['import','파일·폴더 가져오기',b=>app.standaloneImportFiles?.(undefined,b)],['remote','원격 서재 탐색',b=>app.standaloneBrowseRemote?.(b)]]){
+      const b=createEl('button',{type:'button',text:label,dataset:{standaloneEmptyAction:key}});b.addEventListener('click',()=>run(b));actions.append(b);
+    }
+  }
+  const message=createEl('span'""")
+                    text=patch(text,"'라이브러리 접근 범위와 폴더 상태를 확인해 주세요.'", "(actions.querySelector('[data-standalone-empty-action]')?'가져온 파일은 이 기기에 저장됩니다.':'라이브러리 접근 범위와 폴더 상태를 확인해 주세요.')")
                 if name=='fragments/deferred/settings.html':
                     # Standalone has no account server or implicit cross-device sync.
+                    # Keep local adult classification reachable; only the server operations are hidden.
+                    text=patch(text,'<div class="data-adv-card-title">서버 관리</div>\n<div class="data-adv-card-desc">서버 운영 도구와 19금 판별 태그를 관리합니다.</div>','<div class="data-adv-card-title">19금 판별 태그</div>')
+                    text=patch(text,'이 계정의 성인 작품 판별 태그를 관리합니다.','19금 판별 태그')
+                    text=patch(text,'<div class="data-adv-card-title">관리</div>','<div class="data-adv-card-title">독서 데이터</div>')
+
                     for old,new in [
                         ('앱 모양, 읽기 화면, 조작, 표시, 데이터 및 계정 설정을 탭별로 조정합니다.','앱 모양, 읽기 화면, 조작, 표시, 데이터 설정을 탭별로 조정합니다.'),
                         ('<strong>데이터 · 계정</strong><span>기기 · 백업 · 계정</span>','<strong>데이터</strong><span>독서 데이터 · 백업</span>'),
@@ -333,6 +371,7 @@ async function startLocalReader(){""")
                     if not source.startswith(prefix) or not source.endswith(';'):raise ValueError('Unexpected language pack '+name)
                     pack=json.loads(source[len(prefix):-1]);pack['map'].update(native_overlays[p.stem]);text=prefix+json.dumps(pack,ensure_ascii=False,separators=(',',':'))+';\n'
                 if name=='scripts/rebuild/features/settings/local-capabilities.mjs':
+                    text=patch(text,"  for(const id of ['settings-server-restart-btn','settings-library-refresh-btn',\n      'open-account-password-modal-btn'])\n    hide(id,'.data-adv-card');", "  for(const id of ['settings-server-restart-btn','settings-library-refresh-btn'])hide(id,'.data-adv-group');\n  hide('open-account-password-modal-btn','.data-adv-card');")
                     text=patch(text,"  hide('settings-reset-preprocess-btn');", """  hide('settings-reset-preprocess-btn');
   // These actions explicitly call account synchronization endpoints. Keep
   // local appearance/controls/all reset, and the existing CSS/font editors.
@@ -340,6 +379,9 @@ async function startLocalReader(){""")
   const bottom=root.querySelector('.settings-bottom-actions');
   if(bottom){bottom.hidden=true;bottom.inert=true;bottom.setAttribute('aria-hidden','true');}
   root.dataset.standaloneSettings='true';\n  app.standaloneInstallDataActions?.(root);""")
+                if name=='scripts/rebuild/features/ui/library-adult-tag-controls.mjs':
+                    text=patch(text,"status.textContent='이 계정의 판별 태그를 불러오는 중…';","status.textContent='처리 중…';")
+                    text=patch(text,"status.textContent='이 계정의 판별 태그를 저장하는 중…';","status.textContent='처리 중…';")
                 if name=='scripts/rebuild/features/settings/data-tools.mjs':
                     text=patch(text,"async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {", "async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {\n  if(app.isLocalLibrary)return;")
                 if name=='scripts/rebuild/features/ui.mjs':
@@ -390,7 +432,7 @@ async function startLocalReader(){""")
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed:', 'createLocalImportDialog({app,refresh,isDisposed:')
                     text=patch(text,"byId('library-server-page-link').hidden=false;","byId('library-server-page-link').hidden=true;\n byId('library-server-page-link').setAttribute('data-local-unavailable','true');")
                     text=patch(text,"on(meter,'click',()=>importer.open(meter));","on(meter,'click',()=>importer.open(meter,undefined,{view:'storage'}));")
-                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n app.standaloneOpenLocalBackup=trigger=>importer.open(trigger,undefined,{view:\'backup\'});\n async function download(ids,book){')
+                    text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n app.standaloneOpenLocalBackup=trigger=>importer.open(trigger,undefined,{view:\'backup\'});\n app.standaloneOpenStorage=trigger=>importer.open(trigger,undefined,{view:\'storage\'});\n async function download(ids,book){')
                 if name=='scripts/rebuild/features/library-navigation-context.mjs':
                     # No server return routes even with crafted server-library query or referrer.
                     start=text.index('  if(globalThis.navigator?.onLine===false)return localLibraryUrl;',text.index('export function buildLocalReaderLibraryUrl'))
@@ -425,7 +467,7 @@ async function startLocalReader(){""")
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())

@@ -7,7 +7,7 @@ const origin='https://app.invalid',directory='https://storage.invalid/backups/';
 const text='TXT-READER-LOCAL-BACKUP/1\nfixture',payload=new Blob([text,sha(text)]);
 function fixture({count=1,mutate=null}={}){
  const state={cleanup:0,generated:0,verified:0};
- return {state,async prepare({signal}){const stage={count,bytes:payload.size*count,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){state.cleanup++;}};const original=await prepareSplit({prepare:async()=>stage,sources:async()=>[],signal});return {...original,async nextPart(){assert.equal(state.generated,state.verified,'producer advanced before previous transfer completed');const file=await original.nextPart();state.generated++;return mutate?await mutate(file,state.generated):file;}};}};
+ return {state,async prepare({signal}){const stage={count,bytes:payload.size*count,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){state.cleanup++;}};const original=await prepareSplit({metadata:async()=>null,prepare:async()=>stage,sources:async()=>[],signal});return {...original,async nextPart(){assert.equal(state.generated,state.verified,'producer advanced before previous transfer completed');const file=await original.nextPart();state.generated++;return mutate?await mutate(file,state.generated):file;}};}};
 }
 function storage({loseAt=0,failAt=0,permanentAt=0,existingManifest=false,conflict=false}={}){
  const objects=new Map(),calls=[];let puts=0,active=0,peak=0;

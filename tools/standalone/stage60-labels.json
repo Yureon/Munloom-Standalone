@@ -1,0 +1,100 @@
+{
+  "source": {
+    "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.",
+    "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synchronize registered book information and covers with encryption."
+  },
+  "locales": {
+    "ar": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "تنظيف بيانات الكتب غير الموجودة في المصادر المسجلة أو سجل القراءة البعيد الحديث. لا تُحذف الملفات الأصلية.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "مزامنة معلومات الكتب المسجلة وأغلفتها بالتشفير."
+    },
+    "cs": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Odstraní se anotace mimo registrované zdroje a nedávnou vzdálenou historii. Původní soubory se nemažou.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synchronizovat informace a obálky registrovaných knih se šifrováním."
+    },
+    "de": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Bereinigt Anmerkungen außerhalb registrierter Quellen und des jüngsten Remote-Verlaufs. Originaldateien werden nicht gelöscht.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Informationen und Cover registrierter Bücher verschlüsselt synchronisieren."
+    },
+    "el": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Εκκαθάριση σχολίων που απουσιάζουν από τις καταχωρισμένες πηγές και το πρόσφατο απομακρυσμένο ιστορικό. Τα αρχικά αρχεία δεν διαγράφονται.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Συγχρονισμός πληροφοριών και εξωφύλλων καταχωρισμένων βιβλίων με κρυπτογράφηση."
+    },
+    "es": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Limpia las anotaciones ausentes de las fuentes registradas y del historial remoto reciente. No se eliminan los archivos originales.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Sincroniza con cifrado la información y las portadas de los libros registrados."
+    },
+    "fr": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Nettoie les annotations absentes des sources enregistrées et de l’historique distant récent. Les fichiers originaux ne sont pas supprimés.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synchronise avec chiffrement les informations et les couvertures des livres enregistrés."
+    },
+    "hi": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "पंजीकृत स्रोतों और हाल के दूरस्थ इतिहास में अनुपस्थित पुस्तक जानकारी हटाएँ। मूल फ़ाइलें नहीं हटाई जातीं।",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "पंजीकृत पुस्तकों की जानकारी और कवर एन्क्रिप्ट करके सिंक करें।"
+    },
+    "id": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Bersihkan anotasi yang tidak ada dalam sumber terdaftar dan riwayat jarak jauh terbaru. Berkas asli tidak dihapus.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Sinkronkan informasi dan sampul buku terdaftar dengan enkripsi."
+    },
+    "it": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Rimuove le annotazioni assenti dalle fonti registrate e dalla cronologia remota recente. I file originali non vengono eliminati.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Sincronizza con cifratura informazioni e copertine dei libri registrati."
+    },
+    "ja": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "登録済みソースと最近のリモート履歴にない作品情報を整理します。元のファイルは削除しません。",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "登録済み作品の情報と表紙を暗号化して同期します。"
+    },
+    "ms": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Bersihkan anotasi yang tiada dalam sumber berdaftar dan sejarah jauh terkini. Fail asal tidak dipadamkan.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Segerakkan maklumat dan kulit buku berdaftar dengan penyulitan."
+    },
+    "nl": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Ruim annotaties op die ontbreken in geregistreerde bronnen en de recente externe geschiedenis. Originele bestanden worden niet verwijderd.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synchroniseer informatie en omslagen van geregistreerde boeken met versleuteling."
+    },
+    "pl": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Usuń adnotacje nieobecne w zarejestrowanych źródłach i najnowszej historii zdalnej. Pliki oryginalne nie są usuwane.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synchronizuj informacje i okładki zarejestrowanych książek z szyfrowaniem."
+    },
+    "pt-br": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Limpa anotações ausentes das fontes registradas e do histórico remoto recente. Os arquivos originais não são excluídos.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Sincroniza com criptografia as informações e capas dos livros registrados."
+    },
+    "ro": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Curăță adnotările absente din sursele înregistrate și din istoricul la distanță recent. Fișierele originale nu sunt șterse.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Sincronizează criptat informațiile și coperțile cărților înregistrate."
+    },
+    "ru": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Удаляет аннотации, отсутствующие в зарегистрированных источниках и недавней удалённой истории. Исходные файлы не удаляются.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Синхронизировать сведения и обложки зарегистрированных книг с шифрованием."
+    },
+    "sv": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Rensar anteckningar som saknas i registrerade källor och den senaste fjärrhistoriken. Originalfiler raderas inte.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Synkronisera information och omslag för registrerade böcker med kryptering."
+    },
+    "th": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "ล้างข้อมูลกำกับที่ไม่มีในแหล่งที่ลงทะเบียนและประวัติระยะไกลล่าสุด โดยไม่ลบไฟล์ต้นฉบับ",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "ซิงค์ข้อมูลและปกหนังสือที่ลงทะเบียนด้วยการเข้ารหัส"
+    },
+    "tr": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Kayıtlı kaynaklarda ve yakın uzak geçmişte bulunmayan açıklamaları temizler. Özgün dosyalar silinmez.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Kayıtlı kitap bilgilerini ve kapaklarını şifreleyerek eşitleyin."
+    },
+    "uk": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Очищає анотації, відсутні в зареєстрованих джерелах і недавній віддаленій історії. Початкові файли не видаляються.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Синхронізувати відомості та обкладинки зареєстрованих книг із шифруванням."
+    },
+    "vi": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "Dọn dẹp chú thích không có trong nguồn đã đăng ký và lịch sử từ xa gần đây. Không xóa tệp gốc.",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "Đồng bộ thông tin và bìa sách đã đăng ký bằng mã hóa."
+    },
+    "zh-cn": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "清理不在已登记来源及近期远程记录中的作品信息。不会删除原始文件。",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "加密同步已登记作品的信息和封面。"
+    },
+    "zh-tw": {
+      "등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.": "清理不在已登記來源及近期遠端紀錄中的作品資訊。不會刪除原始檔案。",
+      "등록 작품의 정보와 표지를 암호화하여 동기화합니다.": "加密同步已登記作品的資訊與封面。"
+    }
+  }
+}

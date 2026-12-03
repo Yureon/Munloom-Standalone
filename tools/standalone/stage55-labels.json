@@ -1,0 +1,76 @@
+{
+  "source": {
+    "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Unclassified external books are also hidden when adult content is hidden."
+  },
+  "locales": {
+    "ar": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "تُخفى أيضًا الكتب الخارجية غير المصنّفة عند إخفاء محتوى البالغين."
+    },
+    "cs": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Při skrytí obsahu pro dospělé se skryjí i nezařazené externí knihy."
+    },
+    "de": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Wenn Inhalte für Erwachsene ausgeblendet sind, werden auch nicht klassifizierte externe Bücher ausgeblendet."
+    },
+    "el": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Όταν αποκρύπτεται το περιεχόμενο ενηλίκων, αποκρύπτονται και τα μη ταξινομημένα εξωτερικά βιβλία."
+    },
+    "es": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Al ocultar el contenido para adultos, también se ocultan los libros externos sin clasificar."
+    },
+    "fr": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Lorsque le contenu pour adultes est masqué, les livres externes non classés le sont également."
+    },
+    "hi": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "वयस्क सामग्री छिपाने पर अवर्गीकृत बाहरी पुस्तकें भी छिप जाती हैं।"
+    },
+    "id": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Saat konten dewasa disembunyikan, buku eksternal yang belum diklasifikasikan juga disembunyikan."
+    },
+    "it": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Quando i contenuti per adulti sono nascosti, vengono nascosti anche i libri esterni non classificati."
+    },
+    "ja": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "成人向け作品を非表示にすると、未分類の外部作品も非表示になります。"
+    },
+    "ms": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Apabila kandungan dewasa disembunyikan, buku luaran yang belum dikelaskan juga disembunyikan."
+    },
+    "nl": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Wanneer inhoud voor volwassenen wordt verborgen, worden ook ongeclassificeerde externe boeken verborgen."
+    },
+    "pl": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Po ukryciu treści dla dorosłych ukrywane są także niesklasyfikowane książki zewnętrzne."
+    },
+    "pt-br": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Ao ocultar conteúdo adulto, livros externos não classificados também são ocultados."
+    },
+    "ro": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Când conținutul pentru adulți este ascuns, cărțile externe neclasificate sunt și ele ascunse."
+    },
+    "ru": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "При скрытии материалов для взрослых также скрываются неклассифицированные внешние книги."
+    },
+    "sv": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "När vuxeninnehåll döljs, döljs även oklassificerade externa böcker."
+    },
+    "th": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "เมื่อซ่อนเนื้อหาสำหรับผู้ใหญ่ หนังสือภายนอกที่ยังไม่ได้จัดประเภทจะถูกซ่อนด้วย"
+    },
+    "tr": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Yetişkin içerikleri gizlendiğinde sınıflandırılmamış harici kitaplar da gizlenir."
+    },
+    "uk": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Коли вміст для дорослих приховано, некласифіковані зовнішні книги також приховуються."
+    },
+    "vi": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "Khi ẩn nội dung người lớn, các sách bên ngoài chưa được phân loại cũng sẽ bị ẩn."
+    },
+    "zh-cn": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "隐藏成人内容时，未分类的外部作品也会隐藏。"
+    },
+    "zh-tw": {
+      "성인 작품 숨김 시 분류되지 않은 외부 작품도 숨깁니다.": "隱藏成人內容時，未分類的外部作品也會隱藏。"
+    }
+  }
+}

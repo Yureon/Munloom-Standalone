@@ -16,7 +16,7 @@ let locked=false;Object.defineProperty(globalThis,'navigator',{configurable:true
 const folderId='fixture-folder',token='fixture-secret-token',passphrase='fixture strong passphrase',origin='https://app.invalid';
 const recovery=process.argv.includes('--expired-session');
 const prefix=new Blob(['TXT-READER-LOCAL-BACKUP/1\n',new Uint8Array(recovery?768*1024:12*1024**2).fill(97)]),payload=new Blob([prefix,await hashBlob(prefix)]);
-const prepare=({signal})=>prepareSplit({signal,sources:async()=>[],prepare:async()=>({count:1,bytes:payload.size,stream:()=>payload.stream(),isComplete:()=>true,async cleanup(){}})});
+const prepare=({signal})=>prepareSplit({metadata:async()=>null,signal,sources:async()=>[],prepare:async()=>({count:1,bytes:payload.size,stream:()=>payload.stream(),isComplete:()=>true,async cleanup(){}})});
 const fresh=()=>createSplitCheckpoint({prepare});
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status});
 function fixture(provider){

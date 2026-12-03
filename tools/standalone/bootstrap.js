@@ -64,6 +64,16 @@
     if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
     return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
   },writable:false,configurable:false});
+  Object.defineProperty(window,'__munloomMetadataTransfer',{value:async ({url,method,s3=null,username='',password='',bearer='',etag=null,body,signal})=>{
+    const target=new URL(url),validTag=etag===null||typeof etag==='string'&&/^"[\x21\x23-\x7e]{1,256}"$/.test(etag);
+    if(target.protocol!=='https:'||target.origin===location.origin||target.username||target.password||target.search||target.hash||!target.pathname.endsWith('.munloom-metadata')||!['GET','PUT'].includes(method)||!validTag||method==='GET'&&body||method==='PUT'&&(!(body instanceof Blob)||body.size>32*1024**2)||typeof username!=='string'||typeof password!=='string'||username.length>1024||password.length>4096||username.includes(':')||!validBearer(bearer,username,password))return Promise.reject(new TypeError('Invalid metadata transfer'));
+    if(method==='PUT'&&(body.size<=64||await body.slice(0,20).text()!=='MUNLOOM-ENCRYPTED/1\n'))throw new TypeError('Encrypted metadata snapshot required');
+    let headers=new Headers();if(s3&&(username||password||bearer))throw new TypeError('Mixed storage credentials');if(!s3)setAuth(headers,username,password,bearer);
+    if(method==='GET'&&etag)headers.set('If-None-Match',etag);
+    if(method==='PUT'){headers.set('Content-Type','application/octet-stream');headers.set(etag?'If-Match':'If-None-Match',etag||'*');}
+    if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
+    return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  },writable:false,configurable:false});
   Object.defineProperty(window,'__munloomCloudSplit',{value:async config=>(await import(base+'cloud-split.mjs')).createCloudSplitAdapter(config,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomCloudTransfer',{value:async args=>(await import(base+'cloud-storage.mjs')).cloudTransfer(args,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomRemoteLibrary',{value:async config=>{

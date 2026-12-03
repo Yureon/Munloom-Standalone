@@ -5,7 +5,7 @@ const {createCloudSplitAdapter,CLOUD_SPLIT_DIRECTORY:directory}=await load('clou
 const {createSplitTransfer}=await load('remote-split.mjs');const {prepareSplit,validateSplit}=await load('split-backup.mjs');const {hashBlob}=await load('source-store.mjs');
 const folderId='folder-fixture',token='fixture-token',origin='https://app.invalid';
 const text=new Blob(['TXT-READER-LOCAL-BACKUP/1\nfixture']),payload=new Blob([text,await hashBlob(text)]);
-async function fixture(){const stage={count:1,bytes:payload.size,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){}};const p=await prepareSplit({prepare:async()=>stage,sources:async()=>[]});try{return [await p.nextPart(),await p.nextPart()];}finally{await p.cleanup();}}
+async function fixture(){const stage={count:1,bytes:payload.size,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){}};const p=await prepareSplit({metadata:async()=>null,prepare:async()=>stage,sources:async()=>[]});try{return [await p.nextPart(),await p.nextPart()];}finally{await p.cleanup();}}
 const files=await fixture(),name=files[0].name,manifestName=files[1].name;
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status});
 function storage(provider){const objects=new Map(),sessions=new Map(),calls=[];let next=0,lose=false,hide=false,duplicate=false,badEndpoint=false,invalidFolder=false;
@@ -42,7 +42,7 @@ for(const p of ['google','onedrive']){
  // Wrong passphrase and changed stored bytes cannot publish new files.
  await assert.rejects(session(p,s,'incorrect passphrase').upload(files),/authentication/);assert.equal(s.objects.size,2);
  const lost=storage(p);lost.lose=true;let cleanup=0;const direct=session(p,lost);const stage={count:1,bytes:payload.size,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){cleanup++;}};
- const r=await direct.uploadDirect({prepare:args=>prepareSplit({...args,prepare:async()=>stage,sources:async()=>[]})});assert.equal(r.retries,1);assert.equal(r.skipped,1);assert.equal(cleanup,1);assert.equal(lost.objects.size,2);assert.equal(lost.calls.filter(c=>c.url.includes('generateIds')).length,p==='google'?2:0);
+ const r=await direct.uploadDirect({prepare:args=>prepareSplit({...args,metadata:async()=>null,prepare:async()=>stage,sources:async()=>[]})});assert.equal(r.retries,1);assert.equal(r.skipped,1);assert.equal(cleanup,1);assert.equal(lost.objects.size,2);assert.equal(lost.calls.filter(c=>c.url.includes('generateIds')).length,p==='google'?2:0);
  const bad=storage(p);bad.badEndpoint=true;await assert.rejects(session(p,bad).upload(files),/Unexpected cloud/);assert(!bad.calls.some(c=>c.url.includes('attacker.invalid')));assert.equal(bad.objects.size,0);
  const folder=storage(p);folder.invalidFolder=true;await assert.rejects(session(p,folder).upload(files),/folder ID/);assert.equal(folder.calls.length,1);
  const a=adapter(p,s);for(const url of ['https://attacker.invalid/'+name,directory+'../'+name,directory+name+'?token=x',directory+'arbitrary'])await assert.rejects(a({url,method:'GET'}));await assert.rejects(a({url:directory+name,method:'DELETE'}));await assert.rejects(a({url:directory+manifestName,method:'PUT',body:new Blob([new Uint8Array(3*1024**2)])}));

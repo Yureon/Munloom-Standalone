@@ -226,7 +226,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  const leave=()=>{checkpoint();revoked=true;releaseOnce();if(dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
  dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
- dialog.append(close,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
+ const toolbar=document.createElement('header');toolbar.className='standalone-reader-toolbar';const caption=document.createElement('span');caption.className='standalone-reader-title';caption.dataset.userContent='';caption.textContent=file.name;toolbar.append(close,caption);dialog.append(toolbar,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record){
  if(record.kind==='linked'){

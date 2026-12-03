@@ -152,8 +152,81 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 
 /* Source-aware catalog: keep title, storage kind and actions legible without
    inventing local book records for external content. */
-.standalone-unified-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .6rem;padding:.65rem .2rem}
-.standalone-unified-row > span{grid-column:1/-1;font-weight:600}
-.standalone-unified-row > small{min-width:0;overflow-wrap:anywhere;color:var(--text2,currentColor);font-size:.78rem}
-.standalone-unified-row > button{min-height:40px;justify-self:end}
-.standalone-unified-row > [data-unified-copy]{grid-column:1/-1}
+
+/* Main shelf source view: native catalog stays mounted and owns its own
+   actions/state. Never insert external IDs into the common catalog. */
+.standalone-main-shelf[hidden]{display:none!important}
+.standalone-main-shelf{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px max(12px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header{position:relative!important;inset:auto!important;flex:none;}
+body[data-client-profile="library"][data-standalone-main-active] :is(#novel-list,#library-view-tabs,#library-scope-tabs,.library-shelf-status-row,#library-active-filters,#library-quick-list,#folder-bulk-actions,#library-title-jump-trigger,#library-header-lock,#search,#search-history-box){display:none!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"heading" "search"!important;row-gap:6px!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{max-height:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;overflow:visible!important}
+.standalone-main-query{flex:1 1 0;min-width:0;min-height:40px;padding:.55rem .75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.standalone-search-all[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.standalone-main-shelf .standalone-source-panel{padding:0;border:0;min-width:0}
+.standalone-main-shelf .standalone-source-panel>summary{display:none}
+.standalone-main-shelf .standalone-source-panel>p{margin:.35rem 0;color:var(--text2);font-size:.8rem}
+.standalone-main-shelf button:disabled{opacity:.55;cursor:default}
+.standalone-main-shelf .standalone-unified-policy{border-inline-start:3px solid var(--accent);padding-inline-start:.6rem}
+
+.standalone-main-shelf .standalone-unified-empty{grid-column:1/-1;min-height:180px}
+
+/* Shared local cover renderer owns lazy reads and object URLs. External
+   rows have a local placeholder only; do not fetch remote cover URLs. */
+.standalone-source-panel>[data-unified-scope]{max-width:100%;min-width:0;color:inherit;background:var(--surface,var(--bg));border:1px solid var(--border);border-radius:5px;padding:.45rem}
+
+/* Stage 57: native empty-shelf actions and data settings cards. */
+.library-empty-actions [data-standalone-empty-action]{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.library-empty-actions .standalone-empty-primary{border-color:var(--accent);font-weight:700;}
+.standalone-settings-card{min-width:0;}
+.standalone-settings-card .data-adv-card-title{margin:0;}
+.standalone-settings-card button{white-space:normal;overflow-wrap:anywhere;}
+
+/* Purpose first, then storage destination. A hidden group keeps its active job. */
+.standalone-backup-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.55rem 0}
+.standalone-backup-destinations button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.standalone-backup-destinations button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
+.standalone-backup-subgroup{margin-top:.65rem}
+.standalone-backup-subgroup form{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin:.6rem 0;min-width:0}
+.standalone-backup-subgroup :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:.55rem;color:inherit;background:var(--bg,#fff);border:1px solid var(--border,#8885);border-radius:6px}
+.standalone-backup-subgroup label{min-width:0;overflow-wrap:anywhere}
+.standalone-backup-subgroup :is(button,summary){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.standalone-backup-subgroup summary{padding:.45rem .2rem;box-sizing:border-box}
+.standalone-backup-subgroup progress{max-width:100%}
+.standalone-backup-group > [data-standalone-ordinary-backup]{width:100%;min-height:44px;white-space:normal}
+
+/* Shelf-only external annotations use the normal metadata form treatment. */
+.standalone-external-info form{display:grid;gap:.65rem;min-width:0}
+.standalone-external-info form>label{display:grid;gap:.25rem;min-width:0}
+.standalone-external-info form>label[hidden]{display:none}
+.standalone-external-info input:not([type=checkbox]),.standalone-external-info select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.standalone-external-info p{overflow-wrap:anywhere}
+.standalone-external-info .local-metadata-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem}
+
+/* Native card renderer and density/layout CSS shared by both shelves. */
+.standalone-unified-results{min-width:0;margin-top:.65rem}
+.standalone-unified-entry{display:flex;flex-direction:column;min-width:0;gap:4px}
+.standalone-unified-entry .library-shelf-card{width:100%;box-sizing:border-box}
+.standalone-unified-footer{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-width:0;color:var(--text2);font-size:.78rem;overflow-wrap:anywhere}
+.standalone-unified-footer button{min-height:40px;white-space:normal;max-width:100%}
+.standalone-unified-results>.standalone-unified-empty{grid-column:1/-1}
+.standalone-unified-results>[type=button]{grid-column:1/-1;min-height:40px}
+.standalone-workspace .standalone-unified-results{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))}
+.standalone-main-shelf .standalone-unified-results{width:min(1180px,100%);margin-inline:auto}
+.standalone-metadata-cleanup-list{max-height:12rem;overflow:auto;overflow-wrap:anywhere}
+
+/* Stage 61: one visual language for the source-aware shelf and reader chrome.
+   The fixed toolbar reservation also bounds the non-canonical preview. */
+.standalone-unified-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:.5rem 0;min-width:0}
+.standalone-unified-controls :is(select,button),.standalone-unified-paging button{min-height:44px;min-width:0;max-width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--border,#8885);border-radius:10px;background:var(--surface,var(--bg));color:var(--text);font:700 .8rem/1.3 var(--font-ui,system-ui);white-space:normal;overflow-wrap:anywhere}
+.standalone-unified-controls select{flex:1 1 7rem}.standalone-unified-controls button{flex:0 1 auto}
+.standalone-unified-controls :is(select,button):focus-visible,.standalone-unified-paging button:focus-visible,.standalone-reader-toolbar button:focus-visible{outline:2px solid var(--accent2,var(--accent,currentColor));outline-offset:2px}
+.standalone-unified-paging{display:flex;justify-content:center;gap:8px;margin:12px 0;min-width:0}.standalone-unified-paging[hidden]{display:none}
+.standalone-unified-paging button{min-width:88px}
+.standalone-main-shelf [data-standalone-unified]>[role=status]{scroll-margin-top:8px;font-variant-numeric:tabular-nums}
+.standalone-temporary{--standalone-reader-chrome:3.4rem}
+.standalone-reader-toolbar{height:var(--standalone-reader-chrome);flex:0 0 var(--standalone-reader-chrome);min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--border,#8885);background:var(--surface,var(--bg,#fff));color:var(--text,#222);font:700 .85rem/1.3 var(--font-ui,system-ui)}
+.standalone-reader-toolbar button{min-height:40px;min-width:0;max-width:55%;padding:4px 10px;border-radius:10px;background:var(--bg2,var(--surface));white-space:normal;overflow-wrap:anywhere;font:inherit;line-height:1.15}
+.standalone-reader-title{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.standalone-early-engine,.standalone-text-scan[data-indexed-reading=true]{top:var(--standalone-reader-chrome,3.4rem)}
+@media(max-width:480px){.standalone-unified-controls select{flex:1 1 calc(50% - 6px)}.standalone-unified-controls button{flex:1 1 100%}}

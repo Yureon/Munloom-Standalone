@@ -64,6 +64,19 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
             wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
+            # Stage 57: empty shelves use the ordinary importer and remote browser.
+            empty_import=page.locator('#novel-list [data-standalone-empty-action=import]')
+            empty_import.wait_for(timeout=15000)
+            empty_import.click()
+            empty_dialog=page.locator('.local-import-dialog[open]');empty_dialog.wait_for(timeout=15000)
+            assert empty_dialog.locator('#local-import-view-import').is_visible()
+            empty_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            empty_dialog.wait_for(state='detached',timeout=15000)
+            page.locator('#novel-list [data-standalone-empty-action=remote]').click()
+            remote_empty=page.locator('.standalone-remote-library[open]');remote_empty.wait_for(timeout=15000)
+            remote_empty.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            remote_empty.wait_for(state='detached',timeout=15000)
+            print(json.dumps({'phase':'stage57-empty-shelf-entry','browser':args.browser}),flush=True)
             # Stage 53: the native shelf header contains no duplicate management panel.
             workspace=page.locator('[data-standalone-workspace]')
             assert workspace.count()==1 and workspace.is_hidden()
@@ -74,10 +87,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert geometry['outside'] and geometry['status']<=100 and geometry['shelf']>0 and not geometry['overflow'] and geometry['search']>=80 and geometry['all']>=40,(width,height,geometry)
             page.set_viewport_size({'width':820,'height':1180})
             page.locator('[data-standalone-search-all]').click()
-            assert workspace.is_visible() and workspace.locator('[data-standalone-unified]').get_attribute('open') is not None
-            assert workspace.locator('.standalone-backup-group').get_attribute('open') is None
-            assert workspace.evaluate('el=>el.getBoundingClientRect().height<=innerHeight-10 && el.getBoundingClientRect().width<=innerWidth-10')
-            close_workspace(page)
+            main_shelf=page.locator('[data-standalone-main-shelf]')
+            assert main_shelf.is_visible() and workspace.is_hidden()
+            assert main_shelf.locator('[data-standalone-unified]').get_attribute('open') is not None
+            assert page.locator('#novel-list').is_hidden() and page.locator('#search').is_hidden()
+            assert page.locator('.standalone-main-query').is_visible()
+            for width,height in [(1799,832),(820,1180),(390,844),(360,640)]:
+                page.set_viewport_size({'width':width,'height':height})
+                assert main_shelf.evaluate('el=>el.getBoundingClientRect().height>80 && el.scrollWidth<=el.clientWidth+2'),(width,height)
+            page.set_viewport_size({'width':820,'height':1180})
+            page.locator('[data-standalone-search-all]').click()
+            assert main_shelf.is_hidden() and page.locator('#novel-list').is_visible()
             wait_condition(page,'document.activeElement?.hasAttribute("data-standalone-search-all")',timeout=5000)
             page.locator('#library-toolbar-menu-btn').click()
             native_menu=page.locator('.control-toolbar-menu[open]')
@@ -122,13 +142,22 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             menu_action(page,'backup')
             wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
             assert backup_group.locator('.standalone-backup-subgroup').count()==3
-            assert backup_group.locator('.standalone-source-panel').count()==9
-            # Stage 34: same nine panels, purpose views and a real staged job
+            assert backup_group.locator('.standalone-source-panel').count()==11
+            # Stage 34: all eleven panels, purpose views and a real staged job
             # that can be cancelled while its parent menu is collapsed.
-            for purpose,count in [('restore',6),('sync',3),('jobs',0),('backup',6)]:
+            for purpose,count in [('restore',3),('sync',4),('jobs',0),('backup',3)]:
                 backup_group.locator(f'[data-backup-view={purpose}]').click()
                 assert backup_group.locator('.standalone-source-panel:visible').count()==count,(purpose,count)
                 assert backup_group.locator(f'[data-backup-view={purpose}]').get_attribute('aria-pressed')=='true'
+                if purpose in ('restore','backup'):
+                    backup_group.locator('[data-backup-destination=remote]').click()
+                    assert backup_group.locator('.standalone-source-panel:visible').count()==4
+                    assert backup_group.locator('[data-standalone-ordinary-backup]').is_hidden()
+                    backup_group.locator('[data-backup-destination=local]').click()
+                    assert backup_group.locator('.standalone-source-panel:visible').count()==3
+            backup_group.locator('[data-backup-view=sync]').click()
+            policy=page.evaluate("""async base=>{const {syncDialogAllowsRun}=await import(base+'portable-sync.mjs');const owner=document.querySelector('[data-backup-group=sync] details'),other=document.createElement('dialog');owner.open=true;const auto=syncDialogAllowsRun(owner),manual=syncDialogAllowsRun(owner,{manual:true});document.body.append(other);other.showModal();const blocked=!syncDialogAllowsRun(owner,{manual:true});other.close();other.remove();owner.open=false;return {auto,manual,blocked};}""",base)
+            assert policy=={'auto':False,'manual':True,'blocked':True},policy
             backup_group.locator('[data-backup-view=restore]').click()
             ordinary_backup=backup_group.locator('[data-standalone-ordinary-backup]');ordinary_backup.click()
             common_backup=page.locator('.local-import-dialog[open]');common_backup.wait_for(timeout=15000)
@@ -140,6 +169,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             local_split.locator('[data-backup-purpose=backup]').first.click()
             monitor=page.locator('[data-standalone-jobs]');monitor.wait_for(timeout=15000)
             wait_condition(page,'!document.querySelectorAll("[data-standalone-local-split] [data-backup-purpose=backup]")[1]?.disabled && Number(document.querySelector("[data-standalone-jobs] progress")?.max)>1 && document.querySelector("[data-standalone-jobs] progress")?.hasAttribute("value")',timeout=45000)
+            backup_group.locator('[data-backup-destination=remote]').click()
+            assert local_split.is_hidden() and local_split.get_attribute('open') is not None
+            assert monitor.locator('[data-backup-job-cancel]').is_enabled()
             backup_group.locator(':scope > summary').click()
             assert monitor.is_visible() and monitor.locator('[data-backup-job-cancel]').is_enabled()
             close_workspace(page)
@@ -147,25 +179,32 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             menu_action(page,'jobs')
             assert monitor.is_visible() and monitor.locator('[data-backup-job-cancel]').is_enabled()
             monitor.locator('[data-backup-job-open]').click()
-            assert local_split.get_attribute('open') is not None
+            assert local_split.get_attribute('open') is not None and local_split.is_visible()
             backup_group.locator(':scope > summary').click()
             monitor.locator('[data-backup-job-cancel]').click()
             wait_condition(page,'!document.querySelector("[data-standalone-jobs] [data-backup-job-dismiss]").hidden',timeout=45000)
             monitor.locator('[data-backup-job-dismiss]').click();monitor.wait_for(state='hidden',timeout=10000)
             backup_group.locator(':scope > summary').click();local_split.locator('summary').click()
-            assert backup_group.locator('.standalone-source-panel').count()==9
-            print(json.dumps({'phase':'stage34-backup-purpose-monitor','browser':args.browser,'panels':9,'cancelWhileCollapsed':True}),flush=True)
+            assert backup_group.locator('.standalone-source-panel').count()==11
+            print(json.dumps({'phase':'stage34-backup-purpose-monitor','browser':args.browser,'panels':11,'cancelWhileCollapsed':True}),flush=True)
             # Stage 23: real browser File/Blob and crypto with a create-only mock
             # storage endpoint. No actual account or remote writes.
+            backup_group.locator('[data-backup-destination=remote]').click()
             split_panel=backup_group.locator('[data-standalone-remote-split]')
             split_panel.locator('summary').click()
             assert split_panel.locator('input[type=file]').is_visible()
             assert split_panel.locator('input[type=file]').get_attribute('multiple') is not None
+            backup_group.locator('[data-backup-view=restore]').click()
+            assert split_panel.locator('[data-split-checkpoint-delete]').is_hidden()
+            assert split_panel.locator('[data-split-checkpoint-prepare]').is_hidden()
+            assert split_panel.locator('input[type=file]').is_hidden()
+            assert split_panel.locator('[data-backup-purpose=restore]').first.is_visible()
+            backup_group.locator('[data-backup-view=backup]').click()
             split_panel.locator('summary').click()
             stage23=page.evaluate("""async base=>{
               const {prepareSplit,validateSplit}=await import(base+'split-backup.mjs'),{createSplitTransfer}=await import(base+'remote-split.mjs'),{hashBlob}=await import(base+'source-store.mjs');
               const body=new Blob(['TXT-READER-LOCAL-BACKUP/1\\nfixture']),payload=new Blob([body,await hashBlob(body)]),stage={count:1,bytes:payload.size,stream(){return payload.stream();},isComplete(){return true;},async cleanup(){}};
-              const prepared=await prepareSplit({prepare:async()=>stage,sources:async()=>[]});const part=await prepared.nextPart(),manifest=await prepared.nextPart();await prepared.cleanup();
+              const prepared=await prepareSplit({metadata:async()=>null,prepare:async()=>stage,sources:async()=>[]});const part=await prepared.nextPart(),manifest=await prepared.nextPart();await prepared.cleanup();
               const remote=new Map(),calls=[];let lost=true;const transfer=async({url,method,body})=>{calls.push({url,method});if(method==='GET')return remote.has(url)?new Response(remote.get(url)):new Response(null,{status:404});if(remote.has(url))return new Response(null,{status:412});remote.set(url,body);if(lost){lost=false;throw Error('fixture response lost');}return new Response(null,{status:201});};
               const session=()=>createSplitTransfer({directory:'https://fixture.invalid/backup/',origin:location.origin,transfer,passphrase:'browser fixture passphrase'});let interrupted=false;try{await session().upload([part,manifest]);}catch(e){interrupted=String(e.message).includes('response lost');}
               const result=await session().upload([manifest,part]),download=await session().manifest(result.set),f=await session().part(result.set,0);await validateSplit([download.file,f]);
@@ -219,7 +258,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             stage40_fixture="""async ({base,expired})=>{
               const {createSplitCheckpoint,splitCheckpointStorage}=await import(base+'split-checkpoint.mjs'),{createSplitTransfer}=await import(base+'remote-split.mjs'),{createCloudSplitAdapter,CLOUD_SPLIT_DIRECTORY}=await import(base+'cloud-split.mjs'),{prepareSplit}=await import(base+'split-backup.mjs'),{hashBlob}=await import(base+'source-store.mjs');
               if(!navigator.locks?.request)return {supported:false};
-              const body=new Blob([new Uint8Array(1024*1024).fill(97)]),prepare=({signal})=>prepareSplit({signal,sources:async()=>[],prepare:async()=>({count:1,bytes:body.size,stream:()=>body.stream(),isComplete:()=>true,async cleanup(){}})}),fresh=()=>createSplitCheckpoint({prepare});
+              const body=new Blob([new Uint8Array(1024*1024).fill(97)]),prepare=({signal})=>prepareSplit({metadata:async()=>null,signal,sources:async()=>[],prepare:async()=>({count:1,bytes:body.size,stream:()=>body.stream(),isComplete:()=>true,async cleanup(){}})}),fresh=()=>createSplitCheckpoint({prepare});
               const first=fresh(),ac=new AbortController(),sessions=new Map(),objects=new Map(),folderId='folder-fixture',target='fixture account and folder',passphrase='browser fixture passphrase';let serial=0,interrupted=false,resumed=false,approvals=0,restarted=false;
               const json=(value,status=200)=>new Response(JSON.stringify(value),{status}),missing=()=>new Response(null,{status:404});
               const fetcher=async(url,init)=>{const u=new URL(url);init.signal?.throwIfAborted();
@@ -254,7 +293,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage50-expired-upload-session','browser':args.browser,**stage50}),flush=True)
 
             backup_group.locator(':scope > summary').click();backup_group.locator(':scope > summary').click()
-            assert backup_group.locator('.standalone-source-panel').count()==9
+            assert backup_group.locator('.standalone-source-panel').count()==11
             backup_group.locator(':scope > summary').click()
             connected=page.locator('.standalone-source-panel').first
             fixture_tokens=page.evaluate("""async base=>{const m=await import(base+'source-store.mjs'),tokens=[];for(let i=0;i<105;i++){const token=m.newToken();tokens.push(token);await m.saveSource({token,kind:'folder',name:'Shelf fixture '+i,createdAt:i});}return tokens;}""",base)
@@ -501,9 +540,32 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert page.locator(control).is_disabled() and page.locator(control).is_hidden()
             assert page.locator('#settings-tab-data strong').inner_text() in ('데이터','Data')
             page.locator('#settings-tab-data').click()
+            assert page.locator('#settings-adult-tags-card').is_visible()
+            page.locator('#settings-adult-tags-open').click()
+            assert page.locator('#settings-adult-tags-panel').is_visible()
+            wait_condition(page,'document.querySelector("#settings-adult-tags-input")?.disabled === false',timeout=15000)
+            page.locator('#settings-adult-tags-close').click()
+            assert page.locator('#settings-adult-tags-overlay').is_hidden()
+            assert page.locator('#settings-server-restart-btn').is_hidden()
+            assert page.locator('#settings-library-refresh-btn').is_hidden()
+            assert page.locator('[data-standalone-settings-status]').is_visible()
+            page.locator('[data-standalone-settings-storage]').click()
+            storage_dialog=page.locator('.local-import-dialog[open]');storage_dialog.wait_for(timeout=15000)
+            assert storage_dialog.locator('#local-import-view-storage').is_visible()
+            storage_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            storage_dialog.wait_for(state='detached',timeout=15000)
+            page.locator('[data-standalone-settings-sources]').click()
+            assert workspace.is_visible() and workspace.locator('.standalone-source-panel').first.get_attribute('open') is not None
+            close_workspace(page)
+            assert page.locator('[data-standalone-settings-backup]').count()==1
             page.locator('[data-standalone-settings-backup]').click()
             assert workspace.is_visible() and workspace.locator('.standalone-backup-group').get_attribute('open') is not None
             close_workspace(page)
+            for action,purpose in [('restore','restore'),('sync','sync')]:
+                page.locator(f'[data-standalone-settings-{action}]').click()
+                assert workspace.is_visible()
+                assert workspace.locator('.standalone-backup-group').get_attribute('data-backup-purpose')==purpose
+                close_workspace(page)
             page.locator('#settings-close').click()
             wait_condition(page, '!document.querySelector("#settings-panel")?.classList.contains("open")',timeout=15000)
             print(json.dumps({'phase':'stage17-import-and-settings','browser':args.browser}),flush=True)
@@ -524,24 +586,83 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
             search.locator('[data-unified-filter]').select_option('remote')
 
-            search.locator('.standalone-source-row button').first.click(timeout=15000)
+            search.locator('[data-unified-kind=remote]').locator('[data-unified-open]').first.click(timeout=15000)
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             assert page.locator('[data-remote-profiles]').input_value()==profile_id
             assert page.locator('[data-remote-secret]').input_value()==''
             page.locator('.standalone-remote-library').get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             page.locator('.standalone-remote-library').wait_for(state='detached',timeout=10000)
+            # Stage 59: use the actual registered remote revision and real IDB.
+            external_card=search.locator('[data-unified-kind=remote]').filter(has_text='Stage10 Remote Fixture').first
+            external_card.locator('[data-unified-info]').click(timeout=15000)
+            external_info=page.locator('.standalone-external-info[open]');external_info.wait_for(timeout=15000)
+            enter_text(external_info.locator('[name=title]'),'Stage59 Alias')
+            enter_text(external_info.locator('[name=author]'),'Stage59 Author')
+            enter_text(external_info.locator('[name=tags]'),'Stage59 Tag')
+            external_info.locator('[name=rating]').select_option('general')
+            # 1x1 valid PNG; no network or provider calls are needed.
+            import base64
+            png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD1sAAAAASUVORK5CYII=')
+            external_info.locator('[name=cover]').set_input_files({'name':'cover.png','mimeType':'image/png','buffer':png})
+            external_info.locator('button[type=submit]').click()
+            external_info.wait_for(state='detached',timeout=15000)
+            alias=search.locator('[data-unified-kind=remote]').filter(has_text='Stage59 Alias').first
+            alias.wait_for(timeout=15000)
+            assert 'Stage59 Author' in alias.text_content() and 'Stage59 Tag' in alias.text_content()
+            cover=alias.locator('img[data-local-cover-id]');key=cover.get_attribute('data-local-cover-id');assert key.startswith('external:remote:')
+            # Confirm separate header/blob storage, stale writer rejection,
+            # and no accidental alteration of the saved remote revision.
+            stored=page.evaluate("""async ({base,key})=>{const m=await import(base+'external-metadata.mjs');const a=await m.getExternalMetadata(key);const blob=await m.getExternalCover(key,{coverKey:a.coverRevision});let stale=false;try{await m.saveExternalMetadata(key,{title:'Stale',author:'',tags:[],rating:'adult'});}catch(e){stale=/changed in another window/.test(e.message);}return {title:a.title,rating:a.rating,hasCover:a.hasCover,bytes:blob?.size,stale,wrongRevision:await m.getExternalCover(key,{coverKey:'wrong'})===null};}""",{'base':base,'key':key})
+            assert stored=={'title':'Stage59 Alias','rating':'general','hasCover':True,'bytes':len(png),'stale':True,'wrongRevision':True},stored
+            # Stage 60: the same native card renderer, separate mutation routes,
+            # and actual IndexedDB round trip of the fixture annotation and cover.
+            assert alias.locator('.library-shelf-card .library-shelf-open-btn').count()==1
+            assert alias.locator('[data-novel-id],[data-library-shelf-action]').count()==0
+            result=page.evaluate("""async ({base,key})=>{const m=await import(base+'external-metadata.mjs'),t=await import(base+'external-metadata-transfer.mjs');const a=await m.getExternalMetadata(key),snapshot=await t.makeExternalMetadataSnapshot(),entries=await t.unpackExternalMetadata(snapshot),entry=entries.find(e=>e.row.id===key);if(!entry)throw Error('Missing annotation');const removed=await m.deleteExternalMetadataPreview([a]);const restored=await t.restoreExternalMetadataSnapshot(snapshot);const b=await m.getExternalMetadata(key);const cover=await m.getExternalCover(key,{coverKey:b.coverRevision});const newer={...entry,row:{...entry.row,updatedAt:b.updatedAt+1,revision:crypto.randomUUID()}};const merged=await m.mergeExternalMetadata([newer],{newer:true});const stale=await m.deleteExternalMetadataPreview([b]);return {removed,restored:restored.metadata.added,bytes:cover.size,title:b.title,updated:merged.updated,stale};}""",{'base':base,'key':key})
+            assert result['removed']==1 and result['restored']>=1 and result['bytes']==len(png) and result['title']=='Stage59 Alias' and result['updated']==1 and result['stale']==0,result
+            print(json.dumps({'phase':'stage60-external-metadata-transfer','browser':args.browser,**result}),flush=True)
+            enter_text(query,'Stage59 Alias');alias.wait_for(timeout=15000)
+            alias.locator('[data-unified-info]').click();external_info.wait_for(timeout=15000)
+            assert external_info.locator('[name=title]').input_value()=='Stage59 Alias'
+            external_info.get_by_role('button',name='초기화',exact=True).click()
+            external_info.locator('button[type=submit]').click();external_info.wait_for(state='detached',timeout=15000)
+            wait_condition(page,'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
+            reset=page.evaluate("""async ({base,key})=>{const m=await import(base+'external-metadata.mjs'),row=await m.getExternalMetadata(key);return {title:row.title,rating:row.rating,hasCover:row.hasCover};}""",{'base':base,'key':key})
+            assert reset=={'title':'','rating':'unknown','hasCover':False},reset
+            print(json.dumps({'phase':'stage59-external-metadata','browser':args.browser,'storedHeader':True,'coverBlob':True,'staleWriterRejected':True,'reset':True}),flush=True)
             # Stage 35: a saved index is searchable without connecting or downloading.
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const {createRemoteIndexStore,indexIdentity}=await import(base+'remote-index.mjs');const p=createProfileStore().load().profiles.find(p=>p.id===id);await createRemoteIndexStore().put(p,{schema:1,identity:indexIdentity(p,location.origin),at:Date.now(),truncated:true,pages:1,rows:[{name:'Stage35 Indexed Fixture.txt',key:'https://fixture.invalid/books/indexed.txt',trail:[],path:'/books/',size:20,readable:true}]});}""",{'base':base,'id':profile_id})
             search.locator('[data-unified-filter]').select_option('remote-index')
             enter_text(query, 'Stage35 Indexed Fixture')
             indexed=search.locator('[data-unified-kind=remote-index]')
             indexed.wait_for(timeout=15000)
-            indexed.get_by_role('button').click(timeout=15000)
+            indexed.locator('[data-unified-open]').click(timeout=15000)
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             assert page.locator('[data-remote-profiles]').input_value()==profile_id
             assert page.locator('[data-remote-secret]').input_value()==''
             page.locator('.standalone-remote-library').get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             page.locator('.standalone-remote-library').wait_for(state='detached',timeout=10000)
+            # Stage 55: same saved index in the main shelf, with one catalog
+            # and fail-closed unknown adult classification. Restore the user's
+            # display setting before the remaining regression fixtures.
+            close_workspace(page)
+            page.locator('[data-standalone-search-all]').click()
+            main_shelf=page.locator('[data-standalone-main-shelf]')
+            main_shelf.locator('[data-unified-filter]').select_option('remote-all')
+            main_shelf.locator('[data-unified-kind=remote-index]').filter(has_text='Stage35 Indexed Fixture').wait_for(timeout=15000)
+            adult=page.locator('#library-adult-toggle')
+            assert adult.get_attribute('aria-checked')=='true'
+            adult.click()
+            wait_condition(page, 'document.querySelector("#library-adult-toggle")?.getAttribute("aria-checked") === "false" && !document.querySelector(".standalone-unified-policy")?.hidden && document.querySelectorAll("[data-standalone-main-shelf] [data-unified-kind]").length === 0',timeout=15000)
+            adult.click()
+            main_shelf.locator('[data-unified-kind=remote-index]').filter(has_text='Stage35 Indexed Fixture').wait_for(timeout=15000)
+            page.locator('[data-standalone-search-all]').click()
+            menu_action(page,'search');search=page.locator('[data-standalone-unified]');search.locator('[data-unified-filter]').select_option('remote-index')
+            query=search.locator('input[type=search]')
+            # Use the existing trusted input sequence, including re-lock after blur.
+            query.click();query.press('ControlOrMeta+a');query.press('Backspace');query.press_sequentially('Stage35 Indexed Fixture')
+            search.locator('[data-unified-kind=remote-index]').wait_for(timeout=15000)
+            print(json.dumps({'phase':'stage55-main-shelf-remote-adult-policy','browser':args.browser,'sameCatalog':True,'remoteIndexVisible':True,'unknownHidden':True,'policyRestored':True}),flush=True)
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const {createRemoteIndexStore}=await import(base+'remote-index.mjs');const p=createProfileStore().load().profiles.find(p=>p.id===id);await createRemoteIndexStore().remove(p);}""",{'base':base,'id':profile_id})
             wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
             print(json.dumps({'phase':'stage35-unified-remote-index','browser':args.browser,'storedIndex':True,'removedIndexExcluded':True,'reauthRequired':True}),flush=True)
@@ -576,7 +697,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             saved=child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted");return r.snapshot.globalBlockIndex; }')
             reader_evidence['savedBlock']=saved
             assert isinstance(saved,(int,float)) and abs(saved-40)<=2,saved
-            page.locator('.standalone-temporary > button').click()
+            page.locator('.standalone-reader-toolbar > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             reader_evidence['persistedBlock']=page.evaluate("""async ({base,id})=>{const {loadLocalState}=await import(base+'scripts/rebuild/local/library-store.mjs');const s=await loadLocalState('reader-state');return s?.shared?.progress?.byNovel?.[id]?.globalBlockIndex??null;}""",{'base':base,'id':'local-'+remote['token']})
             assert reader_evidence['persistedBlock'] is not None and abs(reader_evidence['persistedBlock']-saved)<=2,reader_evidence
@@ -593,7 +714,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 reader_evidence['finalBlock']=child.evaluate('window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex')
                 print(json.dumps({'phase':'remote-progress-reopen',**reader_evidence}),flush=True)
             assert child.evaluate('window.TxtReaderRebuild.state.current.novel.id')=='local-'+remote['token']
-            page.locator('.standalone-temporary > button').click()
+            page.locator('.standalone-reader-toolbar > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             print(json.dumps({'phase':'remote-library-parser-and-reader','browser':args.browser,'stableReopen':True,'savedBlock':saved,'liveProvider':False}),flush=True)
             # Stage 16: the exact confirmed remote revision appears in the
@@ -608,11 +729,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Temporary file stays in the owning document; no durable shelf entry.
             page.locator('.standalone-source-panel summary').first.click()
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Temporary-test.txt','mimeType':'text/plain','buffer':('EP.1: Temp\n'+'Temporary text only.\n'*120).encode()})
+            toolbar=page.locator('.standalone-reader-toolbar');toolbar.wait_for(timeout=15000)
+            assert toolbar.locator('.standalone-reader-title').inner_text()=='Temporary-test.txt'
+            assert toolbar.locator('button').is_visible()
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Temporary-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Temporary text only")',timeout=45000)
-            page.locator('.standalone-temporary > button').click()
+            page.locator('.standalone-reader-toolbar > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
             assert not page.get_by_text('Temporary-test',exact=True).count()
@@ -625,7 +749,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Linked permission fixture")',timeout=45000)
             assert page.evaluate('window.__stage54Grant')=={'prompts':1,'queries':0}
             assert page.evaluate("""token=>window.__munloomTemporarySource(window,token)===null""",linked)
-            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
+            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
             print(json.dumps({'phase':'stage54-linked-permission-session','browser':args.browser,'mockPicker':True,'actualReader':True}),flush=True)
             # A real archive is passed directly into the same volatile reader.
@@ -645,7 +769,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
-            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             # Range EPUB uses the actual DOMParser and cross-frame common reader.
             with zipfile.ZipFile(io.BytesIO(epub)) as z:
                 entries={name:z.read(name) for name in z.namelist()}
@@ -659,14 +783,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
-            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stage9_stats=page.evaluate('window.__stage9Stats');assert stage9_stats['bytes']<len(expanded)//2 and stage9_stats['closed']==1,stage9_stats
             print(json.dumps({'phase':'stage9-epub-range-and-profile','browser':args.browser,**stage9_stats}),flush=True)
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Direct.cbz','mimeType':'application/vnd.comicbook+zip','buffer':zipped({'01.png':png,'02.png':png})})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.isComic === true && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             print(json.dumps({'phase':'direct-archive-render','browser':args.browser,'epub':True,'cbz':True}),flush=True)
             # Cross-frame range resource: real browser parser, real image bytes,
             # no external requests. A larger unused page proves partial transfer.
@@ -681,7 +805,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, '(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+range_token,timeout=45000)
             wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stats=page.evaluate('window.__stage7RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
             print(json.dumps({'phase':'remote-range-cross-frame-render','browser':args.browser,'requestedBytes':stats['bytes'],'archiveBytes':len(archive),'closed':True}),flush=True)
 
@@ -853,7 +977,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert not scan_panel.locator('pre').text_content()
                     print(json.dumps({'phase':'stage29-progressive-preview','browser':args.browser,'prefixBytes':16384,'previewBeforeReader':True,'previewGrows':True,'scrollRetained':True,'canonicalReaderAfterScan':True}),flush=True)
                 if kind=='illustrated':wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-                page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+                page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
                 stats=page.evaluate('window.__stage8RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
                 if kind=='illustrated':assert stats['bytes']<len(content),stats
                 print(json.dumps({'phase':'stage8-range-reader','mode':kind,'browser':args.browser,'requestedBytes':stats['bytes'],'sourceBytes':len(content),'closed':True}),flush=True)
@@ -868,7 +992,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               window.TxtReaderRebuild.standaloneOpenTemporary(resource,{token,release:()=>resource.close()});
             }""",base)
             wait_condition(page, 'document.querySelector(".standalone-text-scan progress")?.value === 262144 && window.__stage21Cancel?.active>0',timeout=45000)
-            page.locator('.standalone-temporary > button').click()
+            page.locator('.standalone-reader-toolbar > button').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             wait_condition(page, 'window.__stage21Cancel?.active===0 && window.__stage21Cancel?.closed===1 && !window.__munloomTemporaryTextProgress',timeout=15000)
             print(json.dumps({'phase':'stage21-preview-cancel','browser':args.browser}),flush=True)
@@ -966,10 +1090,35 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert search.locator('input[type=search]').input_value()==''
             search.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf').wait_for(timeout=15000)
             close_workspace(page)
-            card.locator('.library-shelf-open-btn').click();page.wait_for_url('**/local-reader.html?**',timeout=45000)
+            page.locator('[data-standalone-search-all]').click()
+            main_shelf=page.locator('[data-standalone-main-shelf]')
+            main_shelf.locator('[data-unified-filter]').select_option('ordinary')
+            main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf');main_card.wait_for(timeout=15000)
+            assert main_card.get_attribute('data-unified-id')==stage54_id
+            assert main_shelf.locator('.standalone-unified-controls').is_visible()
+            # Check the production API path reuses the ordinary resident selection.
+            reused=page.evaluate("""async base=>{const app=window.TxtReaderRebuild,m=await import(base+'unified-search.mjs'),p=new URLSearchParams(),signal=new AbortController().signal;const first=await app.api.select(p,signal),before=app.api.selection.diagnostics();const second=await m.selectUnifiedOrdinary(app,signal),after=app.api.selection.diagnostics();return {sameRows:first.books===second.books,additionalTests:after.tested-before.tested};}""",base)
+            assert reused=={'sameRows':True,'additionalTests':0},reused
+            main_card.locator('[data-unified-favorite]').click()
+            wait_condition(page, '''id=>[...document.querySelectorAll("[data-unified-id]")].find(el=>el.dataset.unifiedId===id)?.querySelector("[data-unified-favorite]")?.getAttribute("aria-pressed")==="true"''',arg=stage54_id,timeout=15000)
+            main_shelf.locator('[data-unified-scope]').select_option('favorites')
+            main_card.wait_for(timeout=15000)
+            main_card.locator('[data-unified-favorite]').click()
+            wait_condition(page, '''id=>!window.TxtReaderRebuild?.state?.favorites?.has(id) && document.querySelector("[data-standalone-main-shelf] [role=status]")?.textContent!=="검색 중…" && ![...document.querySelectorAll("[data-unified-id]")].some(el=>el.dataset.unifiedId===id)''',arg=stage54_id,timeout=15000)
+            main_shelf.locator('[data-unified-scope]').select_option('all')
+            main_card.wait_for(timeout=15000)
+            assert main_card.locator('[data-unified-favorite]').get_attribute('aria-pressed')=='false'
+            main_card.locator('[data-unified-open]').click();page.wait_for_url('**/local-reader.html?**',timeout=45000)
             wait_condition(page, 'window.TxtReaderRebuild?.state?.current?.novel?.id === "'+stage54_id+'" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(page, 'document.querySelector("#content")?.textContent.includes("Saved shelf fixture")',timeout=45000)
             assert 'standaloneSource=' not in page.url
+            page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            # Keep the original native-card regression as well as the new path.
+            card=page.locator('.library-shelf-card').filter(has_text='Stage54 Shelf');card.wait_for(timeout=45000)
+            card.locator('.library-shelf-open-btn').click();page.wait_for_url('**/local-reader.html?**',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.state?.current?.novel?.id === "'+stage54_id+'" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(page, 'document.querySelector("#content")?.textContent.includes("Saved shelf fixture")',timeout=45000)
             page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
             wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
             print(json.dumps({'phase':'stage54-normal-import-shelf-read','browser':args.browser,'ordinaryRecord':True,'unifiedBrowse':True}),flush=True)
@@ -1024,7 +1173,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             search=page.locator('[data-standalone-unified]');search.locator('summary').click()
             search.locator('[data-unified-filter]').select_option('ordinary')
             offline_query=search.locator('input[type=search]');offline_query.click();offline_query.press_sequentially('Standalone-test')
-            search.locator('.standalone-source-row').filter(has_text='Standalone-test').first.wait_for(timeout=15000)
+            search.locator('[data-unified-kind=ordinary]').filter(has_text='Standalone-test').first.wait_for(timeout=15000)
             search.locator('summary').click()
             print(json.dumps({'phase':'stage18-offline-projected-search','browser':args.browser,'projected':True,'canceled':True}),flush=True)
             # First open in a new offline shelf document must load all deferred tools from the qualified static cache.
@@ -1032,7 +1181,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert offline_backup.get_attribute('data-standalone-backup')=='idle'
             offline_backup.locator(':scope > summary').click()
             wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
-            assert offline_backup.locator('.standalone-source-panel').count()==9
+            assert offline_backup.locator('.standalone-source-panel').count()==11
             # A locale not selected before host shutdown must still load from
             # the qualified offline asset set and update mounted controls.
             close_workspace(page)

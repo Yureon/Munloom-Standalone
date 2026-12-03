@@ -167,6 +167,7 @@ class TextEntry(unittest.TestCase):
         tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
-        self.assertEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='enter_text' for n in calls),5)
+        # Stage 59 adds three metadata fields and one alias search.
+        self.assertEqual(sum(isinstance(n.func,ast.Name) and n.func.id=='enter_text' for n in calls),9)
 
 if __name__=='__main__': unittest.main()

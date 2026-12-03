@@ -771,3 +771,138 @@ is revoked once. Copied reader URLs remain invalid outside the owning frame.
 No storage schema, permission escalation, server source, or migration of existing
 records is introduced. Existing linked and OPFS records are not automatically
 copied into ordinary local books.
+
+### Main source-aware shelf (stage 55)
+
+The contextual search-all control now switches the main shelf content to the
+existing unified catalog instead of opening a second floating search panel.
+The unified search control is moved into the native search row; the ordinary
+query, view mode and catalog remain mounted and are restored on return. The
+combined catalog uses compact title cards and explicit source filters, including
+both recent remote records and saved remote indexes. The menu's existing
+search workspace remains a secondary entry point. Ordinary books retain their
+normal reader route; linked and OPFS sources retain their explicit open/copy
+routes; an indexed remote entry navigates to its verified remote folder, not to
+an invented local novel ID. Bulk mutations and native metadata filters are not
+exposed in the combined view. No persistent storage schema is modified.
+
+The unified catalog and recent-reading projection now honor the ordinary adult
+display preference. Since registered external sources and remote index entries
+have no reliable adult classification, they are conservatively omitted when
+adult content is hidden; this is a display policy, not parental access control.
+A policy change invalidates the current projection and cancels stale snapshot
+publication. The ordinary local tag predicate is also checked on opening a row.
+The explicit source-management and remote-browsing tools remain separate and
+are not a security boundary. The new policy note is included in all 23 authored
+foreign-language overlays. No automatic classification, remote favorite
+mutation or remote deletion is introduced.
+
+### Integrated reading scopes and card presentation (stage 56)
+
+The main unified shelf offers All / Favorites / Recent alongside its existing
+source filter. Reading identity is the registered book ID, direct source token,
+or previously opened remote revision token; index-only results have no verified
+reading identity and cannot be favorited. Favorites use the existing local book
+edit journal and delta merge (no new persistence schema). Scope filtering uses
+committed favorites, latest reading evidence, and the newest remote route for a
+repeated revision. Source/visibility validation is repeated before edits.
+Ordinary catalog headers carry only the existing author and optional cover
+reference. The common lazy cover renderer is reused, with no remote cover
+requests, and object URLs are released on result replacement or close. Ordinary
+book info opens the existing local metadata editor; external records have a
+placeholder and do not inherit metadata from unrelated local books.
+
+
+### Contextual first-use and data settings (stage 57)
+
+The ordinary empty shelf provides the existing file/folder importer and remote
+library browser as direct entry points. Search/filter/scope recovery remains
+separate in the card view; a focused folder or search in the file view retains
+its existing recovery actions. No automatic import, network login or storage
+permission request is performed on startup. The settings Data tab exposes
+local capacity management, connected sources, backup/device sync and current
+offline preparation status. It uses the same dialogs as the shelf and does not
+create a separate storage or backup implementation. Server restart and catalog
+refresh controls stay hidden without hiding the locally supported adult-tag
+editor. Existing reader preferences, settings import/export and reset behavior
+are preserved. No data migration or change to the server source is introduced.
+
+
+### Backup workspace destination and sync controls
+
+Backup and Restore offer a local/remote destination choice; only that group of
+existing tools is displayed. Device sync displays the three existing sync scopes.
+Settings provides direct Backup, Restore and Device sync entry points. Changing
+purpose or destination hides other tools without closing them or cancelling
+their running jobs. Job controls return to the original purpose and destination.
+Explicitly closing a split tool retains its existing cleanup policy. Starting
+sync or selecting Sync now can run immediately within its own visible management
+workspace; scheduled ticks remain blocked by open dialogs and other modals block
+manual ticks as well. Existing network, encryption, transfer, confirmation,
+format and storage limits are unchanged. No new stored preferences are added.
+
+### External book annotations (stage 59)
+
+In the unified shelf, use **Book information** on a linked file, an OPFS item or a previously opened remote revision. Edit the display title, author, comma-separated tags, classification (unclassified, general or adult), and optionally select a local raster cover of at most 5 MiB. Reset clears the annotation when saved. The original filename stays searchable. Unopened remote index entries cannot be annotated until a stable reading revision exists. Neither source bytes, file permissions, connection paths nor reading IDs are changed. A remote revision change does not inherit annotations.
+
+The separate IndexedDB stores hold up to 2,000 annotation records, including reset records; cover bytes are fetched separately from list headers. A metadata revision check prevents stale editors from replacing newer changes. Annotations are local to the browser origin, are not yet included in backup/restore or device synchronization, and may remain after a source is forgotten. Clearing site data removes them. They are a shelf presentation layer, not reader title overrides or provider-side metadata. When adult content is hidden, the unified shelf and recent reading show external items only when explicitly classified general and not matching an adult tag (including custom adult tags); this is a display filter, not an authorization or age-verification boundary.
+
+### External metadata transfer and common shelf cards (stage 60)
+
+The unified shelf uses the ordinary shelf's card renderer with a presentation
+projection. Source badges, reading position, favorites, local/external cover
+loading and the existing book-info action share the card layout; external
+IDs never enter the ordinary catalog or bulk mutation handlers. The unified
+catalog, filters and paging remain separate from the native shelf pipeline.
+
+Portable unified backups and split unified backups (including their existing
+remote transports) now carry an optional external metadata block with titles,
+authors, tags, classification, cover blobs and revision timestamps. Old
+backups remain readable; older clients cannot read backups containing the new
+block. The ordinary-only backup format does not include external annotations.
+There is also a standalone `.munloom-metadata` export/import in the local
+backup and restore workspace. It is a checksummed, **unencrypted** local file;
+handle it as private data. The metadata payload is bounded at 32 MiB, including
+headers and cover bytes. Individual covers remain limited to 5 MiB. Oversized
+exports fail explicitly rather than omit metadata. Existing records are preserved
+on manual restore. A linked source restored as OPFS maps the annotation only
+when the verified token matches. Other unavailable-source annotations remain
+stored for future registration. The metadata transaction is atomic; the entire
+multi-store library restore is not globally atomic.
+
+The metadata-only sync scope requires encryption, uses separate HTTPS snapshot
+URLs ending in `.munloom-metadata`, and exchanges only annotations and covers
+for registered revisions, without source files, paths or credentials. Both
+endpoints must support the existing conditional snapshot protocol. Newer
+annotation timestamps win, with revision ordering as a tie break; clocks should
+be synchronized. The full snapshot scope also transfers metadata using the
+existing full-sync encryption policy. Reading-only and connection-only sync
+retain their original scopes. Local cleanup is not synchronized as deletion.
+Metadata-only transfer's encrypted wire payload must also fit the 32 MiB cap.
+
+Cleanup is manual: preview records absent from registered sources and recent
+remote history, then confirm deletion. Remote history eviction can make an
+annotation a cleanup candidate; review the preview before deleting. The current
+registration set and stored revision are checked again before deleting metadata
+and its cover. No source file, reading position, permission, or remote object is
+deleted by this action. Clearing an annotation through its editor remains the
+way to synchronize a reset. No automatic cross-device garbage collection occurs.
+
+### Shared catalog selection and reader chrome (stage 61)
+
+The mixed shelf now obtains ordinary visible books through the same local API
+selection and resident catalog snapshot as the ordinary shelf. The generated
+Standalone catalog predicate also handles the mixed projection's tokenized
+search and reading scopes; the ordinary URL query remains unchanged. The
+mixed projection does not enroll external routes in the ordinary catalog or
+mutation handlers. Remote indexes and external source validation remain
+separate, as do native file-tree, facet and virtual-scroll behaviors. The
+previous bounded search-header reader remains a compatibility fallback if
+the host lacks the shared selection API.
+
+User tags and genres are searchable in the mixed view. Explicit page navigation
+uses a separate control row and restores focus to the result status. Cover
+resources are released on hidden/pagehide and mounted on return. The temporary
+reader gains a compact title and close toolbar with common theme tokens; the
+preview offset follows the same reserved chrome height. No reader coordinates,
+permission handoff, backup format or persistence schema changes.
