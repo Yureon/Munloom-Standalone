@@ -113,7 +113,7 @@ export function installStandaloneLibrary(app){
   // Both entry points start from the native search, not a hidden prior query.
   // Do this before revealing the workspace so an old scope cannot flash.
   function resetUnifiedEntry(){
-    unified.filter.value='all';unified.scope.value='all';
+    unified.filter.value='all';unified.scope.value='all';unified.resetDetails();
     app.standaloneSetUnifiedQuery(nativeSearch?.value||'');unified.refresh();
   }
   function setMainShelf(active){

@@ -6,7 +6,7 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
  let latest=null,encoding='',current=null,pending=null,section=null,host=null,refresh=null,back=null,final=null,notice=null,count=null,epoch=0,busy=false,complete=false,bootTimer=0;
  const warning=()=>labelText(notice,'미리 읽던 위치로 이동하지 못했습니다. 기존 위치로 리더를 열 수 있습니다.','Could not move to the preview position. You can continue to the reader at its existing position.');
  const normalNotice=()=>labelText(notice,'임시 리더입니다. 읽은 위치와 설정은 저장되지 않습니다.','Temporary reader. Reading position and settings are not saved.');
- function report(){if(!section)return;count.textContent=`${current?.snapshot?.manifest.totalChunks||pending?.snapshot?.manifest.totalChunks||0} / ${latest?.count||0}`;refresh.disabled=busy||!current||!latest||latest.count<=current.snapshot.manifest.totalChunks;back.disabled=busy&&!pending;final.hidden=!complete;final.disabled=busy||!current;section.setAttribute('aria-busy',String(busy));}
+ function report(){if(!section)return;count.textContent=`${current?.snapshot?.manifest.totalChunks||pending?.snapshot?.manifest.totalChunks||0} / ${latest?.count||0}`;refresh.disabled=busy||!current||!latest||latest.count<=current.snapshot.manifest.totalChunks;back.disabled=busy&&!pending;back.hidden=!!current&&!busy;final.hidden=!complete;final.disabled=busy||!current;section.setAttribute('aria-busy',String(busy));}
  function stopTimer(){clearTimeout(bootTimer);bootTimer=0;}
  function drop(record){if(!record)return;record.live=false;const old=record.frame;record.frame=null;record.snapshot=null;if(old){old.remove();old.src='about:blank';}}
  function teardown(){stopTimer();epoch++;busy=false;const old=current,candidate=pending;current=pending=null;drop(candidate);drop(old);if(window.__munloomProvisionalSource===lookup)delete window.__munloomProvisionalSource;if(window.__munloomProvisionalReady===notify)delete window.__munloomProvisionalReady;section?.remove();section=host=null;onChange?.();}
@@ -23,11 +23,12 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
   drop(old);normalNotice();report();onChange?.();focusCurrent();
  }
  function anchor(){try{return current?captureProvisionalAnchor(current.frame.contentWindow?.TxtReaderRebuild,current.snapshot):null;}catch{return null;}}
+ function returnToPreview(){const a=anchor(),at=pending?.reusing?pending.anchor:a?.at;teardown();try{restorePreview(at??null);}catch{failed();}}
  function mount(){
   section=document.createElement('section');section.className='standalone-early-engine';section.dataset.earlyEngine='true';
   const header=document.createElement('div');header.className='standalone-early-engine-controls';
   notice=document.createElement('p');normalNotice();count=document.createElement('span');count.setAttribute('role','status');
-  back=button('이전','Previous',()=>{const a=anchor(),at=pending?.reusing?pending.anchor:a?.at;teardown();try{restorePreview(at??null);}catch{failed();}});back.dataset.earlyAction='back';
+  back=button('이전','Previous',returnToPreview);back.dataset.earlyAction='back';
   refresh=button('받은 본문 갱신','Refresh downloaded text',()=>void open(true));refresh.dataset.earlyAction='refresh';
   final=button('미리 읽던 위치로 이동','Continue from preview position',()=>void handoff());final.dataset.earlyAction='resume';final.hidden=true;
   host=document.createElement('div');host.className='standalone-early-engine-frames';header.append(back,refresh,final,count);section.append(notice,header,host);dialog.append(section);
@@ -82,5 +83,5 @@ export function createProvisionalEngine({dialog,canonical,file,readerUrl,newToke
    if(!address||!valid())throw Error('Provisional handoff not verified');teardown();finish();
   }catch{if(version===epoch&&section){busy=false;warning();report();focusCurrent();failed();}}
  }
- return {get active(){return !!section;},get available(){return !!latest?.count;},get opening(){return busy;},open,update(reader,kind){latest=reader;encoding=kind;report();},setComplete(){complete=true;report();},reset(){teardown();latest=null;encoding='';complete=false;},dispose:teardown};
+ return {requestBack(caller,token){if(!lookup(caller,token))return false;if(!busy&&current?.frame?.contentWindow===caller&&!current.frame.inert)returnToPreview();return true;},get active(){return !!section;},get available(){return !!latest?.count;},get opening(){return busy;},open,update(reader,kind){latest=reader;encoding=kind;report();},setComplete(){complete=true;report();},reset(){teardown();latest=null;encoding='';complete=false;},dispose:teardown};
 }

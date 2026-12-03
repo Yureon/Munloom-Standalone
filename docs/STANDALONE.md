@@ -906,3 +906,48 @@ resources are released on hidden/pagehide and mounted on return. The temporary
 reader gains a compact title and close toolbar with common theme tokens; the
 preview offset follows the same reserved chrome height. No reader coordinates,
 permission handoff, backup format or persistence schema changes.
+
+
+### Native reader back and volatile session cleanup (stage 62)
+
+A ready temporary/linked/remote reader uses its existing Back to library action
+(including the existing toolbar menu and reader shortcut). The action asks the
+owning shelf to close the current iframe, rather than navigating the iframe
+to another library. A remembered reader awaits its existing progress flush;
+if saving fails, the existing confirmation permits staying or closing anyway.
+The owning window and source token must match. Repeated exits are coalesced,
+and close revokes the lease and releases the source. A recovery-only close
+button remains while booting, on a boot error, or while the parent preview owns
+the screen. Its layout space is removed when the canonical reader is ready.
+For a ready provisional reader, native Back returns to the parent preview
+without persisting its read-only position; the preview's close action can
+then cancel the whole session. Top-level ordinary/OPFS reader navigation and
+Server Edition sources are unchanged.
+
+### Source-qualified folder filters and bounded card rendering (stage 63)
+
+The unified shelf now offers a collapsible filter area using the existing
+filter trigger, count badge and commit controls. Ordinary folder paths use the
+same normalization as the local catalog. Remote folders are grouped by the
+registered profile ID and saved folder trail, not by display names. Only known
+saved-index folder labels are presented; absent intermediate labels are not
+invented. No remote scan, permission request or source mutation is triggered
+by browsing this projection. Each folder level mounts at most 100 children.
+Folder counts are counts of the current adult-policy-eligible source rows,
+not counts after text or detailed filters. Linked and OPFS items are grouped
+by storage kind because their records do not contain durable folder ancestry.
+
+Tag inclusion/exclusion, author and publication status use the common catalog
+predicate. Values are comma-separated exact matches, and exclusion takes
+precedence. New entries reset the projection filters without changing native
+shelf settings. The folder index is built lazily and discarded immediately
+on catalog or visibility-policy invalidation. Empty filtered results offer
+reset instead of suggesting a new import. Remote scope explanations are moved
+into the filter area to reduce the always-visible header content.
+
+The existing 100-card page remains bounded, but cards now mount in batches of
+20 separated by animation frames. A superseding query, close or pagehide
+prevents old batches from publishing. Shared cover rendering is incremental.
+This is cooperative rendering, not the ordinary shelf's virtual-scroll engine;
+full virtual-scroll and native folder-tree UI reuse remain future work. No
+storage schema, reader session, server or shared source file is changed.

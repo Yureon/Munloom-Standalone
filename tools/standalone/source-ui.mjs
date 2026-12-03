@@ -34,11 +34,11 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
  if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');
- let closing=false,movingPreview=false;const finish=async()=>{
+ let closing=false,movingPreview=false,readerReady=false;const finish=async()=>{
   if(closing||movingPreview)return;closing=true;close.disabled=true;let timer;
   try{
    const reader=frame.contentWindow?.TxtReaderRebuild;
-   if(rememberPosition&&!frame.inert&&reader?.state?.current){
+   if(rememberPosition&&!frame.inert&&reader?.state?.current&&!reader.state.standaloneDirectBootPending){
     const result=await Promise.race([reader.reader.flushStandaloneProgress(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Save timeout')),5000);})]);
     if(!result?.saved)throw Error('Reading position not confirmed');
    }
@@ -46,11 +46,13 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
   finally{clearTimeout(timer);}
   dialog.close();
  };
- const close=button('임시 읽기 종료','Close temporary reader',()=>void finish());
+ const close=button('임시 읽기 종료','Close temporary reader',()=>void finish());close.className='standalone-reader-fallback';
+ // Only show the outer action when the actual reader cannot own navigation.
+ const syncExit=()=>{const fallback=!readerReady||!!scanPanel&&!scanPanel.hidden,focus=!fallback&&document.activeElement===close;close.hidden=!fallback;dialog.dataset.readerFallback=String(fallback);if(focus)try{frame.contentWindow?.focus();}catch{}};
  dialog.addEventListener('cancel',e=>{e.preventDefault();void finish();});
  // The preview is deliberately separate from the canonical reader. It never
  // writes reading progress, and is discarded on encoding retry/failure.
- let scanPanel,scanNotify,disposeScan;
+ let scanPanel,scanNotify,disposeScan,backPreviewReader;
  if(file.kind==='remote-range'&&/\.te?xt$/i.test(file.name)){
   scanPanel=document.createElement('section');scanPanel.className='standalone-text-scan';scanPanel.dataset.textScan='waiting';
   const status=document.createElement('p');status.setAttribute('role','status');labelText(status,'원격 TXT 읽기 준비 중…','Preparing remote TXT…');
@@ -99,7 +101,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
    const owns=dialog.open&&(details.open||early?.active)&&!scanPanel.hidden&&scanPanel.dataset.textScan!=='error';
    const indexed=owns&&indexedMode&&!early?.active;
    if(indexed)scanPanel.dataset.indexedReading='true';else delete scanPanel.dataset.indexedReading;
-   if(frame.inert===owns&&(dialog.dataset.previewInput==='true')===indexed)return;
+   syncExit();if(frame.inert===owns&&(dialog.dataset.previewInput==='true')===indexed)return;
    frame.inert=owns;if(indexed)dialog.dataset.previewInput='true';else delete dialog.dataset.previewInput;
    try{frame.contentWindow?.TxtReaderRebuild?.hardwareInput?.refresh();}catch{}
    window.TxtReaderRebuild?.hardwareInput?.refresh();
@@ -137,6 +139,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
    finish:()=>hidePreview(),failed:()=>{labelText(status,'미리 읽던 위치로 이동하지 못했습니다. 기존 위치로 리더를 열 수 있습니다.','Could not move to the preview position. You can continue to the reader at its existing position.');syncPreviewInput();},
    confirmResume:()=>confirm(tr('기존 독서 위치 대신 미리 읽던 위치로 이동할까요?','Move to the preview position instead of the saved reading position?')),
    onChange:()=>syncPreviewInput()});
+  backPreviewReader=(caller,requested)=>early.requestBack(caller,requested);
   function clearPreview(){early?.reset();earlyButton.hidden=true;layoutEpoch++;if(layoutFrame)cancelAnimationFrame(layoutFrame);layoutFrame=0;leafMode=0;modeSelect.value='0';layout.hide();layoutControls.hidden=true;preview.hidden=false;pageHistory.length=0;readWindow=null;available=0;previewStart=0;previousStarts.length=0;indexedNavigation.reset();indexedMode=false;delete scanPanel.dataset.indexedReading;indexedButton.hidden=true;nav.hidden=true;preview.textContent='';syncPreviewInput();}
   function moveIndexed(delta){try{
    if(!leafMode){if(indexedNavigation.move(delta))renderIndexed(true);return;}
@@ -221,12 +224,18 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  const payload=expectedHash?Object.freeze({kind:'linked-file-session',file,expectedHash}):file;
  const lookup=(caller,requested)=>!revoked&&dialog.open&&caller===frame.contentWindow&&requested===token?payload:null;
  Object.defineProperty(window,'__munloomTemporarySource',{value:lookup,configurable:true});
+ const ready=(caller,requested,ok)=>{if(!lookup(caller,requested))return false;readerReady=ok===true;syncExit();return true;};
+ // Return a synchronous acknowledgement even while the asynchronous save is
+ // running or the user chooses to stay. Never fall through to iframe navigation.
+ const exit=(caller,requested)=>{if(lookup(caller,requested)){void finish();return true;}return !revoked&&dialog.open&&backPreviewReader?.(caller,requested)===true;};
+ Object.defineProperty(window,'__munloomTemporaryReaderReady',{value:ready,configurable:true});
+ Object.defineProperty(window,'__munloomTemporaryExit',{value:exit,configurable:true});
  const checkpoint=()=>{try{if(rememberPosition&&dialog.open&&!closing&&!frame.inert)checkpointTemporaryReader(frame.contentWindow?.TxtReaderRebuild);}catch{}};
  const visibility=()=>{if(document.hidden)checkpoint();};document.addEventListener('visibilitychange',visibility);
  const leave=()=>{checkpoint();revoked=true;releaseOnce();if(dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
- dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
+ dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(window.__munloomTemporaryReaderReady===ready)delete window.__munloomTemporaryReaderReady;if(window.__munloomTemporaryExit===exit)delete window.__munloomTemporaryExit;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
- const toolbar=document.createElement('header');toolbar.className='standalone-reader-toolbar';const caption=document.createElement('span');caption.className='standalone-reader-title';caption.dataset.userContent='';caption.textContent=file.name;toolbar.append(close,caption);dialog.append(toolbar,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
+ dialog.append(close,frame);syncExit();if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record){
  if(record.kind==='linked'){

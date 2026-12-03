@@ -86,7 +86,10 @@ def build(output,base):
                     # ordinary URL parameters cannot enable this mode.
                     text=patch(text,"function localCatalogQuery(params,state,{showAdultWorks=true,adultTags=['19세'],skipSort=false}={}){", "export function localCatalogQuery(params,state,{showAdultWorks=true,adultTags=['19세'],skipSort=false,standaloneProjection=false}={}){")
                     text=patch(text," const sort=params.get('sort')", " const terms=standaloneProjection?q.normalize('NFKC').split(/\\s+/).filter(Boolean):null;\n const sort=params.get('sort')")
-                    text=patch(text,"  if(scope==='favorites'&&!favorites.has(book.id)||scope==='recent'&&!recent.has(book.id))return false;", "  if(scope==='favorites'&&!(standaloneProjection?book.favorite:favorites.has(book.id))||scope==='recent'&&!(standaloneProjection?book.at:recent.has(book.id)))return false;\n  if(standaloneProjection)return (!terms.length||terms.every(term=>book.searchText.includes(term))); ")
+                    text=patch(text,"  if(scope==='favorites'&&!favorites.has(book.id)||scope==='recent'&&!recent.has(book.id))return false;", "  if(scope==='favorites'&&!(standaloneProjection?book.favorite:favorites.has(book.id))||scope==='recent'&&!(standaloneProjection?book.at:recent.has(book.id)))return false;\n  if(standaloneProjection&&terms.length&&!terms.every(term=>book.searchText.includes(term)))return false; ")
+                    text=patch(text,"  if(q&&!(header.search","  if(!standaloneProjection&&q&&!(header.search")
+                    text=patch(text," const matches=book=>{", " const projectionHasFilters=standaloneProjection&&Object.values(filters).some(list=>list.length);\n const matches=book=>{")
+                    text=patch(text,"  if(standaloneProjection&&terms.length&&!terms.every(term=>book.searchText.includes(term)))return false; ", "  if(standaloneProjection){if(terms.length&&!terms.every(term=>book.searchText.includes(term)))return false;if(!projectionHasFilters)return true;} ")
                 if name=='scripts/rebuild/local/library-backup.mjs':
                     text=patch(text,'async function joinVolumes(', 'export async function joinVolumes(')
                     text=patch(text,'restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress}={})','restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress,directIds=[],preserveExisting=false,readingLedger=null}={})')
@@ -125,7 +128,7 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
     const request=books.getAll(lower===undefined?null:IDBKeyRange.lowerBound(lower,true),LOCAL_SEARCH_BATCH);
     request.onsuccess=()=>{if(signal?.aborted)return;try{
      const batch=request.result;
-     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath,...(Array.isArray(b.tags)&&b.tags.length?{tags:b.tags.slice(0,64)}:{}),...(b.extent?{extent:b.extent}:{}),...(b.hasIllustrations?{hasIllustrations:true}:{}),...(b.isComic?{isComic:true,comicExtension:b.comicExtension}:{}),...(b.sourceExtension?{sourceExtension:b.sourceExtension}:{}),...(b.hasLocalCover?{hasLocalCover:true,localCoverKey:b.localCoverKey||''}:{})});
+     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath,...(Array.isArray(b.tags)&&b.tags.length?{tags:b.tags.slice(0,64)}:{}),...(Array.isArray(b.genres)&&b.genres.length?{genres:b.genres.slice(0,64)}:{}),...(b.publicationStatus?{publicationStatus:b.publicationStatus}:{}),...(b.extent?{extent:b.extent}:{}),...(b.hasIllustrations?{hasIllustrations:true}:{}),...(b.isComic?{isComic:true,comicExtension:b.comicExtension}:{}),...(b.sourceExtension?{sourceExtension:b.sourceExtension}:{}),...(b.hasLocalCover?{hasLocalCover:true,localCoverKey:b.localCoverKey||''}:{})});
      if(batch.length===LOCAL_SEARCH_BATCH)scan(batch[batch.length-1].id);
     }catch(error){stop(error);}};
    }catch(error){stop(error);}
@@ -302,7 +305,11 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
  try{const params=new URL(location.href).searchParams,token=params.get('sourceToken');
   if(parent!==window&&/^[a-f0-9]{64}$/.test(token||'')){
    if(params.get('standaloneSource')==='provisional')parent.__munloomProvisionalReady?.(window,token,app?.state?.standaloneProvisional===true&&app?.state?.current?.novel?.id==='local-'+token);
-   else if(params.get('standaloneSource')==='temporary')parent.__munloomTemporaryTextProgress?.(window,token,{phase:app?.state?.current?.novel?.id==='local-'+token?'reader-ready':'reader-error'});
+   else if(params.get('standaloneSource')==='temporary'){
+    const ok=app?.state?.current?.novel?.id==='local-'+token&&!app.state.standaloneReaderOpenError;
+    parent.__munloomTemporaryReaderReady?.(window,token,ok);
+    parent.__munloomTemporaryTextProgress?.(window,token,{phase:ok?'reader-ready':'reader-error'});
+   }
   }
  }catch{}
 }
@@ -385,6 +392,16 @@ async function startLocalReader(){""")
                 if name=='scripts/rebuild/features/settings/data-tools.mjs':
                     text=patch(text,"async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {", "async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {\n  if(app.isLocalLibrary)return;")
                 if name=='scripts/rebuild/features/ui.mjs':
+                    # The native back button and hardware/menu shortcuts share one
+                    # owner-bound exit. Top-level readers retain their old route.
+                    text=patch(text,'        window.location.assign(buildLibraryPageUrlForReader(app));','        app.openSidebar();')
+                    text=patch(text,'    app.openSidebar = () => { window.location.assign(buildLibraryPageUrlForReader(app)); return true; };',"""    app.openSidebar = () => {
+      try {
+        const params=new URL(location.href).searchParams,mode=params.get('standaloneSource'),token=params.get('sourceToken');
+        if(app.isLocalLibrary&&parent!==window&&['temporary','provisional'].includes(mode)&&/^[a-f0-9]{64}$/.test(token||'')&&parent.__munloomTemporaryExit?.(window,token)===true)return true;
+      }catch{}
+      window.location.assign(buildLibraryPageUrlForReader(app)); return true;
+    };""")
                     text=patch(text,"    if (scope) scope.textContent = meta.scope;", "    if (scope) setSiteLanguageText(scope,'이 브라우저');")
                     text=patch(text,"'data-panel':{ title:'데이터 · 계정', description:'기기, 백업과 계정 기능을 관리합니다.', scope:'계정 데이터' }", "'data-panel':{ title:'데이터', description:'독서 데이터와 설정을 관리합니다.', scope:'이 브라우저' }")
                     text=patch(text,"앱 모양, 읽기 화면, 조작과 표시, 데이터 및 계정 설정을 조정합니다.","앱 모양, 읽기 화면, 조작과 표시, 데이터 설정을 조정합니다.")
@@ -467,7 +484,7 @@ async function startLocalReader(){""")
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-filters.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())

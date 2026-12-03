@@ -706,9 +706,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(child, 'Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-40)<=2 && !window.TxtReaderRebuild.state.readerVirtual?.pendingScrollTarget',timeout=30000)
             saved=child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted");return r.snapshot.globalBlockIndex; }')
             reader_evidence['savedBlock']=saved
+            child.evaluate('()=>{const app=window.TxtReaderRebuild,flush=app.reader.flushStandaloneProgress;app.reader.flushStandaloneProgress=async()=>{parent.__stage62NativeFlush=(parent.__stage62NativeFlush||0)+1;return flush();}}')
             assert isinstance(saved,(int,float)) and abs(saved-40)<=2,saved
-            page.locator('.standalone-reader-toolbar > button').click()
+            child.locator('#menu-btn').evaluate('(el)=>el.click()')
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            assert page.evaluate('window.__stage62NativeFlush')==1
             reader_evidence['persistedBlock']=page.evaluate("""async ({base,id})=>{const {loadLocalState}=await import(base+'scripts/rebuild/local/library-store.mjs');const s=await loadLocalState('reader-state');return s?.shared?.progress?.byNovel?.[id]?.globalBlockIndex??null;}""",{'base':base,'id':'local-'+remote['token']})
             assert reader_evidence['persistedBlock'] is not None and abs(reader_evidence['persistedBlock']-saved)<=2,reader_evidence
             print(json.dumps({'phase':'remote-progress-committed',**reader_evidence}),flush=True)
@@ -724,7 +726,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 reader_evidence['finalBlock']=child.evaluate('window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex')
                 print(json.dumps({'phase':'remote-progress-reopen',**reader_evidence}),flush=True)
             assert child.evaluate('window.TxtReaderRebuild.state.current.novel.id')=='local-'+remote['token']
-            page.locator('.standalone-reader-toolbar > button').click()
+            child.locator('#menu-btn').evaluate('(el)=>el.click()')
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             print(json.dumps({'phase':'remote-library-parser-and-reader','browser':args.browser,'stableReopen':True,'savedBlock':saved,'liveProvider':False}),flush=True)
             # Stage 16: the exact confirmed remote revision appears in the
@@ -739,14 +741,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Temporary file stays in the owning document; no durable shelf entry.
             page.locator('.standalone-source-panel summary').first.click()
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Temporary-test.txt','mimeType':'text/plain','buffer':('EP.1: Temp\n'+'Temporary text only.\n'*120).encode()})
-            toolbar=page.locator('.standalone-reader-toolbar');toolbar.wait_for(timeout=15000)
-            assert toolbar.locator('.standalone-reader-title').inner_text()=='Temporary-test.txt'
-            assert toolbar.locator('button').is_visible()
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Temporary-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Temporary text only")',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click()
+            wait_condition(page, 'document.querySelector(".standalone-reader-fallback")?.hidden === true',timeout=15000)
+            assert page.locator('.standalone-reader-toolbar').count()==0
+            assert page.locator('.standalone-temporary iframe').evaluate('el=>Math.abs(el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top)<2')
+            assert page.evaluate('window.__munloomTemporaryExit(window,"a".repeat(64))===false')
+            child.locator('#menu-btn').evaluate('(el)=>el.click()')
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
             assert not page.get_by_text('Temporary-test',exact=True).count()
@@ -759,7 +762,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Linked permission fixture")',timeout=45000)
             assert page.evaluate('window.__stage54Grant')=={'prompts':1,'queries':0}
             assert page.evaluate("""token=>window.__munloomTemporarySource(window,token)===null""",linked)
-            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
+            child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
             print(json.dumps({'phase':'stage54-linked-permission-session','browser':args.browser,'mockPicker':True,'actualReader':True}),flush=True)
             # A real archive is passed directly into the same volatile reader.
@@ -779,7 +782,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             # Range EPUB uses the actual DOMParser and cross-frame common reader.
             with zipfile.ZipFile(io.BytesIO(epub)) as z:
                 entries={name:z.read(name) for name in z.namelist()}
@@ -793,14 +796,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "Direct EPUB" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("EPUB direct text")',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stage9_stats=page.evaluate('window.__stage9Stats');assert stage9_stats['bytes']<len(expanded)//2 and stage9_stats['closed']==1,stage9_stats
             print(json.dumps({'phase':'stage9-epub-range-and-profile','browser':args.browser,**stage9_stats}),flush=True)
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Direct.cbz','mimeType':'application/vnd.comicbook+zip','buffer':zipped({'01.png':png,'02.png':png})})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.isComic === true && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             print(json.dumps({'phase':'direct-archive-render','browser':args.browser,'epub':True,'cbz':True}),flush=True)
             # Cross-frame range resource: real browser parser, real image bytes,
             # no external requests. A larger unused page proves partial transfer.
@@ -815,7 +818,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000);child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, '(id)=>window.TxtReaderRebuild?.state?.current?.novel?.id === id && document.documentElement.dataset.appReady === "true"',arg='local-'+range_token,timeout=45000)
             wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             stats=page.evaluate('window.__stage7RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
             print(json.dumps({'phase':'remote-range-cross-frame-render','browser':args.browser,'requestedBytes':stats['bytes'],'archiveBytes':len(archive),'closed':True}),flush=True)
 
@@ -952,7 +955,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert chapter_parity['equal'] and chapter_parity['totalChars']>0,chapter_parity
                     print(json.dumps({'phase':'stage48-provisional-chapter-parity',**chapter_parity}),flush=True)
                     print(json.dumps({'phase':'stage46-transactional-prefix-refresh','before':evidence['chunks'],'after':refreshed,'oldFrameReleased':False,'sameFrameReused':True}),flush=True)
-                    page.locator('[data-early-action=back]').click()
+                    early_locator.element_handle().content_frame().locator('#menu-btn').evaluate('(el)=>el.click()')
                     early_locator.wait_for(state='detached',timeout=10000)
                     scan_panel.locator('pre').evaluate('el=>el.scrollTop=0')
                     assert scan_panel.locator('pre').text_content()==indexed_first
@@ -987,7 +990,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert not scan_panel.locator('pre').text_content()
                     print(json.dumps({'phase':'stage29-progressive-preview','browser':args.browser,'prefixBytes':16384,'previewBeforeReader':True,'previewGrows':True,'scrollRetained':True,'canonicalReaderAfterScan':True}),flush=True)
                 if kind=='illustrated':wait_condition(child, 'Array.from(document.querySelectorAll("#content img")).some(img=>img.complete && img.naturalWidth===2)',timeout=45000)
-                page.locator('.standalone-reader-toolbar > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+                child.locator('#menu-btn').evaluate('(el)=>el.click()');page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
                 stats=page.evaluate('window.__stage8RangeStats');assert stats['closed']==1 and stats['bytes']>0,stats
                 if kind=='illustrated':assert stats['bytes']<len(content),stats
                 print(json.dumps({'phase':'stage8-range-reader','mode':kind,'browser':args.browser,'requestedBytes':stats['bytes'],'sourceBytes':len(content),'closed':True}),flush=True)
@@ -1002,7 +1005,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               window.TxtReaderRebuild.standaloneOpenTemporary(resource,{token,release:()=>resource.close()});
             }""",base)
             wait_condition(page, 'document.querySelector(".standalone-text-scan progress")?.value === 262144 && window.__stage21Cancel?.active>0',timeout=45000)
-            page.locator('.standalone-reader-toolbar > button').click()
+            page.locator('.standalone-reader-fallback').click()
             page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
             wait_condition(page, 'window.__stage21Cancel?.active===0 && window.__stage21Cancel?.closed===1 && !window.__munloomTemporaryTextProgress',timeout=15000)
             print(json.dumps({'phase':'stage21-preview-cancel','browser':args.browser}),flush=True)
@@ -1109,6 +1112,21 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf');main_card.wait_for(timeout=15000)
             assert main_card.get_attribute('data-unified-id')==stage54_id
             assert main_shelf.locator('.standalone-unified-controls').is_visible()
+            # Stage 63: folder selection and a real empty-result recovery path.
+            detailed=main_shelf.locator('[data-unified-details]')
+            detailed.locator('summary').click()
+            folders=detailed.locator('[data-unified-folder]')
+            wait_condition(page,'''()=>[...document.querySelectorAll('[data-unified-folder] option')].some(o=>o.value==='["ordinary"]')''',timeout=15000)
+            folders.select_option('["ordinary"]')
+            main_card.wait_for(timeout=15000)
+            detailed.locator('[data-unified-detail=tag]').press_sequentially('Stage63NoSuchTag')
+            detailed.locator('[data-unified-apply]').click()
+            wait_condition(page,'document.querySelector("[data-standalone-main-shelf] [role=status]")?.textContent === "0"',timeout=15000)
+            assert main_shelf.locator('[data-unified-kind]').count()==0
+            assert main_shelf.locator('[data-unified-filter-count]').is_visible()
+            main_shelf.locator('.standalone-unified-empty').get_by_role('button',name='전체 해제',exact=True).click()
+            main_card.wait_for(timeout=15000)
+            assert main_shelf.locator('[data-unified-filter-count]').is_hidden()
             # Check the production API path reuses the ordinary resident selection.
             reused=page.evaluate("""async base=>{const app=window.TxtReaderRebuild,m=await import(base+'unified-search.mjs'),p=new URLSearchParams(),signal=new AbortController().signal;const first=await app.api.select(p,signal),before=app.api.selection.diagnostics();const second=await m.selectUnifiedOrdinary(app,signal),after=app.api.selection.diagnostics();return {sameRows:first.books===second.books,additionalTests:after.tested-before.tested};}""",base)
             assert reused=={'sameRows':True,'additionalTests':0},reused
