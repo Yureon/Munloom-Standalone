@@ -951,3 +951,16 @@ prevents old batches from publishing. Shared cover rendering is incremental.
 This is cooperative rendering, not the ordinary shelf's virtual-scroll engine;
 full virtual-scroll and native folder-tree UI reuse remain future work. No
 storage schema, reader session, server or shared source file is changed.
+
+
+### Stage 63 Fix 2: direct reader exit persistence
+
+The remembered temporary reader sets an exit fence before capturing its final
+position. Only the explicit exit save may sample while the fence is active;
+background, lifecycle and checkpoint saves are blocked through iframe teardown.
+Earlier direct writes are serialized ahead of the final captured snapshot and
+the canonical committed position must match before closing. Choosing to stay
+after a failed save removes the fence. Pagehide checkpoints remain best effort;
+the frame is sealed before hiding or removal. The browser smoke records the
+position before exit, the explicit saved snapshot and the persisted position,
+without relaxing the existing block tolerance.

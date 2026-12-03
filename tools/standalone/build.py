@@ -211,11 +211,15 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
                     text=patch(text,"  if (yRatio < 1 / 3) return 'top';\n  if (yRatio > 2 / 3) return 'bottom';\n  return 'middle';",'  return readerTapZone(yRatio);')
                     text=patch(text,"  const absX = Math.abs(dx);\n  const absY = Math.abs(dy);\n  const threshold = clamp(readerControlPrefs(app).swipeThreshold ?? 50, 24, 100);\n  const quickEnough = !duration || duration < 900;\n  if (!quickEnough) return false;\n  if (absX >= threshold && absX >= absY * 1.35) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,dx < 0 ? 1 : -1),", "  const direction=readerSwipeDirection({dx,dy,duration,threshold:readerControlPrefs(app).swipeThreshold ?? 50});\n  if(direction) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,direction),")
                     text=patch(text,'  warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));',"  if(opts.source!=='standalone-direct-resume'||!chapterOpen.index)warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));")
-                    text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: () => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true}); },')
+                    text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: ({exit=false}={}) => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true,standaloneExit:exit===true}); },')
+                    text=patch(text,"  if (!current) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();","  if (!current||app.state.standaloneExitPending) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();")
                 if name=='scripts/rebuild/features/reader/progress.mjs':
                     text=patch(text,'export async function saveProgress(app, options = {}) {',"""export async function saveProgress(app, options = {}) {
   if(app.state.standaloneProvisional)return {synced:false,reason:'standalone-provisional-read-only'};
   if(app.state.standaloneDirectBootPending)return {synced:false,reason:'standalone-direct-restore-pending'};
+  // Closing a dialog changes iframe geometry; never sample a hidden viewport
+  // or overwrite the explicit final snapshot during lifecycle teardown.
+  if(app.state.standaloneExitPending&&!options.standaloneExit)return {synced:false,reason:'standalone-reader-exit-pending'};
   if(globalThis.frameElement?.inert)return {synced:false,reason:'standalone-preview-owns-input'};""")
                     text=patch(text,'export function rememberRecent(app) {','export function rememberRecent(app) {\n  if(app.state.standaloneProvisional)return;')
                     text=patch(text,'if (!options.conflictBase && pending?.scope','if (!options.standaloneClose && !options.conflictBase && pending?.scope')
@@ -225,9 +229,20 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
     const direct=mode==='linked'||mode==='opfs'||(mode==='temporary'&&(url.searchParams.get('rememberPosition')==='1'||options.standaloneClose));
     if(direct){
       try{
-        const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
-        await persistDirectProgress(snap);
-        if(options.standaloneClose){await persistence.persistencePromise;return {synced:true,localOnly:true,saved:true,snapshot:snap};}
+        // Serialize captured direct snapshots in invocation order. A lazy
+        // import or slow previous write must not land after the final write.
+        const write=Promise.resolve(app.state.standaloneDirectWriteTail).catch(()=>{}).then(async()=>{
+          const {persistDirectProgress}=await import('../../../../direct-resume.mjs');
+          return persistDirectProgress(snap);
+        });
+        app.state.standaloneDirectWriteTail=write;
+        let committed;try{committed=await write;}finally{if(app.state.standaloneDirectWriteTail===write)delete app.state.standaloneDirectWriteTail;}
+        if(options.standaloneClose){
+          await persistence.persistencePromise;
+          const canonical=committed?.shared?.progress?.byNovel?.[snap.novelId];
+          const saved=!!canonical&&progressSnapshotSignature(canonical)===signature;
+          return {synced:saved,localOnly:true,saved,snapshot:snap};
+        }
       }catch(error){if(options.standaloneClose)throw error;app.state.standaloneDirectSaveError=String(error?.name||'Error');return {synced:false,localOnly:true,reason:'direct-save-failed'};}
     }
     if(options.standaloneClose){const saved=await persistence.persistencePromise;return {synced:true,localOnly:true,saved:!!(saved?.idbResult?.ok||saved?.localSaved)};}

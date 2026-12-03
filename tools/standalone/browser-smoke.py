@@ -701,16 +701,38 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
             wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "remote" && document.documentElement.dataset.appReady === "true"',timeout=45000)
             wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Remote fixture text only")',timeout=45000)
+            # The fallback bar disappears at reader-ready and resizes the
+            # iframe. Finish this transition before testing position changes.
+            wait_condition(page, 'document.querySelector(".standalone-reader-fallback")?.hidden === true',timeout=15000)
             child.evaluate('async () => { await window.TxtReaderRebuild.reader.goBlock(40); }')
             # Wait for the requested block, not a transient intermediate layout.
             wait_condition(child, 'Math.abs(window.TxtReaderRebuild.reader.getViewportAddress().globalBlockIndex-40)<=2 && !window.TxtReaderRebuild.state.readerVirtual?.pendingScrollTarget',timeout=30000)
             saved=child.evaluate('async () => { const r=await window.TxtReaderRebuild.reader.flushStandaloneProgress();if(!r.saved)throw Error("progress was not persisted");return r.snapshot.globalBlockIndex; }')
             reader_evidence['savedBlock']=saved
-            child.evaluate('()=>{const app=window.TxtReaderRebuild,flush=app.reader.flushStandaloneProgress;app.reader.flushStandaloneProgress=async()=>{parent.__stage62NativeFlush=(parent.__stage62NativeFlush||0)+1;return flush();}}')
+            child.evaluate('''async base=>{const app=window.TxtReaderRebuild,flush=app.reader.flushStandaloneProgress;
+              const {saveProgress}=await import(base+'scripts/rebuild/features/reader/progress.mjs');
+              app.reader.flushStandaloneProgress=async options=>{
+                parent.__stage62NativeFlush=(parent.__stage62NativeFlush||0)+1;
+                parent.__stage63ExitEvidence={before:app.reader.getViewportAddress().globalBlockIndex,exit:options?.exit===true};
+                const r=await flush(options);
+                parent.__stage63ExitEvidence.snapshot=r.snapshot?.globalBlockIndex??null;
+                // Exercise the same entry used by pagehide/visibility/cleanup.
+                const late=await saveProgress(app,{lifecycle:true,keepalive:true});
+                parent.__stage63ExitEvidence.lateReason=late.reason;
+                return r;
+              };
+            }''',base)
             assert isinstance(saved,(int,float)) and abs(saved-40)<=2,saved
             child.locator('#menu-btn').evaluate('(el)=>el.click()')
-            page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            try:
+                page.locator('.standalone-temporary').wait_for(state='detached',timeout=10000)
+            finally:
+                reader_evidence['exit']=page.evaluate('window.__stage63ExitEvidence??null')
+                print(json.dumps({'phase':'stage63-fix2-exit-evidence',**reader_evidence}),flush=True)
             assert page.evaluate('window.__stage62NativeFlush')==1
+            assert reader_evidence['exit']['exit'] and reader_evidence['exit']['lateReason']=='standalone-reader-exit-pending',reader_evidence
+            exit_block=reader_evidence['exit']['snapshot']
+            assert isinstance(exit_block,(int,float)) and abs(exit_block-saved)<=2,reader_evidence
             reader_evidence['persistedBlock']=page.evaluate("""async ({base,id})=>{const {loadLocalState}=await import(base+'scripts/rebuild/local/library-store.mjs');const s=await loadLocalState('reader-state');return s?.shared?.progress?.byNovel?.[id]?.globalBlockIndex??null;}""",{'base':base,'id':'local-'+remote['token']})
             assert reader_evidence['persistedBlock'] is not None and abs(reader_evidence['persistedBlock']-saved)<=2,reader_evidence
             print(json.dumps({'phase':'remote-progress-committed',**reader_evidence}),flush=True)
