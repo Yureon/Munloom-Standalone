@@ -7,7 +7,7 @@ import {textCheckpoint} from './text-checkpoint.mjs';
 import {cacheSetting,enableTextCache,disableTextCache,textCache} from './text-cache.mjs';
 import {standaloneLabel} from './labels.mjs';
 import {t,currentSiteLanguage,setSiteLanguageText,setSiteLanguageAttribute} from './scripts/rebuild/features/settings/site-language-runtime.mjs';
-import {newToken,isDirectSource,sourceLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission} from './source-store.mjs';
+import {newToken,isDirectSource,sourceLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission,readLinkedFileForSession} from './source-store.mjs';
 import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
 import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity} from './scripts/rebuild/local/storage-capacity.mjs';
 export const tr=(ko,en)=>{const lang=currentSiteLanguage();if(lang==='ko')return ko;const key=ko.trim(),translated=t(key,lang),value=translated!==key?translated:standaloneLabel(key,lang)||en.trim();return (ko.match(/^\s*/)?.[0]||'')+value+(ko.match(/\s*$/)?.[0]||'');};
@@ -27,11 +27,12 @@ export function checkpointTemporaryReader(app){
  if(!app?.state?.current||app.state.standaloneDirectBootPending||typeof app.reader?.flushStandaloneProgress!=='function')return false;
  try{void Promise.resolve(app.reader.flushStandaloneProgress()).catch(()=>{});return true;}catch{return false;}
 }
-export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false}={}){
+export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false,expectedHash=''}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
  if(file.size>sourceLimit(file.name))throw Error('Direct file size limit');
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
+ if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');
  let closing=false,movingPreview=false;const finish=async()=>{
   if(closing||movingPreview)return;closing=true;close.disabled=true;let timer;
@@ -213,18 +214,34 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
   };
   Object.defineProperty(window,'__munloomTemporaryTextProgress',{value:scanNotify,configurable:true});
  }
- const lookup=(caller,requested)=>caller===frame.contentWindow&&requested===token?file:null;
+ // Bind the volatile lease to one open dialog and one WindowProxy. Revoke it
+ // before pagehide/close, even if the browser retains the document in BFCache.
+ let revoked=false,released=false;
+ const releaseOnce=()=>{if(!released){released=true;release();}};
+ const payload=expectedHash?Object.freeze({kind:'linked-file-session',file,expectedHash}):file;
+ const lookup=(caller,requested)=>!revoked&&dialog.open&&caller===frame.contentWindow&&requested===token?payload:null;
  Object.defineProperty(window,'__munloomTemporarySource',{value:lookup,configurable:true});
  const checkpoint=()=>{try{if(rememberPosition&&dialog.open&&!closing&&!frame.inert)checkpointTemporaryReader(frame.contentWindow?.TxtReaderRebuild);}catch{}};
  const visibility=()=>{if(document.hidden)checkpoint();};document.addEventListener('visibilitychange',visibility);
- const leave=()=>{checkpoint();release();if(rememberPosition&&dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
- dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();release();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
+ const leave=()=>{checkpoint();revoked=true;releaseOnce();if(dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
+ dialog.addEventListener('close',()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
  dialog.append(close,frame);if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record){
- if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Read permission was not granted.');
+ if(record.kind==='linked'){
+  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
+  const file=await readLinkedFileForSession(record);
+  openTemporary(file,{token:record.token,expectedHash:record.hash,rememberPosition:true});return;
+ }
+ if(record.kind!=='opfs')throw Error('Source unavailable.');
  location.assign(readerUrl(record.token,record.kind));
+}
+// A copy is a normal committed library import, never a second direct-source
+// record. The ordinary importer owns progress, duplicate detection and errors.
+export async function copySavedToLibrary(app,record){
+ const file=record.kind==='linked'?await readLinkedFileForSession(record):await sourceFile(record);
+ return app.standaloneImportFiles([file]);
 }
 export function downloadFile(file){const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
@@ -251,7 +268,7 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
   for(const record of found.rows){
    const row=document.createElement('div');row.className='standalone-source-row';const label=document.createElement('span');label.textContent=record.name+' · '+record.kind;label.setAttribute('data-user-content','');row.append(label);
    if(record.kind==='folder'){row.append(button('탐색','Browse',()=>run(async()=>{if(!await permission(record.handle,{prompt:true}))throw Error('Folder permission declined.');app.standaloneBrowseFolder(record.handle);})));}
-   else {const readButton=button('읽기','Read',()=>run(()=>openSaved(record)));readButton.dataset.standaloneRead='true';row.append(readButton,button('원본 내보내기','Export original',()=>run(async()=>{if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Permission declined.');downloadFile(await sourceFile(record));})),button('일반 서재에 복사','Copy to local library',()=>run(async()=>{if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Permission declined.');app.standaloneImportFiles([await sourceFile(record)]);})));}
+   else {const readButton=button('읽기','Read',()=>run(()=>openSaved(record)));readButton.dataset.standaloneRead='true';row.append(readButton,button('원본 내보내기','Export original',()=>run(async()=>{if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Permission declined.');downloadFile(await sourceFile(record));})),button('일반 서재에 복사','Copy to local library',()=>run(()=>copySavedToLibrary(app,record))));}
    row.append(button(record.kind==='opfs'?'보관본 삭제':'연결 기록 제거',record.kind==='opfs'?'Delete stored copy':'Forget connection',()=>{if(confirm(tr('이 항목을 제거합니까? 연결 원본은 삭제되지 않습니다.','Remove this entry? External originals will not be deleted.')))void run(()=>removeSource(record));}));list.append(row);
   }
  }

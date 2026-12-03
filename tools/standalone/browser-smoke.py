@@ -7,6 +7,29 @@ from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpe
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
+def menu_action(page,key):
+    page.locator('#library-toolbar-menu-btn').click()
+    menu=page.locator('.control-toolbar-menu[open]')
+    menu.locator(f'[data-standalone-menu={key}]').click()
+    menu.wait_for(state='detached',timeout=10000)
+
+def open_import(page):
+    trigger=page.locator('#library-local-page-link')
+    if trigger.is_visible():
+        trigger.click()
+    else:
+        page.locator('#library-toolbar-menu-btn').click()
+        page.locator('.control-toolbar-menu[open] [data-source-id=library-local-page-link]').click()
+    dialog=page.locator('.local-import-dialog[open]')
+    dialog.wait_for(timeout=15000)
+    return dialog
+
+def close_workspace(page):
+    workspace=page.locator('[data-standalone-workspace]')
+    if workspace.is_visible():
+        workspace.locator('[data-standalone-workspace-close]').click()
+        workspace.wait_for(state='hidden',timeout=10000)
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.mjs':'text/javascript','.js':'text/javascript'}
     def log_message(self,*args):pass
@@ -41,28 +64,44 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
             wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
-            # Real shelf layout: no management forms in the header status row.
-            drawer=page.locator('[data-standalone-drawer]')
-            assert drawer.count()==1 and drawer.get_attribute('open') is None
-            assert page.locator('.standalone-tools').is_hidden()
-            for width,height in [(1799,832),(820,1180),(390,844)]:
+            # Stage 53: the native shelf header contains no duplicate management panel.
+            workspace=page.locator('[data-standalone-workspace]')
+            assert workspace.count()==1 and workspace.is_hidden()
+            assert page.locator('[data-standalone-drawer]').count()==0
+            for width,height in [(1799,832),(820,1180),(390,844),(360,640)]:
                 page.set_viewport_size({'width':width,'height':height})
-                geometry=page.evaluate('''()=>{const d=document.querySelector('[data-standalone-drawer]'),h=document.querySelector('.sb-header'),s=document.querySelector('.library-shelf-status-row'),list=document.querySelector('#novel-list');return {outside:!s.contains(d)&&d.parentElement===h,header:h.getBoundingClientRect().height,status:s.getBoundingClientRect().height,drawer:d.getBoundingClientRect().height,shelf:list.getBoundingClientRect().height,overflow:d.scrollWidth>d.clientWidth+1}}''')
-                assert geometry['outside'] and geometry['drawer']<=120 and geometry['status']<=100 and geometry['shelf']>0 and not geometry['overflow'],(width,height,geometry)
+                geometry=page.evaluate("""()=>{const w=document.querySelector('[data-standalone-workspace]'),h=document.querySelector('.sb-header'),s=document.querySelector('.library-shelf-status-row'),list=document.querySelector('#novel-list'),wrap=document.querySelector('.library-search-wrap'),search=document.querySelector('#search'),all=document.querySelector('[data-standalone-search-all]');return {outside:!h.contains(w)&&!s.contains(w),status:s.getBoundingClientRect().height,shelf:list.getBoundingClientRect().height,overflow:wrap.scrollWidth>wrap.clientWidth+2,search:search.getBoundingClientRect().width,all:all.getBoundingClientRect().width}}""")
+                assert geometry['outside'] and geometry['status']<=100 and geometry['shelf']>0 and not geometry['overflow'] and geometry['search']>=80 and geometry['all']>=40,(width,height,geometry)
             page.set_viewport_size({'width':820,'height':1180})
-            drawer.locator(':scope > summary').click()
-            assert page.locator('.standalone-tools').is_visible()
-            assert page.locator('.standalone-drawer-toggle').evaluate('el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}')
-            assert page.locator('.standalone-tools').evaluate('el=>el.getBoundingClientRect().height<=innerHeight*.4+2')
-            drawer.locator(':scope > summary').click()
-            assert page.locator('.standalone-tools').is_hidden()
-            drawer.locator(':scope > summary').click()
-            print(json.dumps({'phase':'stage52-standalone-shelf-drawer','browser':args.browser,'viewports':3,'collapsedByDefault':True,'outsideStatusRow':True}),flush=True)
+            page.locator('[data-standalone-search-all]').click()
+            assert workspace.is_visible() and workspace.locator('[data-standalone-unified]').get_attribute('open') is not None
+            assert workspace.locator('.standalone-backup-group').get_attribute('open') is None
+            assert workspace.evaluate('el=>el.getBoundingClientRect().height<=innerHeight-10 && el.getBoundingClientRect().width<=innerWidth-10')
+            close_workspace(page)
+            wait_condition(page,'document.activeElement?.hasAttribute("data-standalone-search-all")',timeout=5000)
+            page.locator('#library-toolbar-menu-btn').click()
+            native_menu=page.locator('.control-toolbar-menu[open]')
+            keys=native_menu.locator('[data-standalone-menu]').evaluate_all('els=>els.map(el=>el.dataset.standaloneMenu)')
+            expected=['temporary','remote','sources','search','recent','backup','jobs']
+            if page.evaluate('typeof window.showDirectoryPicker === "function"'):expected.insert(1,'folder')
+            assert keys==expected,keys
+            assert native_menu.locator('.standalone-menu-status').is_visible()
+            native_menu.locator('[data-standalone-menu=sources]').click()
+            assert workspace.is_visible() and workspace.locator('.standalone-source-panel').first.get_attribute('open') is not None
+            close_workspace(page)
+            wait_condition(page,'document.activeElement?.id==="library-toolbar-menu-btn"',timeout=5000)
+            # The original file-add path owns the three extra source actions.
+            importer=open_import(page)
+            assert importer.locator('[data-standalone-import-actions]').is_visible()
+            assert importer.locator('[data-standalone-temporary]').is_visible()
+            assert importer.locator('[data-standalone-remote-library]').is_visible()
+            assert page.locator('[data-standalone-import-actions]').count()==1
+            print(json.dumps({'phase':'stage53-contextual-shelf-actions','browser':args.browser,'viewports':4,'nativeMenu':True,'nativeImport':True,'searchEntry':True,'noHeaderPanel':True}),flush=True)
             # Stage 19: switch already-mounted controls without a reload or
             # replacing the user's titles, profile names, or typed values.
             locale_check=page.evaluate("""async base=>{
               const app=window.TxtReaderRebuild,m=await import(base+'scripts/rebuild/features/settings/site-language-runtime.mjs');await m.ensureEnglishMap();
-              const button=document.querySelector('[data-standalone-general-import]'),summary=document.querySelector('[data-standalone-recent] summary'),filter=document.querySelector('[data-unified-filter]');
+              const button=document.querySelector('#local-import-title'),summary=document.querySelector('[data-standalone-recent] summary'),filter=document.querySelector('[data-unified-filter]');
               const original=app.state.prefs.siteLanguage;const sample=document.createElement('span');sample.setAttribute('data-user-content','');sample.textContent='파일·폴더 가져오기';document.body.append(sample);
               const input=document.createElement('input');input.value='최근 독서 및 이어 읽기';document.body.append(input);
               const results=[];try{for(const language of ['site:ja','site:de','en','ko']){app.state.prefs.siteLanguage=language;await m.loadSiteLanguagePacks(app);m.applySiteLanguage(app);results.push([button.textContent,summary.textContent,filter.getAttribute('aria-label'),sample.textContent,input.value]);}}
@@ -73,11 +112,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert all(r[3:]==['파일·폴더 가져오기','최근 독서 및 이어 읽기'] for r in locale_check),locale_check
             print(json.dumps({'phase':'stage19-language-switch','browser':args.browser,'languages':4,'userContentPreserved':True}),flush=True)
             # Deferred backup UI and connected-source pagination against real DOM/IDB.
-            assert page.locator('.standalone-quick-actions [data-standalone-temporary]').is_visible()
+            importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            importer.wait_for(state='detached',timeout=15000)
+            assert page.locator('[data-standalone-import-home] [data-standalone-import-actions]').count()==1
+            assert page.locator('[data-standalone-import-actions]').is_hidden()
             backup_group=page.locator('.standalone-backup-group')
             assert backup_group.get_attribute('data-standalone-backup')=='idle'
             assert backup_group.locator('.standalone-source-panel').count()==0
-            backup_group.locator(':scope > summary').click()
+            menu_action(page,'backup')
             wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
             assert backup_group.locator('.standalone-backup-subgroup').count()==3
             assert backup_group.locator('.standalone-source-panel').count()==9
@@ -99,6 +141,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             monitor=page.locator('[data-standalone-jobs]');monitor.wait_for(timeout=15000)
             wait_condition(page,'!document.querySelectorAll("[data-standalone-local-split] [data-backup-purpose=backup]")[1]?.disabled && Number(document.querySelector("[data-standalone-jobs] progress")?.max)>1 && document.querySelector("[data-standalone-jobs] progress")?.hasAttribute("value")',timeout=45000)
             backup_group.locator(':scope > summary').click()
+            assert monitor.is_visible() and monitor.locator('[data-backup-job-cancel]').is_enabled()
+            close_workspace(page)
+            assert page.locator('#library-toolbar-menu-btn').get_attribute('data-standalone-job') is not None
+            menu_action(page,'jobs')
             assert monitor.is_visible() and monitor.locator('[data-backup-job-cancel]').is_enabled()
             monitor.locator('[data-backup-job-open]').click()
             assert local_split.get_attribute('open') is not None
@@ -228,6 +274,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             finally:
                 page.evaluate("""async ({base,tokens})=>{const m=await import(base+'source-store.mjs');for(const token of tokens)await m.forgetSource(token);}""",{'base':base,'tokens':fixture_tokens})
             print(json.dumps({'phase':'stage14-deferred-tools-and-connected-pagination','browser':args.browser}),flush=True)
+            close_workspace(page)
             # Real IndexedDB transaction and a same-origin OAuth return fixture.
             stage13=page.evaluate("""async base=>{
               const m=await import(base+'remote-index.mjs'),oauth=await import(base+'microsoft-oauth.mjs');
@@ -317,8 +364,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 google_page.bring_to_front()
                 wait_condition(google_page,'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
                 wait_condition(google_page,'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
-                google_page.locator('[data-standalone-drawer] > summary').click()
-                google_page.locator('[data-standalone-remote-library]').click()
+                menu_action(google_page,'remote')
                 remote_dialog=google_page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
                 remote_dialog.locator('form select').first.select_option('google')
                 google_id=remote_dialog.locator('[data-remote-google-id]');google_id.click();google_id.press_sequentially('123456-fixture.apps.googleusercontent.com')
@@ -391,7 +437,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Real DOMParser and common reader, but no live provider credentials/network.
             # Real browser localStorage + saved profile UI; never fill credentials.
             profile_id=page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const s=createProfileStore();const id=crypto.randomUUID();s.save({id,label:'Fixture NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/books/',prefix:'',region:'',password:'must-not-store'});return id;}""",base)
-            page.locator('[data-standalone-remote-library]').click()
+            menu_action(page,'remote')
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             page.locator('[data-remote-profiles]').select_option(profile_id)
             assert page.locator('[data-remote-endpoint]').input_value()=='https://fixture.invalid/books/'
@@ -435,15 +481,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # then open the reconnect dialog without contacting any provider.
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})
             # Stage 15: common import dialog and recent reconnect shortcut.
-            page.locator('[data-standalone-general-import]').click()
-            importer=page.locator('.local-import-dialog[open]')
-            importer.wait_for(timeout=15000)
+            importer=open_import(page)
             assert importer.locator('#local-files').count()==1
             assert importer.locator('#standalone-quick-read-btn').is_visible()
             assert page.locator('#standalone-import-and-read').count()==1
             importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             importer.wait_for(state='detached',timeout=15000)
-            wait_condition(page, 'document.activeElement?.hasAttribute("data-standalone-general-import")',timeout=5000)
+            wait_condition(page, 'document.activeElement?.id==="library-local-page-link" || document.activeElement?.id==="library-toolbar-menu-btn"',timeout=5000)
             assert page.locator('#standalone-import-and-read').count()==0
             page.locator('.local-capacity-trigger').click()
             importer=page.locator('.local-import-dialog[open]');importer.wait_for(timeout=15000)
@@ -456,11 +500,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             for control in ['#settings-reset-sync-btn','#settings-reset-shared-btn','#settings-reset-device-btn']:
                 assert page.locator(control).is_disabled() and page.locator(control).is_hidden()
             assert page.locator('#settings-tab-data strong').inner_text() in ('데이터','Data')
+            page.locator('#settings-tab-data').click()
+            page.locator('[data-standalone-settings-backup]').click()
+            assert workspace.is_visible() and workspace.locator('.standalone-backup-group').get_attribute('open') is not None
+            close_workspace(page)
             page.locator('#settings-close').click()
             wait_condition(page, '!document.querySelector("#settings-panel")?.classList.contains("open")',timeout=15000)
             print(json.dumps({'phase':'stage17-import-and-settings','browser':args.browser}),flush=True)
             recent=page.locator('[data-standalone-recent]')
-            recent.locator('summary').click()
+            menu_action(page,'recent')
             recent.locator('[data-recent-kind=remote] button').first.click(timeout=15000)
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             assert page.locator('[data-remote-profiles]').input_value()==profile_id
@@ -569,6 +617,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
             assert not page.get_by_text('Temporary-test',exact=True).count()
             print(json.dumps({'phase':'temporary-reader','browser':args.browser,'volatileFile':True}),flush=True)
+            # Stage 54: transient external permission belongs to the shelf.
+            # Mock only the OS picker handle; use the real iframe and parser.
+            linked=page.evaluate("""async base=>{const {openSaved}=await import(base+'source-ui.mjs'),{parseDirect}=await import(base+'source-store.mjs');const file=new File(['Linked permission fixture.\\n'.repeat(120)],'Stage54 Linked.txt'),token='7'.repeat(64),parsed=await parseDirect(file,token);window.__stage54Grant={prompts:0,queries:0};await openSaved({kind:'linked',token,name:file.name,hash:parsed.book.contentHash,handle:{kind:'file',requestPermission:async()=>{window.__stage54Grant.prompts++;return 'granted';},queryPermission:async()=>{window.__stage54Grant.queries++;return 'prompt';},getFile:async()=>file}});return token;}""",base)
+            frame=page.locator('.standalone-temporary iframe');frame.wait_for(timeout=45000);child=frame.element_handle().content_frame()
+            wait_condition(child, 'window.TxtReaderRebuild?.state?.current?.novel?.id === "local-'+linked+'" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(child, 'document.querySelector("#content")?.textContent.includes("Linked permission fixture")',timeout=45000)
+            assert page.evaluate('window.__stage54Grant')=={'prompts':1,'queries':0}
+            assert page.evaluate("""token=>window.__munloomTemporarySource(window,token)===null""",linked)
+            page.locator('.standalone-temporary > button').click();page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
+            assert page.evaluate('typeof window.__munloomTemporarySource === "undefined"')
+            print(json.dumps({'phase':'stage54-linked-permission-session','browser':args.browser,'mockPicker':True,'actualReader':True}),flush=True)
             # A real archive is passed directly into the same volatile reader.
             # Explicit cross-realm SHA regression before the real EPUB fixture.
             cross=page.evaluate("""async base=>{const f=document.createElement('iframe');document.body.append(f);try{const data=new Uint8Array([1,2,3,4]),file=new f.contentWindow.File([data],'cross.epub'),{hashBlob}=await import(base+'source-store.mjs');const expected=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');return (await hashBlob(file))===expected;}finally{f.remove();}}""",base)
@@ -829,8 +888,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 wait_condition(page, 'document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)
                 page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
                 wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
-                page.locator('[data-standalone-drawer] > summary').click()
-                page.locator('.standalone-source-panel summary').first.click()
+                menu_action(page,'sources')
                 page.locator('.standalone-source-row').filter(has_text='OPFS-test.txt').wait_for(timeout=45000)
                 print(json.dumps({'phase':'opfs-reopen','browser':args.browser}),flush=True)
                 # Exercise real IDB and OPFS restoration without a download UI.
@@ -894,8 +952,28 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert stage11['cold']>100000 and stage11['warm']==4 and stage11['chunk']==7 and stage11['unknownExcluded'] and stage11['favorite'] and stage11['outbound']==7,stage11
             print(json.dumps({'phase':'stage11-idb-cache-and-reading-state','browser':args.browser,**stage11}),flush=True)
 
-            page.locator('[data-standalone-general-import]').click()
-            page.locator('.local-import-dialog[open]').wait_for(timeout=15000)
+            close_workspace(page)
+            # Normal multi-file picker, not just the import-and-read shortcut.
+            importer=open_import(page)
+            fixture={'name':'Stage54 Shelf.txt','mimeType':'text/plain','buffer':('Saved shelf fixture.\n'*120).encode()}
+            importer.locator('#local-files').set_input_files(fixture)
+            wait_condition(page, 'document.querySelector("#local-message")?.textContent.includes("완료") && !document.querySelector("#local-add-files")?.disabled',timeout=45000)
+            importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();importer.wait_for(state='detached',timeout=15000)
+            card=page.locator('.library-shelf-card').filter(has_text='Stage54 Shelf');card.wait_for(timeout=45000)
+            stage54_id=card.get_attribute('data-novel-id');assert stage54_id
+            # Empty unified query lists the same committed record and storage kind.
+            menu_action(page,'search');search=page.locator('[data-standalone-unified]');search.locator('[data-unified-filter]').select_option('ordinary')
+            assert search.locator('input[type=search]').input_value()==''
+            search.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf').wait_for(timeout=15000)
+            close_workspace(page)
+            card.locator('.library-shelf-open-btn').click();page.wait_for_url('**/local-reader.html?**',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.state?.current?.novel?.id === "'+stage54_id+'" && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            wait_condition(page, 'document.querySelector("#content")?.textContent.includes("Saved shelf fixture")',timeout=45000)
+            assert 'standaloneSource=' not in page.url
+            page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
+            wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
+            print(json.dumps({'phase':'stage54-normal-import-shelf-read','browser':args.browser,'ordinaryRecord':True,'unifiedBrowse':True}),flush=True)
+            open_import(page)
             page.locator('#standalone-import-and-read').set_input_files({'name':'Standalone-test.txt','mimeType':'text/plain','buffer':('EP.1: Beginning\n'+'The quick brown fox jumps over the lazy dog.\n'*120+'EP.2: End\n'+'Second chapter.\n'*120).encode()})
             page.wait_for_url('**/local-reader.html?**',timeout=45000)
             reader_ready='window.TxtReaderRebuild?.isLocalLibrary && window.TxtReaderRebuild?.state?.current?.novel?.title === "Standalone-test" && document.documentElement.dataset.appReady === "true"'
@@ -931,8 +1009,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
             # The sparse, real IndexedDB lookup and recent projection must
             # also work offline in a new shelf document.
-            page.locator('[data-standalone-drawer] > summary').click()
-            recent=page.locator('[data-standalone-recent]');recent.locator('summary').click()
+            menu_action(page,'recent')
+            recent=page.locator('[data-standalone-recent]')
             row=recent.locator('[data-recent-kind=ordinary][data-recent-id="'+local_recent_id+'"]')
             row.wait_for(timeout=15000)
             assert 'Standalone-test' in row.text_content()
@@ -957,8 +1035,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert offline_backup.locator('.standalone-source-panel').count()==9
             # A locale not selected before host shutdown must still load from
             # the qualified offline asset set and update mounted controls.
-            offline_locale=page.evaluate("""async base=>{const app=window.TxtReaderRebuild,m=await import(base+'scripts/rebuild/features/settings/site-language-runtime.mjs');const prior=app.state.prefs.siteLanguage;try{app.state.prefs.siteLanguage='site:fr';await m.loadSiteLanguagePacks(app);await m.ensureEnglishMap();m.applySiteLanguage(app);return document.querySelector('[data-standalone-general-import]').textContent;}finally{app.state.prefs.siteLanguage=prior;await m.loadSiteLanguagePacks(app);m.applySiteLanguage(app);}}""",base)
+            close_workspace(page)
+            offline_importer=open_import(page)
+            offline_locale=page.evaluate("""async base=>{const app=window.TxtReaderRebuild,m=await import(base+'scripts/rebuild/features/settings/site-language-runtime.mjs');const prior=app.state.prefs.siteLanguage;try{app.state.prefs.siteLanguage='site:fr';await m.loadSiteLanguagePacks(app);await m.ensureEnglishMap();m.applySiteLanguage(app);return document.querySelector('#local-import-title').textContent;}finally{app.state.prefs.siteLanguage=prior;await m.loadSiteLanguagePacks(app);m.applySiteLanguage(app);}}""",base)
             assert offline_locale=='Importer des fichiers et dossiers',offline_locale
+            offline_importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            offline_importer.wait_for(state='detached',timeout=15000)
+            menu_action(page,'backup')
             print(json.dumps({'phase':'stage19-offline-language','browser':args.browser,'language':'fr'}),flush=True)
             # Stage 24: a newly translated, already-mounted split-backup
             # control must switch language from cached packs without networking.

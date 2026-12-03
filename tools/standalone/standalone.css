@@ -123,26 +123,37 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 .standalone-early-engine-frames iframe {position:absolute;inset:0;width:100%;height:100%}
 .standalone-early-engine-frames iframe[data-provisional-pending] {opacity:0;pointer-events:none}
 
-/* Standalone management is an independent, opt-in shelf surface. Do not
-   place its variable-height forms inside the common header status row. */
-body[data-client-profile="library"] .standalone-drawer {
-  grid-column:1/-1;min-width:0;box-sizing:border-box;
-  width:100%;margin:0;align-self:start;
-}
-.standalone-drawer-toggle {
-  display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;
-  min-height:40px;box-sizing:border-box;padding:.4rem .7rem;
-  border:1px solid var(--border,#8885);border-radius:10px;
-  background:var(--surface,var(--bg,#fff));color:var(--text,#222);cursor:pointer;
-  list-style:none;font-size:.82rem;line-height:1.35;
-}
-.standalone-drawer-toggle > strong {font:inherit;font-weight:700;white-space:nowrap}
-.standalone-drawer-toggle::-webkit-details-marker {display:none}
-.standalone-drawer-toggle::before {content:"";width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);flex:none;margin-right:.1rem}
-.standalone-drawer[open] > .standalone-drawer-toggle::before {transform:rotate(45deg)}
-.standalone-drawer-toggle:focus-visible {outline:2px solid var(--accent,currentColor);outline-offset:2px}
-.standalone-drawer-offline {min-width:0;flex:1 1 10rem;color:var(--text2,currentColor);overflow-wrap:anywhere;text-align:end}
-.standalone-drawer-job {color:var(--accent,currentColor);overflow-wrap:anywhere}
-.standalone-drawer:not([open]) > .standalone-tools {display:none!important}
-.standalone-drawer > .standalone-tools {box-sizing:border-box;margin:.35rem 0 0;max-height:min(40dvh,28rem);overflow:auto;overscroll-behavior:contain;min-width:0;background:var(--surface,var(--bg,#fff))}
-@media(max-width:700px){body[data-client-profile="library"] .standalone-drawer{width:100%}.standalone-drawer-toggle{min-height:44px}.standalone-drawer-offline{text-align:start;flex-basis:100%}.standalone-drawer-job{flex-basis:100%}}
+/* Standalone management lives in the common toolbar menu. No shelf height
+   is reserved for tools, including while an operation is running. */
+.standalone-workspace {position:fixed;inset:0;margin:auto;width:min(44rem,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--border,#8885);border-radius:16px;background:var(--surface,var(--bg,#fff));color:var(--text,#222);box-sizing:border-box;overflow:hidden;box-shadow:0 14px 48px #0005}
+.standalone-workspace[open] {display:flex;flex-direction:column}
+.standalone-workspace::backdrop {background:#0005}
+.standalone-workspace-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .7rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--border,#8885);flex:none}
+.standalone-workspace-head h2 {font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.standalone-workspace-head button {min-height:40px;padding:.35rem .8rem;color:inherit;background:var(--bg2,#8882);border:1px solid var(--border,#8885);border-radius:8px;cursor:pointer}
+.standalone-workspace-offline,.standalone-workspace-job {grid-column:1/-1;font-size:.8rem;color:var(--text2,currentColor);overflow-wrap:anywhere}
+.standalone-workspace-job {color:var(--accent,currentColor)}
+.standalone-workspace > .standalone-tools {box-sizing:border-box;min-height:0;overflow:auto;overscroll-behavior:contain;min-width:0;margin:0;border:0;border-radius:0;align-items:start}
+.standalone-workspace:not([open]) {display:none!important}
+#library-toolbar-menu-btn:is([data-standalone-job],[data-standalone-update-ready]) {position:relative}
+#library-toolbar-menu-btn:is([data-standalone-job],[data-standalone-update-ready])::after {content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent2,currentColor)}
+@media(max-width:480px){.standalone-workspace {width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}.standalone-workspace-head {padding:.6rem .75rem}}
+
+/* Match the common search field and lock control, not the old standalone panel. */
+.standalone-search-all {flex:0 1 auto;min-width:44px;max-width:42%;display:flex;align-items:center;justify-content:center;gap:.35rem;padding:0 .6rem;min-height:40px;border:1px solid var(--border,#8885);border-radius:10px;background:var(--surface,var(--bg,#fff));color:var(--text,#222);font:inherit;font-size:.8rem;cursor:pointer}
+.standalone-search-all svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.standalone-search-all span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.standalone-search-all:focus-visible {outline:2px solid var(--accent,currentColor);outline-offset:2px}
+.standalone-import-extras .standalone-quick-actions button {flex:1 1 10rem;min-width:0;white-space:normal}
+.standalone-import-extras [role=status] {font-size:.8rem;overflow-wrap:anywhere}
+@media(max-width:700px){.standalone-search-all{flex:0 0 44px;padding:0;max-width:none}.standalone-search-all span{display:none}}
+
+.standalone-menu-status {margin:.25rem .75rem .5rem;padding-top:.5rem;border-top:1px solid var(--border,#8885);font-size:.78rem;color:var(--text2,currentColor);overflow-wrap:anywhere}
+
+/* Source-aware catalog: keep title, storage kind and actions legible without
+   inventing local book records for external content. */
+.standalone-unified-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .6rem;padding:.65rem .2rem}
+.standalone-unified-row > span{grid-column:1/-1;font-weight:600}
+.standalone-unified-row > small{min-width:0;overflow-wrap:anywhere;color:var(--text2,currentColor);font-size:.78rem}
+.standalone-unified-row > button{min-height:40px;justify-self:end}
+.standalone-unified-row > [data-unified-copy]{grid-column:1/-1}

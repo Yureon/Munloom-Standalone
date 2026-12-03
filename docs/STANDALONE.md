@@ -727,3 +727,47 @@ and listing limits remain. Repeated/ambiguous change-feed IDs and unknown
 deletions still fall back. The stage 41 fixture now exercises mixed/nested
 changes, cancellation, incomplete listings and parity with a full sweep.
 The feed and listings are not a server-side transactional snapshot.
+
+### Integrated shelf actions (stages 52–53)
+
+Stage 52 removed the inline management panel from the shelf status row.
+Stage 53 removes the separate Standalone header drawer entirely. The common
+library menu provides contextual routes to temporary reading, supported folder
+browsing, remote libraries, connected storage, all-library search, recent remote
+reading, backup/sync and job management. The existing file importer temporarily
+owns the same extra source controls, then returns them to their hidden home on
+close. A search shortcut and a settings data-action shortcut open the existing
+management forms in a bounded native dialog. Closing the dialog does not cancel
+backup/sync; active jobs and pending updates remain discoverable through the
+library menu. Local search semantics, the storage schema, and provider transport
+contracts are unchanged. The shared Server Edition sources are unchanged; the
+Standalone builder installs the contextual hooks in its own generated modules.
+Browser qualification covers menu routing, import control ownership, viewport
+geometry, language switching, focus return and background job continuity.
+
+### Source-aware shelf browsing and linked-file sessions (stage 54)
+
+Ordinary file/folder imports commit to the common local catalog. A duplicate-only
+batch also requests a catalog refresh. The separate temporary picker remains
+volatile; the import dialog explains durable import next to its native controls,
+not beside the temporary and remote browsing actions.
+
+The integrated all-library search opens with the current native search text;
+without a query it is a paged, source-aware catalog. It displays ordinary books,
+linked files, OPFS copies, recent remote routes, and saved remote indexes. Ordinary
+headers are filtered using the common local adult-tag policy before projection;
+remote/linked items have no local classification. The source selector is retained.
+Linked/OPFS entries can be copied through the normal import dialog. This is a
+read-only projection, not fabricated records in the ordinary catalog. Remote
+index entries still require current connection authentication and path verification.
+
+A linked file is opened in an owner-bound reader iframe rather than navigating
+the shelf away after requesting permission. The selected File and the recorded
+content hash are passed to the owning frame; the parser must still match the
+hash, and the same source token is retained for reading state. A denied OS grant
+or changed file fails closed. OPFS continues to use the durable direct reader
+route. On pagehide (including BFCache), the volatile reader closes and its lease
+is revoked once. Copied reader URLs remain invalid outside the owning frame.
+No storage schema, permission escalation, server source, or migration of existing
+records is introduced. Existing linked and OPFS records are not automatically
+copied into ordinary local books.

@@ -103,7 +103,7 @@ export async function readRecentBookRecords(ids){
 // by each request; retain only the fields that the unified search consumes.
 // A single read-only transaction prevents gaps/duplicates from concurrent edits.
 export const LOCAL_SEARCH_BATCH=128;
-export async function readLocalSearchHeaders({signal}={}){
+export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={}){
  signal?.throwIfAborted();const database=await db();signal?.throwIfAborted();
  return new Promise((resolve,reject)=>{
   const tx=database.transaction('books','readonly'),books=tx.objectStore('books'),rows=[];let failure,unwatch=()=>{};
@@ -118,7 +118,7 @@ export async function readLocalSearchHeaders({signal}={}){
     const request=books.getAll(lower===undefined?null:IDBKeyRange.lowerBound(lower,true),LOCAL_SEARCH_BATCH);
     request.onsuccess=()=>{if(signal?.aborted)return;try{
      const batch=request.result;
-     for(const b of batch)if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath});
+     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath});
      if(batch.length===LOCAL_SEARCH_BATCH)scan(batch[batch.length-1].id);
     }catch(error){stop(error);}};
    }catch(error){stop(error);}
@@ -339,13 +339,16 @@ async function startLocalReader(){""")
   for(const id of ['settings-reset-sync-btn','settings-reset-shared-btn','settings-reset-device-btn','settings-reset-sync-status','opds-token-card'])hide(id);
   const bottom=root.querySelector('.settings-bottom-actions');
   if(bottom){bottom.hidden=true;bottom.inert=true;bottom.setAttribute('aria-hidden','true');}
-  root.dataset.standaloneSettings='true';""")
+  root.dataset.standaloneSettings='true';\n  app.standaloneInstallDataActions?.(root);""")
                 if name=='scripts/rebuild/features/settings/data-tools.mjs':
                     text=patch(text,"async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {", "async function resetSyncedSettings(app, { scope = 'all', applyPrefs } = {}) {\n  if(app.isLocalLibrary)return;")
                 if name=='scripts/rebuild/features/ui.mjs':
                     text=patch(text,"    if (scope) scope.textContent = meta.scope;", "    if (scope) setSiteLanguageText(scope,'이 브라우저');")
                     text=patch(text,"'data-panel':{ title:'데이터 · 계정', description:'기기, 백업과 계정 기능을 관리합니다.', scope:'계정 데이터' }", "'data-panel':{ title:'데이터', description:'독서 데이터와 설정을 관리합니다.', scope:'이 브라우저' }")
                     text=patch(text,"앱 모양, 읽기 화면, 조작과 표시, 데이터 및 계정 설정을 조정합니다.","앱 모양, 읽기 화면, 조작과 표시, 데이터 설정을 조정합니다.")
+                if name=='scripts/rebuild/local/import-batch.mjs':
+                    # Even a duplicate-only batch must refresh the visible shelf.
+                    text=patch(text,"changed ||= entry.state==='added';","changed ||= entry.state==='added'||entry.state==='duplicate';")
                 if name=='scripts/rebuild/local/import-dialog.mjs':
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed,readBooks=', 'createLocalImportDialog({app,refresh,isDisposed,readBooks=')
                     text="import {beginBackupJob} from '../../../backup-jobs.mjs';\nimport {buildReaderPageUrl} from '../features/library-navigation-actions.mjs';\n"+text
@@ -376,6 +379,13 @@ async function startLocalReader(){""")
                     text=patch(text,"  function showView(key){", "  function showView(key){\n   if(!Object.hasOwn(panels,key))return false;")
                     text=patch(text,"showImport:()=>showView('import'),stopMaintenance:", "showImport:()=>showView('import'),showView,stopMaintenance:")
                     text=patch(text,"  fileButton.focus();\n  syncControls();", "  if(!droppedFiles?.length&&Object.hasOwn(panels,initialView))showView(initialView);\n  (view==='import'?fileButton:navButtons[view]).focus();\n  syncControls();")
+                    text=patch(text,"  const {dialog,batch,trigger,stopMaintenance}=current;", "  const {dialog,batch,trigger,stopMaintenance,releaseStandaloneActions}=current;\n  releaseStandaloneActions?.();")
+                    text=patch(text,"  document.body.append(dialog);\n  try{dialog.showModal();}", "  current.releaseStandaloneActions=app.standaloneAttachImportActions?.(importPanel,title);\n  document.body.append(dialog);\n  try{dialog.showModal();}")
+                    text=patch(text,"   fileButton.disabled=folderButton.disabled=encoding.disabled=quickButton.disabled=locked;", "   fileButton.disabled=folderButton.disabled=encoding.disabled=quickButton.disabled=locked;\n   for(const button of importPanel.querySelectorAll('[data-standalone-import-actions] button'))button.disabled=locked;")
+                if name=='scripts/rebuild/features/control-toolbar-menu.mjs':
+                    # Standalone-only extension of the existing native menu.
+                    text=patch(text,'event.preventDefault();close();source.click();',"event.preventDefault();close(kind==='library');source.click();")
+                    text=patch(text,"  const target=[...list.children].find", "  if(kind==='library'){document.dispatchEvent(new CustomEvent('munloom:library-menu-actions',{detail:{list,close:()=>close(true),trigger:button}}));if(list.querySelector('[data-standalone-menu]'))list.querySelector('.control-toolbar-menu-empty')?.remove();}\n  const target=[...list.children].find")
                 if name=='scripts/rebuild/local/library-tools.mjs':
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed:', 'createLocalImportDialog({app,refresh,isDisposed:')
                     text=patch(text,"byId('library-server-page-link').hidden=false;","byId('library-server-page-link').hidden=true;\n byId('library-server-page-link').setAttribute('data-local-unavailable','true');")

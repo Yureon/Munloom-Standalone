@@ -27,6 +27,18 @@ const api=new LocalReaderApi({deviceId:'fixture'}),id='local-'+record.token;
 const meta=await api.request(`/api/novels/${id}/meta`),manifest=await api.request(`/api/novels/${id}/block-manifest`);assert.equal(meta.novel.title,'Story');assert.equal(manifest.totalChars,raw.replace(/\r\n/g,'\n').length);
 let whole='';for(let i=1;i<=manifest.totalChunks;i++){const content=await api.request(`/api/novels/${id}/content?chunk=${i}`);whole+=content.content;assert(!/[\uD800-\uDBFF]$/.test(content.content));}assert.equal(whole,raw.replace(/\r\n/g,'\n'));api.dispose();
 allow=false;assert.equal(await s.permission(handle,{prompt:true}),false);await assert.rejects(s.readerSource(id),/permission expired/);allow=true;file=new File(['changed'],'Story.txt');await assert.rejects(s.readerSource(id),/Original file changed/);file=new File([raw],'Story.txt');
+// A picker grant can be transient: the same external handle reports prompt
+// immediately after the shelf's explicit read. The old navigation path fails;
+// the owning iframe consumes the captured File and revalidates its old hash.
+let prompts=0,queries=0,reads=0;const transient={...record,handle:{kind:'file',name:file.name,async requestPermission(){prompts++;return 'granted';},async queryPermission(){queries++;return 'prompt';},async getFile(){reads++;return file;}}};
+await assert.rejects(s.sourceFile(transient),/permission expired/);
+const selected=await s.readLinkedFileForSession(transient);assert.equal(selected,file);assert.equal(prompts,1);assert.equal(queries,1);assert.equal(reads,1);
+globalThis.window={};globalThis.parent={__munloomTemporarySource:(owner,token)=>owner===window&&token===record.token?{kind:'linked-file-session',file:selected,expectedHash:record.hash}:null};setLocation(record,'temporary');location.searchParams.set('rememberPosition','1');
+assert.equal((await s.readerSource(id)).book.contentHash,record.hash);assert.equal((await s.readerSource(id)).text,raw.replace(/\r\n/g,'\n'));assert.equal(queries,1);
+const lease=parent.__munloomTemporarySource;parent.__munloomTemporarySource=(w,t)=>({...lease(w,t),file:new File(['changed'],'Story.txt')});await assert.rejects(s.readerSource(id),/Original file changed/);
+parent.__munloomTemporarySource=lease;location.searchParams.delete('rememberPosition');await assert.rejects(s.readerSource(id),/Invalid linked file session/);location.searchParams.set('rememberPosition','1');globalThis.parent=globalThis.window;await assert.rejects(s.readerSource(id),/expired/);
+await assert.rejects(s.readLinkedFileForSession({...transient,handle:{...transient.handle,async requestPermission(){return 'denied';}}}),/not granted/);assert.equal(reads,1);
+setLocation(record);console.log('STANDALONE_LINKED_SESSION_PERMISSION_PASS');
 await s.removeSource(record);assert.equal(rows.size,0);assert.equal(removed.length,0);assert.equal(file.size,new Blob([raw]).size);await assert.rejects(s.readerSource(id),/Source removed/);
 const folder=await s.registerFolder({name:'Novels',kind:'directory'});assert.equal((await s.getSource(folder.token)).name,'Novels');await s.removeSource(folder);
 const opfs=await s.registerOpfs(file);assert.equal(disk.size,1);setLocation(opfs);assert.equal((await s.readerSource('local-'+opfs.token)).book.fileName,'Story.txt');

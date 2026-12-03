@@ -104,6 +104,14 @@ export async function registerOpfs(file,{token=newToken(),expectedHash='',signal
  }catch(e){await writer?.abort?.().catch(()=>{});await dir.removeEntry(name).catch(()=>{});throw e;}
 }
 function vaultName(record){const name=record.vaultName||nameFor(record.token);if(!/^[a-f0-9]{64}\.txt$/.test(name))throw Error('Invalid vault name');return name;}
+// The picker gesture belongs to the shelf. A granted external handle may
+// become prompt/denied after top-level navigation. Capture its File in this
+// document and hand only that file to the owning reader iframe.
+export async function readLinkedFileForSession(record){
+ if(record?.kind!=='linked'||!tokenPattern.test(record.token||'')||!tokenPattern.test(record.hash||'')||record.handle?.kind!=='file')throw Error('Invalid linked file');
+ if(!await permission(record.handle,{prompt:true}))throw Error('Read permission was not granted.');
+ return record.handle.getFile();
+}
 export async function sourceFile(record){
  if(record?.kind==='linked'){if(!await permission(record.handle))throw Error('File permission expired. Reopen it from the connected library.');return record.handle.getFile();}
  if(record?.kind==='opfs'){const file=await (await (await vault()).getFileHandle(vaultName(record))).getFile();return new File([file],record.name,{type:file.type,lastModified:file.lastModified});}
@@ -161,6 +169,12 @@ export async function readerSource(id){
   // URL or a new tab cannot retrieve it. No persistent payload or shelf entry.
   let file;try{if(parent!==window)file=parent.__munloomTemporarySource?.(window,token);}catch{}
   if(!file)throw Error('Temporary file expired. Select it again from the library.');
+  // Linked-file leases carry the recorded content identity, not a new grant
+  // inferred from the URL. The parent exclusively owns the selected File.
+  if(file.kind==='linked-file-session'){
+   if(url.searchParams.get('rememberPosition')!=='1'||!tokenPattern.test(file.expectedHash||''))throw Error('Invalid linked file session');
+   return parseDirect(file.file,token,{expectedHash:file.expectedHash});
+  }
   if(file.kind!=='remote-range')return parseDirect(file,token);
   if(!isRangeText(file.name))return parseRemoteSource(file,token);
   const controller=new AbortController(),leave=()=>controller.abort();
