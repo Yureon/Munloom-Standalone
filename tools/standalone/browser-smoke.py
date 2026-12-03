@@ -24,6 +24,9 @@ def open_import(page):
     dialog.wait_for(timeout=15000)
     return dialog
 
+def connected_panel(page):
+    return page.locator('[data-standalone-workspace] details.standalone-source-panel:has(> .standalone-source-list)')
+
 def close_workspace(page):
     workspace=page.locator('[data-standalone-workspace]')
     if workspace.is_visible():
@@ -128,7 +131,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert keys==expected,keys
             assert native_menu.locator('.standalone-menu-status').is_visible()
             native_menu.locator('[data-standalone-menu=sources]').click()
-            assert workspace.is_visible() and workspace.locator('.standalone-source-panel').first.get_attribute('open') is not None
+            assert workspace.is_visible() and connected_panel(page).get_attribute('open') is not None
             close_workspace(page)
             wait_condition(page,'document.activeElement?.id==="library-toolbar-menu-btn"',timeout=5000)
             # Stage 64: actual production window and common card DOM on a
@@ -322,10 +325,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             backup_group.locator(':scope > summary').click();backup_group.locator(':scope > summary').click()
             assert backup_group.locator('.standalone-source-panel').count()==11
             backup_group.locator(':scope > summary').click()
-            connected=page.locator('.standalone-source-panel').first
+            close_workspace(page)
+            connected=connected_panel(page)
             fixture_tokens=page.evaluate("""async base=>{const m=await import(base+'source-store.mjs'),tokens=[];for(let i=0;i<105;i++){const token=m.newToken();tokens.push(token);await m.saveSource({token,kind:'folder',name:'Shelf fixture '+i,createdAt:i});}return tokens;}""",base)
             try:
-                connected.locator('summary').click()
+                menu_action(page,'sources')
+                assert connected.is_visible() and connected.get_attribute('open') is not None
                 wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 50',timeout=20000)
                 paging=connected.locator('.standalone-source-paging')
                 paging.locator('button').last.click();assert connected.locator('.standalone-source-row').count()==50
@@ -334,7 +339,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 query=connected.locator('input[type=search]');query.click();query.press_sequentially('Shelf fixture 104')
                 wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 1',timeout=15000)
                 assert 'Shelf fixture 104' in connected.locator('.standalone-source-row').first.inner_text()
-                connected.locator('summary').click()
+                connected.locator(':scope > summary').click()
                 wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 0',timeout=15000)
                 query.evaluate('(el)=>el.value=""')
             finally:
@@ -582,7 +587,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             storage_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             storage_dialog.wait_for(state='detached',timeout=15000)
             page.locator('[data-standalone-settings-sources]').click()
-            assert workspace.is_visible() and workspace.locator('.standalone-source-panel').first.get_attribute('open') is not None
+            assert workspace.is_visible() and connected_panel(page).get_attribute('open') is not None
             close_workspace(page)
             assert page.locator('[data-standalone-settings-backup]').count()==1
             page.locator('[data-standalone-settings-backup]').click()
@@ -791,14 +796,16 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Stage 16: the exact confirmed remote revision appears in the
             # unified history only while its profile remains registered.
             history_profile=page.evaluate("""async ({base,token})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const store=createProfileStore(),id=crypto.randomUUID();store.save({id,label:'Stage16 NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/novels/',prefix:'',region:''});store.remember({profileId:id,token,name:'Recent remote fixture.txt',key:'https://fixture.invalid/novels/remote.txt',mode:'full',trail:[],at:Date.now()});return id;}""",{'base':base,'token':remote['token']})
-            recent=page.locator('[data-standalone-recent]');recent.locator('summary').click()
+            menu_action(page,'recent')
+            recent=page.locator('[data-standalone-recent]')
             row=recent.locator('[data-recent-kind=remote][data-recent-id="local-'+remote['token']+'"]')
             row.wait_for(timeout=15000)
             assert row.locator('small').text_content() in ('저장된 위치 있음','Saved position available')
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');createProfileStore().remove(id);}""",{'base':base,'id':history_profile})
-            row.wait_for(state='detached',timeout=15000);recent.locator('summary').click()
+            row.wait_for(state='detached',timeout=15000);close_workspace(page)
             # Temporary file stays in the owning document; no durable shelf entry.
-            page.locator('.standalone-source-panel summary').first.click()
+            # The persistent hidden file input is owned by the native import actions.
+            # Playwright supplies the file directly; do not open an unrelated panel.
             page.locator('[data-standalone-picker=temporary]').set_input_files({'name':'Temporary-test.txt','mimeType':'text/plain','buffer':('EP.1: Temp\n'+'Temporary text only.\n'*120).encode()})
             page.locator('.standalone-temporary iframe').wait_for(timeout=45000)
             child=page.locator('.standalone-temporary iframe').element_handle().content_frame()
@@ -1073,6 +1080,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # picker permissions are not automated.
             opfs_supported=bool(page.locator('[data-standalone-picker=opfs]').count())
             if opfs_supported:
+                menu_action(page,'sources')
+                assert connected_panel(page).is_visible()
                 page.locator('[data-standalone-picker=opfs]').set_input_files({'name':'OPFS-test.txt','mimeType':'text/plain','buffer':('EP.1: Stored\n'+'OPFS persistent text.\n'*120).encode()})
                 row=page.locator('.standalone-source-row').filter(has_text='OPFS-test.txt')
                 row.wait_for(timeout=45000)

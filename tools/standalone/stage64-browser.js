@@ -1,7 +1,7 @@
 // Executed by the static browser harness; fixture does not write catalog data.
 async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,preserveUnifiedScroll}){
  const ensure=(value,message)=>{if(!value)throw Error('Stage64: '+message);};
- const host=document.createElement('section');host.className='standalone-main-shelf';host.style.cssText='position:fixed;z-index:99999;inset:0;overflow:auto;background:var(--bg,#fff);display:block;';
+ const host=document.createElement('section');host.className='standalone-main-shelf';host.style.cssText='position:fixed;z-index:99999;inset:0;overflow:auto;scroll-behavior:auto;overflow-anchor:none;background:var(--bg,#fff);display:block;';
  const results=document.createElement('div');results.className='standalone-unified-results library-shelf-grid';const status=document.createElement('p');status.tabIndex=-1;const paging=document.createElement('nav');paging.className='standalone-unified-paging';host.append(status,results,paging);document.body.append(host);
  const prior=document.activeElement,rows=Array.from({length:251},(_,i)=>({kind:i%2?'opfs':'linked',id:'row-'+i,title:'Book '+i,author:'Author',tags:['test'],at:i%3?1700000000000:0}));let current=true,peak=0,removed=0,windowed;
  const make=row=>renderUnifiedCard(row,{source:row.kind,read:()=>{},favorite:()=>{},info:()=>{},copy:row.kind==='linked'?()=>{}:undefined,progress:0});
@@ -17,7 +17,18 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
   // A retained card in the next window stays at the same location on prepend.
   const backAnchor=cards()[24];host.scrollTop+=rect(backAnchor)-8;await twoFrames();const backBefore=rect(backAnchor);ensure(await windowed.move('previous'),'prepend');await twoFrames();const backDelta=Math.abs(rect(backAnchor)-backBefore);ensure(backDelta<=3,'reverse anchor delta '+backDelta);ensure(cards()[0].dataset.unifiedId==='row-0','reverse recovered');
   // Scroll input, not a synthetic direct call, triggers the next window.
-  host.scrollTop=host.scrollHeight;host.dispatchEvent(new Event('scroll'));for(let i=0;i<60&&windowed.range.end===144;i++)await twoFrames();ensure(windowed.range.end===192,'automatic next');
+  // Start from a measured non-edge position after the prior programmatic
+  // restoration has settled. WebKit can deliver scroll events after the
+  // animation frame that initiated the change. Require an actual position
+  // change, then wait for the real scroll listener (no manual move fallback).
+  const geometry=()=>({top:host.scrollTop,height:host.clientHeight,scrollHeight:host.scrollHeight,range:windowed.range,hidden:document.hidden});
+  const waitUntil=async(predicate,message)=>{const until=performance.now()+6000;while(!predicate()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,25));ensure(predicate(),message+' '+JSON.stringify(geometry()));};
+  const middle=Math.floor((host.scrollHeight-host.clientHeight)/2);
+  host.scrollTop=middle;await waitUntil(()=>Math.abs(host.scrollTop-middle)<=2,'middle scroll');await twoFrames();
+  ensure(windowed.range.end===144,'unexpected page before edge '+JSON.stringify(geometry()));
+  windowed.syncScroll();const beforeEdge=host.scrollTop;
+  host.scrollTop=host.scrollHeight;await waitUntil(()=>host.scrollTop>beforeEdge+1||windowed.range.end===192,'edge movement');
+  await waitUntil(()=>windowed.range.end===192,'automatic next');
   // User-operated buttons still work when the scroll position is at an edge.
   ensure(await windowed.move('next',true),'manual next');ensure(cards().some(card=>card.dataset.unifiedId==='row-192'),'manual new page');
   const stale=windowed.move('next');current=false;const count=cards().length;ensure(await stale===false,'stale render result');ensure(cards().length===count,'stale page detached');

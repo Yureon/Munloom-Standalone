@@ -102,6 +102,17 @@ class Polling(unittest.TestCase):
         self.assertNotIn("search.locator(':scope > summary')",source)
         self.assertNotIn("menu_action(page,'search')",source)
         self.assertNotIn("search.locator('[data-unified-filter]')",source)
+    def test_connected_sources_use_workspace_identity(self):
+        source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        self.assertIn("[data-standalone-workspace] details.standalone-source-panel:has(> .standalone-source-list)",source)
+        self.assertNotIn("page.locator('.standalone-source-panel').first",source)
+        self.assertNotIn("page.locator('.standalone-source-panel summary').first",source)
+        self.assertNotIn("connected.locator('summary')",source)
+        self.assertIn("menu_action(page,'sources')",source)
+        fixture=pathlib.Path(__file__).with_name('stage64-browser.js').read_text()
+        self.assertIn("windowed.syncScroll();const beforeEdge=host.scrollTop",fixture)
+        self.assertIn("await waitUntil(()=>windowed.range.end===192,'automatic next')",fixture)
+        self.assertNotIn("host.dispatchEvent(new Event('scroll'))",fixture)
     def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
         const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname:'/munloom-qa/google-oauth.html'}});
