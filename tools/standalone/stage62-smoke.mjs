@@ -48,3 +48,29 @@ delete progressApp.state.standaloneExitPending;block=42;await save(progressApp);
 adapter.fixture.persistDirectProgress=async snap=>({shared:{progress:{byNovel:{[snap.novelId]:{...snap,globalBlockIndex:77,ts:snap.ts+1}}}}});
 progressApp.state.standaloneExitPending=true;block=43;const conflict=await save(progressApp,{standaloneClose:true,standaloneExit:true});assert.equal(conflict.saved,false);
 console.log(JSON.stringify({pass:'standalone-stage63-fix2-exit-progress-fence',generatedSaveEntry:true,queuedWriteOrder:committed,blockedLateSamples:true,exitSnapshot:40,resumedAfterCancel:true,conflictNotAcknowledged:true,storageAdapter:true,browser:false}));
+
+// Fix 3: exercise the emitted direct goBlock path with the actual common
+// intent cancellation module. Deferred viewport callbacks must not survive
+// an explicit seek, including those scheduled during manifest resolution.
+const {cancelReaderPositionCorrections}=await load('scripts/rebuild/features/reader/page-intent.mjs');
+const readerSource=fs.readFileSync(path.join(root,'scripts/rebuild/features/reader.mjs'),'utf8');
+const startJump=readerSource.indexOf('async function goBlock('),endJump=readerSource.indexOf('async function goEpisode(',startJump);
+assert(startJump>=0&&endJump>startJump);
+const jumpSource=readerSource.slice(startJump,endJump);
+let waits=[],moves=[],nextTimer=0,timers=new Map(),cleared=[];
+const clock={clearTimeout:id=>{cleared.push(id);timers.delete(id);},cancelAnimationFrame:id=>{timers.delete(id);}};
+const oldAnchor=app=>{const timer=++nextTimer;timers.set(timer,()=>{moves.push({stale:true});});app.state.readerVirtual.viewportTransitionTimers.push(timer);app.state.readerVirtual.pendingViewportTransitionAnchor={block:21};return timer;};
+const runTimers=()=>{for(const fn of timers.values())fn();timers.clear();};
+const ctxJump={URL,location:{href:'https://test.invalid/local-reader.html?standaloneSource=temporary'},cancelReaderPositionCorrections,clearPendingSliderMeasureTarget(app){app.state.readerVirtual.pendingSliderMeasureTarget=null;},isReaderPaged:app=>app.paged===true,ensureBlockManifest:()=>new Promise(r=>waits.push(r)),resolveGlobalBlock:(_app,n)=>({chunk:n>=100?2:1,globalBlockIndex:n,blockIndex:n%100,exact:n!==7}),goChunkInternal:async(_app,chunk,options)=>moves.push({chunk,options}),scrollToVirtualTarget:(_app,target)=>moves.push(target),status:()=>{}};
+const goBlock=vm.runInNewContext(jumpSource+';goBlock;',ctxJump);
+const newApp=()=>({isLocalLibrary:true,els:{reader:{ownerDocument:{defaultView:clock}}},state:{current:{novel:{id:'local-'+id}},readerSessionId:1,readerPositionInputVersion:0,loadedChunks:new Map([[1,{}]]),readerVirtual:{viewportTransitionTimers:[],pendingSliderMeasureTarget:{block:21}}}});
+let ja=newApp();const firstTimer=oldAnchor(ja),seek=goBlock(ja,40);assert(cleared.includes(firstTimer));const lateTimer=oldAnchor(ja);waits.shift()();await seek;assert(cleared.includes(lateTimer));runTimers();assert.equal(moves.length,1);assert.equal(moves[0].globalBlockIndex,40);assert.equal(moves[0].source,'nav-slider');assert.equal(moves[0].directScroll,true);assert.equal(moves[0].charAnchor,true);assert.equal(moves[0].charIndex,undefined);assert.equal(ja.state.readerVirtual.pendingViewportTransitionAnchor,null);
+// A genuine new input, changed reader/session or changed reading mode wins.
+for(const supersede of [a=>a.state.readerPositionInputVersion++,a=>a.state.current={novel:{}},a=>a.state.readerSessionId++,a=>a.state.current.chapterView={},a=>a.paged=true,a=>a.state.standaloneExitPending=true]){ja=newApp();moves=[];const task=goBlock(ja,40);supersede(ja);waits.shift()();await task;assert.equal(moves.length,0);}
+// Cross-chunk exact seek passes through the existing navigation intent.
+ja=newApp();moves=[];let task=goBlock(ja,140);waits.shift()();await task;assert.equal(moves[0].chunk,2);assert.equal(moves[0].options.source,'nav-slider');assert.equal(moves[0].options.targetAddress.globalBlockIndex,140);assert.equal(moves[0].options.targetAddress.directScroll,true);
+// Character/center navigation, estimated blocks, comics, paged and ordinary
+// sources retain their old target semantics (no measured slider promotion).
+for(const [configure,n,options] of [[()=>{},40,{charIndex:123}],[()=>{},40,{align:'center'}],[()=>{},7,{}],[a=>a.state.current.novel.isComic=true,40,{}],[a=>a.paged=true,40,{}],[a=>a.isLocalLibrary=false,40,{}]]){ja=newApp();configure(ja);moves=[];task=goBlock(ja,n,options);waits.shift()();await task;assert.equal(moves.length,1);assert.equal(moves[0].source,undefined);assert.equal(moves[0].directScroll,undefined);assert.equal(moves[0].charIndex,options.charIndex);}
+ja=newApp();moves=[];ctxJump.location.href='https://test.invalid/local-reader.html';task=goBlock(ja,40);waits.shift()();await task;assert.equal(moves[0].source,undefined);assert.equal(ja.state.readerPositionInputVersion,0);
+console.log(JSON.stringify({pass:'standalone-stage63-fix3-direct-seek-intent',generatedGoBlock:true,actualIntentCancellation:true,cancelledOldTimers:2,supersedingInputAndScopeCases:6,measuredBlock:true,crossChunk:true,legacyNavigationCases:7,browser:false}));

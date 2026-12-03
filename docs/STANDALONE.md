@@ -964,3 +964,19 @@ after a failed save removes the fence. Pagehide checkpoints remain best effort;
 the frame is sealed before hiding or removal. The browser smoke records the
 position before exit, the explicit saved snapshot and the persisted position,
 without relaxing the existing block tolerance.
+
+
+### Stage 63 Fix 3: explicit direct-text position intent and browser exit
+
+Fix 2 evidence showed a position change before the explicit exit save, not an
+acknowledged final save being overwritten by teardown. A new direct scroll-mode
+text block jump cancels outstanding viewport/anchor corrections both before
+and after manifest resolution, unless superseded by another input or reader
+session. Exact start-of-block jumps without an explicit character use the
+existing measured slider positioning path; other navigation is unchanged.
+The exit write fence and existing position tolerance remain in place. The
+browser fixture observes stable geometry at the requested block without retrying
+navigation, before and after saving and after reopen. Back-button dispatch in
+embedded readers now runs from the parent automation context, since returning
+from the actual provisional back button can synchronously detach the child.
+The test still checks the expected removal and preview restoration.

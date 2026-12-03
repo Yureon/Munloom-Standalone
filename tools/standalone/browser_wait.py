@@ -68,3 +68,60 @@ def enter_text(locator, value):
     if locator.input_value() != value:
         # Do not include credentials or typed content in the failure log.
         raise AssertionError('Text entry did not retain the requested value')
+
+
+def click_reader_back(page, selector='.standalone-temporary > iframe'):
+    """Click the real child button from the still-live parent document.
+
+    The provisional reader removes its iframe synchronously in the click
+    handler. Awaiting an evaluate response from that child is a race in
+    WebKit. A missing/ambiguous/inert frame still fails; callers separately
+    assert the intended dialog/frame removal or preview return.
+    """
+    result = page.evaluate("""selector=>{
+      const frames=document.querySelectorAll(selector);
+      if(frames.length!==1)throw Error('Expected one reader frame');
+      const frame=frames[0],button=frame.contentDocument?.getElementById('menu-btn');
+      if(frame.inert||!button?.isConnected||button.disabled)throw Error('Reader back action unavailable');
+      button.click();return true;
+    }""", selector)
+    if result is not True:
+        raise AssertionError('Reader back action was not dispatched')
+
+
+def wait_stable_reader_position(target, expected, *, timeout=30000, quiet_ms=800, evidence=None):
+    """Require the actual viewport to remain at the target through settling.
+
+    No repeated navigation or adjustment of the intended block is permitted.
+    Keep the existing two-block tolerance; wait for stable geometry and no
+    pending focus/viewport correction. On failure keep the final observations.
+    """
+    if timeout <= 0 or quiet_ms <= 0:
+        raise ValueError('Positive timing required')
+    deadline=monotonic()+timeout/1000
+    stable_since=None;previous=None;observations=[]
+    while True:
+        sample=target.evaluate("""()=>{
+          const app=window.TxtReaderRebuild,v=app?.state?.readerVirtual,r=app?.els?.reader;
+          const block=app?.reader?.getViewportAddress()?.globalBlockIndex;
+          return {block,top:Math.round(r?.scrollTop??-1),height:r?.clientHeight??0,
+            scrollHeight:r?.scrollHeight??0,pending:!!(v?.pendingScrollTarget||v?.pendingFocusRaf||v?.pendingViewportTransitionAnchor||v?.measureRaf||v?.renderRaf),
+            transition:v?.lastViewportTransitionAnchor?.phase??null,
+            transitionReason:v?.lastViewportTransitionAnchor?.reason??null,
+            measured:v?.lastSliderMeasuredCharAnchor?.applied??null};
+        }""")
+        observations.append(sample);observations=observations[-16:]
+        if evidence is not None:evidence[:]=observations
+        now=monotonic();block=sample.get('block')
+        geometry=(block,sample.get('top'),sample.get('height'),sample.get('scrollHeight'))
+        valid=isinstance(block,(int,float)) and not isinstance(block,bool) and abs(block-expected)<=2 and sample.get('height',0)>0 and not sample.get('pending')
+        if not valid:
+            stable_since=None;previous=None
+        elif previous!=geometry or stable_since is None:
+            stable_since=now;previous=geometry
+        elif now-stable_since>=quiet_ms/1000:
+            return sample
+        remaining=deadline-now
+        if remaining<=0:
+            raise TimeoutError(f'Reader did not stabilize at block {expected} within {timeout}ms: {observations}')
+        sleep(min(.1,remaining))

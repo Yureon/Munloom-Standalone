@@ -3,7 +3,7 @@
 import ast, json, pathlib, subprocess, tempfile, unittest, hashlib
 from unittest.mock import patch
 from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, SDK_NAME, prepare_google_fixture_site, unexpected_requests
-from browser_wait import wait_condition, enter_text
+from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 
 class Target:
     def __init__(self, results):
@@ -68,6 +68,27 @@ class Polling(unittest.TestCase):
                 self.assertIs(caught.exception,error)
                 delay.assert_not_called()
                 self.assertEqual(len(t.calls),1)
+    def test_parent_back_dispatch(self):
+        t=Target([True]);click_reader_back(t,'iframe[data-provisional-engine]')
+        self.assertEqual(t.calls[0][1],'iframe[data-provisional-engine]')
+        self.assertIn('button.click();return true;',t.calls[0][0])
+        self.assertIn('frames.length!==1',t.calls[0][0])
+        with self.assertRaises(AssertionError):click_reader_back(Target([False]))
+        with self.assertRaisesRegex(RuntimeError,'unavailable'):click_reader_back(Target([RuntimeError('Reader back action unavailable')]))
+    def test_reader_stability_requires_quiet_geometry(self):
+        a={'block':40,'top':800,'height':400,'scrollHeight':5000,'pending':False}
+        b={**a,'block':21,'top':420};p={**a,'pending':True}
+        t=Target([a,b,p,a,a,a]);e=[]
+        with patch('browser_wait.monotonic',side_effect=[0,.1,.2,.3,.4,.6,1.3]),patch('browser_wait.sleep'):
+            self.assertEqual(wait_stable_reader_position(t,40,quiet_ms=800,evidence=e),a)
+        self.assertEqual(e,[a,b,p,a,a,a])
+        self.assertEqual(len(t.calls),6)
+    def test_reader_stability_never_accepts_wrong_block(self):
+        a={'block':21,'top':420,'height':400,'scrollHeight':5000,'pending':False};e=[]
+        with patch('browser_wait.monotonic',side_effect=[0,.01,.1]),patch('browser_wait.sleep'):
+            with self.assertRaisesRegex(TimeoutError,'block 40'):
+                wait_stable_reader_position(Target([a,a]),40,timeout=50,evidence=e)
+        self.assertEqual(e,[a,a])
     def test_guarded_search_uses_user_input(self):
         s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
         self.assertIn("query=search.locator('input[type=search]')",s)

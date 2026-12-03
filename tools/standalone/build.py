@@ -211,6 +211,50 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
                     text=patch(text,"  if (yRatio < 1 / 3) return 'top';\n  if (yRatio > 2 / 3) return 'bottom';\n  return 'middle';",'  return readerTapZone(yRatio);')
                     text=patch(text,"  const absX = Math.abs(dx);\n  const absY = Math.abs(dy);\n  const threshold = clamp(readerControlPrefs(app).swipeThreshold ?? 50, 24, 100);\n  const quickEnough = !duration || duration < 900;\n  if (!quickEnough) return false;\n  if (absX >= threshold && absX >= absY * 1.35) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,dx < 0 ? 1 : -1),", "  const direction=readerSwipeDirection({dx,dy,duration,threshold:readerControlPrefs(app).swipeThreshold ?? 50});\n  if(direction) {\n    scrollReaderByPage(app, imageHorizontalDirection(app,direction),")
                     text=patch(text,'  warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));',"  if(opts.source!=='standalone-direct-resume'||!chapterOpen.index)warmInternalChapters(app,openCurrent,()=>applyInternalChapterView(app,openCurrent));")
+                    # A new direct text jump must supersede resize/viewport anchors
+                    # captured before it. Use the common measured block path for
+                    # an exact start-of-block seek, not a stale scrollIntoView.
+                    text=patch(text,"""  await ensureBlockManifest(app);
+  const target = resolveGlobalBlock(app, globalBlockIndex);
+  if (!app.state.loadedChunks.has(target.chunk)) {
+    await goChunkInternal(app, target.chunk, {
+      targetAddress: { globalBlockIndex: target.globalBlockIndex, blockIndex: target.blockIndex, charIndex: options.charIndex, align: options.align || 'start' }
+    });
+    return;
+  }
+  scrollToVirtualTarget(app, {
+    chunk: target.chunk,
+    globalBlockIndex: target.globalBlockIndex,
+    blockIndex: target.blockIndex,
+    charIndex: options.charIndex,
+    align: options.align || 'start'
+  });""", """  const current=app.state.current,session=app.state.readerSessionId,chapter=current?.chapterView;
+  const directMode=new URL(location.href).searchParams.get('standaloneSource');
+  const directText=app.isLocalLibrary&&current&&!current.novel?.isComic&&!isReaderPaged(app)&&['temporary','linked','opfs'].includes(directMode);
+  const cancelOldTargets=()=>{
+    cancelReaderPositionCorrections(app);
+    clearPendingSliderMeasureTarget(app,{phase:'standalone-block-jump',reason:'explicit direct text jump',clearProgrammaticScroll:true});
+  };
+  if(directText){if(app.state.standaloneExitPending)return;cancelOldTargets();}
+  const inputVersion=app.state.readerPositionInputVersion;
+  await ensureBlockManifest(app);
+  if(directText){
+    if(app.state.current!==current||app.state.readerSessionId!==session||current.chapterView!==chapter||app.state.readerPositionInputVersion!==inputVersion||app.state.standaloneExitPending||isReaderPaged(app))return;
+    // A resize can capture another old anchor while the manifest is awaited.
+    cancelOldTargets();
+  }
+  const target = resolveGlobalBlock(app, globalBlockIndex);
+  const targetAddress={globalBlockIndex:target.globalBlockIndex,blockIndex:target.blockIndex,charIndex:options.charIndex,align:options.align||'start'};
+  // This existing common path re-applies an exact block after measured row
+  // heights change and isolates its synthetic scroll events. Keep character,
+  // center-aligned, paged and comic navigation on their original paths.
+  const measured=directText&&target.exact&&options.charIndex==null&&targetAddress.align==='start';
+  if(measured){targetAddress.charIndex=undefined;targetAddress.directScroll=true;targetAddress.charAnchor=true;}
+  if (!app.state.loadedChunks.has(target.chunk)) {
+    await goChunkInternal(app,target.chunk,{targetAddress,...(measured?{source:'nav-slider'}:{})});
+    return;
+  }
+  scrollToVirtualTarget(app,{chunk:target.chunk,...targetAddress,...(measured?{source:'nav-slider'}:{})});""")
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: ({exit=false}={}) => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true,standaloneExit:exit===true}); },')
                     text=patch(text,"  if (!current) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();","  if (!current||app.state.standaloneExitPending) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();")
                 if name=='scripts/rebuild/features/reader/progress.mjs':
