@@ -984,3 +984,43 @@ The test still checks the expected removal and preview restoration.
 ### Stage 63 fix 4
 
 The temporary-reader loading/preview exit action is an overlay: removing it does not change the canonical iframe viewport. Exact same-revision scroll-mode text resume uses the existing measured anchor path and observes geometry before accepting an initial position; an explicit same-chunk seek may reapply the target once after stable drift, with session/chapter/input-version guards and a bounded observation window. Ordinary readers, paged readers, and comics retain their existing navigation. The existing two-block browser test tolerance is unchanged. Resume of an encrypted upload journal materializes and verifies owned ciphertext before replacing or clearing the IndexedDB record; this costs up to one additional bounded wire object (128 MiB plus envelope). The browser mock consumes uploaded bytes instead of retaining storage-backed Blob references.
+
+### Shared view settings and bounded card scrolling (stage 64)
+
+The main unified shelf uses the existing View menu, including automatic/detailed/compact/horizontal card layout, width presets, title/recent/random order and the existing shuffle seed. Settings remain device-scoped in the ordinary shelf's storage; no second preference store is created. The ordinary-only smart shelves and title-jump switches remain hidden in the unified view. The modal search uses the same card settings and ordering but keeps its 100-result page controls. Recent ordering uses the reading timestamp where available, otherwise the local registration timestamp; index-only items have no fabricated reading timestamp.
+
+For large main-shelf results, the initial page is 48 cards. Scroll toward either edge to load the next/previous page; the existing Previous/Next controls remain available. The window retains at most three pages (144 cards), releases covers belonging to evicted cards, and reuses the ordinary shelf's actual measured DOM scroll anchor with a source-qualified identity. Incoming pages are built in batches of 20 off-DOM and committed only while the original query is current. The page grids keep their row membership when other pages are pruned; an incomplete last grid row can occur at a page boundary. The scrollbar represents the mounted window, not the estimated height of all results. This is the bounded bidirectional card-window approach, not the fixed-height virtual file-tree renderer. A catalog refresh attempts to locate the same visible source-qualified card or its fallback within the new sorted result and restores an adjacent page window. New queries, filters, sort changes and new search entries reset the window. External IDs are not installed in ordinary catalog mutation or selection handlers.
+
+### Shared shelf navigation (stage 65)
+
+The native view tabs switch the combined shelf between cards, folder-list and explorer views. Source-qualified folder routes are never passed to the native file move/delete handlers. Folder-list and explorer views use existing novel rows and folder controls, with breadcrumbs, at most 100 child folders at a time, and the bounded 48-row/144-row window. With an empty query, all scope and no detail filters, the current folder shows its direct items; searches and detailed scopes include descendants. A remote item with no named indexed ancestor belongs to its nearest known folder. Folder counts describe the policy-visible source catalog before query and detail filtering. This is drill-down navigation, not the full native multi-branch expandable tree. No additional provider requests are issued for browsing saved folders. The native folder action menu and drag/drop remain unavailable for external works.
+
+The existing title drawer jumps into the current filtered title-sorted card result, using the same initial classification as the ordinary shelf. Other sorting modes and list views do not use title jump. The existing smart-shelf manager saves and reopens combined source, folder, query, scope, filters, sort and view conditions in a separate per-device storage namespace. It does not change the ordinary smart-shelf collection; pinned tabs remain ordinary-only. A missing saved folder is rejected rather than silently broadened. Combined view mode is retained during the current page session and may be saved in a smart shelf. Presets are not included in portable backups or sync.
+
+
+### Single source entry (stage 66)
+
+The shelf header now contains one source selector (ordinary, all, linked, OPFS,
+remote, recent remote, saved remote indexes). The standalone search toggle and
+separate workspace search panel/menu entry are removed. Only the active search
+field and shelf surface are visible. Ordinary remains the initial source on a
+new shelf document and uses the existing native file-management surface; all
+other selections use the combined renderer, without exposing external source
+identities to ordinary bulk/move/delete handlers. The source picker is disabled
+while native bulk selection is active; its transition guard also checks live
+busy state. The ordinary search and native view are retained when returning to
+ordinary. Entering the combined view starts from the ordinary query and view,
+with all reading scopes and detail filters reset; changing between combined
+sources keeps query, reading scope and non-folder detail filters, while resetting
+the source-qualified folder. Combined source selection is page-local; no new
+persistent preference or navigation history is introduced.
+
+Combined smart-shelf records from earlier versions with an ordinary-only source
+are restored as the all-source view restricted to their original ordinary folder
+(or the ordinary root). Incompatible folder roots are rejected. If the selected
+folder disappears during a catalog refresh, the filter remains restrictive until
+the user explicitly clears or changes it; it does not expand to the full catalog.
+Existing stored smart-shelf records are not rewritten, and ordinary smart-shelf
+storage and original file-management behavior are unchanged. No reader, backup,
+provider transport or server source change is required. The full native and
+combined renderers remain internally distinct.

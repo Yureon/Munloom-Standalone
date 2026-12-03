@@ -90,6 +90,51 @@ def build(output,base):
                     text=patch(text,"  if(q&&!(header.search","  if(!standaloneProjection&&q&&!(header.search")
                     text=patch(text," const matches=book=>{", " const projectionHasFilters=standaloneProjection&&Object.values(filters).some(list=>list.length);\n const matches=book=>{")
                     text=patch(text,"  if(standaloneProjection&&terms.length&&!terms.every(term=>book.searchText.includes(term)))return false; ", "  if(standaloneProjection){if(terms.length&&!terms.every(term=>book.searchText.includes(term)))return false;if(!projectionHasFilters)return true;} ")
+                    text=patch(text,"Number(recent.get(b.id)||b.addedAt)-Number(recent.get(a.id)||a.addedAt)","(standaloneProjection?Number(b.at||b.addedAt||0)-Number(a.at||a.addedAt||0):Number(recent.get(b.id)||b.addedAt)-Number(recent.get(a.id)||a.addedAt))")
+                if name=='scripts/rebuild/features/library-shelf-scroll-view.mjs':
+                    # Parameterize only DOM identity. External cards must not
+                    # carry native mutation or selection identifiers.
+                    text=patch(text,"captureShelfScrollView(box, excludeNovelIds = []) {","captureShelfScrollView(box, excludeNovelIds = [], options = {}) {")
+                    text=text.replace("box.querySelectorAll?.('.library-shelf-card[data-novel-id]')", "box.querySelectorAll?.(options.cardSelector || '.library-shelf-card[data-novel-id]')")
+                    if text.count("String(card.dataset.novelId || '')")!=3: raise ValueError('shelf scroll identity adapter drift')
+                    text=text.replace("String(card.dataset.novelId || '')", "String(options.cardIdentity ? options.cardIdentity(card) : card.dataset.novelId || '')")
+                if name=='scripts/rebuild/features/library-card-size.mjs':
+                    text=patch(text,"const preserve=change=>{const box=scrollBox();", "const preserve=change=>{if(document.body.hasAttribute('data-standalone-main-active')&&app.standalonePreserveUnifiedView){app.standalonePreserveUnifiedView(change);return;}const box=scrollBox();")
+                if name=='scripts/rebuild/features/library-explorer-renderer.mjs':
+                    text=patch(text,"function folderTile(app,", "export function folderTile(app,")
+                    text=patch(text,"function explorerFolderButton(folder,", "export function explorerFolderButton(folder,")
+                if name=='scripts/rebuild/features/library-shelf-controls.mjs':
+                    text=patch(text,"const switchView = mode => deps.switchView?.(app, mode);", "const switchView = mode => app.standaloneUnifiedViewMode?.() ? app.standaloneSwitchUnifiedView(mode) : deps.switchView?.(app, mode);")
+                if name=='scripts/rebuild/features/library-title-jump.mjs':
+                    text=patch(text,"const titleJumpAvailable = app => app.state.libraryViewMode === 'shelf' &&", "const titleJumpAvailable = app => app.standaloneUnifiedViewMode?.() ? app.standaloneUnifiedViewMode()==='shelf' && app.state.libraryShelfSort==='title' : app.state.libraryViewMode === 'shelf' &&")
+                    text=patch(text,"const groups = app.state.libraryShelfTitleIndex || [];", "const groups = app.standaloneUnifiedViewMode?.() ? app.standaloneUnifiedTitleIndex?.()||[] : app.state.libraryShelfTitleIndex || [];")
+                    text=patch(text,"const busy = !!(app.state.libraryShelfLoading || app.state.libraryBulkSelectionBusy);", "const busy = app.standaloneUnifiedViewMode?.() ? !groups.length : !!(app.state.libraryShelfLoading || app.state.libraryBulkSelectionBusy);")
+                    text=patch(text,"    app.library?.cancelPendingRender?.();", "    if(app.standaloneUnifiedViewMode?.()){close();await app.standaloneJumpUnifiedTitle?.(button.dataset.titleInitial);return;}\n    app.library?.cancelPendingRender?.();")
+                if name=='scripts/rebuild/features/library-smart-shelves.mjs':
+                    text=patch(text,"function readShelves() {\n  const saved = loadLocal(STORAGE_KEY, []);", "function readShelves(key=STORAGE_KEY,normalize=conditions) {\n  const saved = loadLocal(key, []);")
+                    text=patch(text,"...conditions(item) });", "...normalize(item) });")
+                    text=patch(text,"  const current = () => conditions", "  const unified=()=>!!app.standaloneUnifiedViewMode?.();\n  const key=()=>unified()?STORAGE_KEY+'Standalone':STORAGE_KEY;\n  const loadShelves=()=>readShelves(key(),unified()?app.standaloneNormalizeSmartShelf:conditions);\n  const current = () => unified()?app.standaloneSmartShelfConditions():conditions")
+                    text=patch(text,"let shelves = readShelves(), activeId = '', modal = null;", "let shelves = loadShelves(), activeId = '', modal = null, context=unified(), nativeActiveId='';")
+                    text=patch(text,"  function sync() {\n", "  function sync() {\n    if(context!==unified()){close();if(!context)nativeActiveId=activeId;context=unified();shelves=loadShelves();activeId=context?'':nativeActiveId;renderPins();return;}\n    if(context)return;\n")
+                    text=patch(text,"shelves.filter(row => row.pinned)", "shelves.filter(row => row.pinned&&!unified())")
+                    text=patch(text,"    if (!item || state.libraryViewMode !== 'shelf'", "    if(unified()){if(!item)return;close();return app.standaloneApplySmartShelf(item);}\n    if (!item || state.libraryViewMode !== 'shelf'")
+                    text=patch(text,"    if (modal || state.libraryLocalOpen || state.libraryViewMode !== 'shelf') return;", "    if (modal || !unified()&&(state.libraryLocalOpen || state.libraryViewMode !== 'shelf')) return;")
+                    text=patch(text,"saveLocal(STORAGE_KEY, next)", "saveLocal(key(), next)")
+                    text=text.replace("const latest = readShelves();", "const latest = loadShelves();").replace("write(readShelves().filter", "write(loadShelves().filter").replace("shelves = readShelves();", "shelves = loadShelves();")
+                    text=patch(text,"      const remove = action('삭제'", "      pin.hidden=unified();\n      const remove = action('삭제'")
+                    text=patch(text,"getScopedStorageKey(STORAGE_KEY)", "getScopedStorageKey(key())")
+                if name=='scripts/rebuild/features/library-shelf-runtime.mjs':
+                    text=patch(text,"  const shelfMode = mode === 'shelf';\n  const scope", "  const shelfMode = mode === 'shelf';\n  const unifiedActive=document.body?.hasAttribute('data-standalone-main-active');\n  const scope")
+                    text=patch(text,"app.els.libraryPanelTitle.textContent = app.isLocalLibrary?'로컬 서재':'서재';", "app.els.libraryPanelTitle.textContent = '서재';")
+                    text=patch(text,"if (!shelfMode && app.els.libraryDisplayPopover.open)","if (!shelfMode && !unifiedActive && app.els.libraryDisplayPopover.open)")
+                    text=patch(text,"app.els.libraryDisplayPopover.hidden = !shelfMode;", "app.els.libraryDisplayPopover.hidden = !shelfMode && !unifiedActive;")
+                    text=patch(text,"shelfMode && !!app.els.libraryDisplayPopover.open", "(shelfMode||unifiedActive) && !!app.els.libraryDisplayPopover.open")
+                    text=patch(text,"const active = button.dataset.libraryView === mode;", "const active = button.dataset.libraryView === (app.standaloneUnifiedViewMode?.()||mode);\n    button.setAttribute('aria-controls',unifiedActive?'standalone-main-shelf':'novel-list');")
+                    text=patch(text,"  const counts = app.state.libraryShelfCounts || {};", "  app.standaloneSortChanged?.();\n  const counts = app.state.libraryShelfCounts || {};")
+                if name=='scripts/rebuild/features/library-shuffle.mjs':
+                    text=patch(text,"app.state.libraryViewMode === 'shelf' && app.state.libraryShelfSort === 'random'", "(app.state.libraryViewMode === 'shelf'||document.body.hasAttribute('data-standalone-main-active')) && app.state.libraryShelfSort === 'random'")
+                    text=patch(text,"Number(app.state.libraryShelfTotal) < 2", "Number(document.body.hasAttribute('data-standalone-main-active')?app.standaloneUnifiedTotal?.()||0:app.state.libraryShelfTotal) < 2")
+                    text=patch(text,"app.state.libraryShelfRandomSeed = String(result.seed);", "app.state.libraryShelfRandomSeed = String(result.seed);\n      app.standaloneSortChanged?.();")
                 if name=='scripts/rebuild/local/library-backup.mjs':
                     text=patch(text,'async function joinVolumes(', 'export async function joinVolumes(')
                     text=patch(text,'restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress}={})','restoreLocalLibraryBackup(file,{signal,mergeReadingData=false,onProgress,directIds=[],preserveExisting=false,readingLedger=null}={})')
@@ -555,7 +600,7 @@ async function startLocalReader(){""")
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-filters.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','shelf-entry.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-filters.mjs','unified-window.mjs','unified-navigation.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())

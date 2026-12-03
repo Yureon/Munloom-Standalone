@@ -91,22 +91,17 @@ class Polling(unittest.TestCase):
         self.assertEqual(e,[a,a])
     def test_guarded_search_uses_user_input(self):
         s=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
-        self.assertIn("query=search.locator('input[type=search]')",s)
+        self.assertIn("query=page.locator('.standalone-main-query')",s)
         self.assertIn("enter_text(query, 'Stage10 Remote Fixture')",s)
         self.assertIn("enter_text(query, 'Stage35 Indexed Fixture')",s)
         self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
-    def test_unified_search_summary_is_scoped(self):
+    def test_unified_search_uses_single_source_entry(self):
         source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
-        tree=ast.parse(source)
-        selectors=[n.args[0].value for n in ast.walk(tree)
-                   if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute)
-                   and n.func.attr=='locator' and isinstance(n.func.value,ast.Name)
-                   and n.func.value.id=='search' and n.args
-                   and isinstance(n.args[0],ast.Constant) and isinstance(n.args[0].value,str)
-                   and 'summary' in n.args[0].value]
-        self.assertTrue(selectors)
-        self.assertTrue(all(s==':scope > summary' for s in selectors),selectors)
-        self.assertNotIn(".filter(has=page.locator('input[type=search]')).nth(1)",source)
+        self.assertIn("source_select.select_option('ordinary')",source)
+        self.assertIn("source_select.select_option('all')",source)
+        self.assertNotIn("search.locator(':scope > summary')",source)
+        self.assertNotIn("menu_action(page,'search')",source)
+        self.assertNotIn("search.locator('[data-unified-filter]')",source)
     def test_google_sdk_response_executes_as_raw_script(self):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
         const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname:'/munloom-qa/google-oauth.html'}});

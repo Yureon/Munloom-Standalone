@@ -1,3 +1,4 @@
+import {syncLibraryShelfChromeRuntime} from './scripts/rebuild/features/library-shelf-runtime.mjs';
 import {watchBackupJobs,dismissBackupJob} from './backup-jobs.mjs';
 import {button} from './source-ui.mjs';
 import {deferTools} from './shelf-tools.mjs';
@@ -5,6 +6,7 @@ import {installRemoteLibrary} from './remote-library-ui.mjs';
 import {installUnifiedSearch,installRecentRemote} from './unified-search.mjs';
 import {installSourceUi,tr,labelText,labelAttr} from './source-ui.mjs';
 import {installFolderBrowser} from './folder-browser.mjs';
+import {mountShelfEntry} from './shelf-entry.mjs';
 // The common importer owns copied-file imports, including the TXT read shortcut.
 export function installStandaloneLibrary(app){
   const anchor=document.getElementById('library-shelf-summary');
@@ -104,48 +106,22 @@ export function installStandaloneLibrary(app){
   const dismissWorkspace=button('닫기','Close',()=>drawer.close());dismissWorkspace.dataset.standaloneWorkspaceClose='true';
   toggle.append(title,dismissWorkspace,offline,hint);panel.append(libraries,jobs,backup);
   drawer.append(toggle,panel);document.body.append(drawer);
-  const sections={sources:libraries.querySelector('.standalone-source-panel'),search:libraries.querySelector('[data-standalone-unified]'),recent:libraries.querySelector('[data-standalone-recent]'),backup};
-  let returnFocus=null,mainActive=false,searchButton=null;
+  const sections={sources:libraries.querySelector('.standalone-source-panel'),recent:libraries.querySelector('[data-standalone-recent]'),backup};
+  let returnFocus=null;
   const nativeList=document.getElementById('novel-list'),searchWrap=document.querySelector('.library-search-wrap'),nativeSearch=searchWrap?.querySelector('#search');
-  const mainShelf=document.createElement('section');mainShelf.className='standalone-main-shelf';mainShelf.dataset.standaloneMainShelf='true';mainShelf.hidden=true;
-  nativeList?.after(mainShelf);
-  const inputHome=document.createComment('unified search input home');unified.input.before(inputHome);
-  // Both entry points start from the native search, not a hidden prior query.
-  // Do this before revealing the workspace so an old scope cannot flash.
-  function resetUnifiedEntry(){
-    unified.filter.value='all';unified.scope.value='all';unified.resetDetails();
-    app.standaloneSetUnifiedQuery(nativeSearch?.value||'');unified.refresh();
-  }
-  function setMainShelf(active){
-    if(!nativeList||!searchWrap||!nativeSearch||!searchButton||mainActive===active)return;
-    if(active&&(app.state?.libraryBulkSelectionMode||app.state?.libraryBulkSelectionBusy))return;
-    mainActive=active;nativeList.inert=active;document.body.toggleAttribute('data-standalone-main-active',active);
-    searchButton.setAttribute('aria-pressed',String(active));mainShelf.hidden=!active;
-    const key=active?'일반 서재':'전체 서재 검색';labelText(document.getElementById('library-panel-title'),active?'전체 서재 검색':'로컬 서재');labelText(searchButton.querySelector('span'),key);labelAttr(searchButton,'aria-label',key);labelAttr(searchButton,'title',key);searchButton.querySelector('path')?.setAttribute('d',active?'M19 12H5m7-7-7 7 7 7':'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14m5 12 6 6M7 10h6m-3-3v6');
-    if(active){
-      if(drawer.open)drawer.close();
-      mainShelf.append(unified.section);unified.section.open=true;
-      searchWrap.insertBefore(unified.input,searchButton);
-      unified.input.classList.add('standalone-main-query');resetUnifiedEntry();mainShelf.scrollTop=0;
-      unified.input.focus({preventScroll:true});
-    }else{
-      unified.section.open=false;inputHome.after(unified.input);unified.input.classList.remove('standalone-main-query');libraries.insertBefore(unified.section,sections.recent);unified.refresh();
-      searchButton.focus({preventScroll:true});
-    }
-  }
+  mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
   function openWorkspace(key,trigger,initialPurpose='backup'){
-    if(key==='search'){if(mainActive)setMainShelf(false);resetUnifiedEntry();}
     returnFocus=trigger||document.getElementById('library-toolbar-menu-btn');
     if(!drawer.open)drawer.showModal();
-    const labels={sources:'연결 서재 및 저장 공간',search:'전체 서재 검색',recent:'최근 독서 및 이어 읽기',backup:'백업 및 기기 동기화',jobs:'작업 관리'};
+    const labels={sources:'연결 서재 및 저장 공간',recent:'최근 독서 및 이어 읽기',backup:'백업 및 기기 동기화',jobs:'작업 관리'};
     labelText(title,labels[key]||'서재 메뉴');
     if(key==='jobs'){backup.open=true;choose('jobs');jobs.scrollIntoView({block:'nearest'});jobOpen.hidden?dismissWorkspace.focus():jobOpen.focus();return;}
     const selected=sections[key];
-    for(const section of Object.values(sections))if(section&&!(mainActive&&section===unified.section))section.open=section===selected;
-    if(selected){if(key==='backup')choose(initialPurpose,'local');selected.scrollIntoView({block:'nearest'});(key==='search'?selected.querySelector('input[type=search]'):selected.querySelector('summary'))?.focus({preventScroll:true});}
+    for(const section of Object.values(sections))if(section)section.open=section===selected;
+    if(selected){if(key==='backup')choose(initialPurpose,'local');selected.scrollIntoView({block:'nearest'});selected.querySelector('summary')?.focus({preventScroll:true});}
     else dismissWorkspace.focus({preventScroll:true});
   }
-  drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section&&!(mainActive&&section===unified.section))section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
+  drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
   function menuActions(event){
     const {list,close,trigger}=event.detail;
     const add=(key,ko,en,action)=>{const entry=button(ko,en,()=>{close();action();});entry.className='control-toolbar-menu-item';entry.dataset.standaloneMenu=key;list.append(entry);};
@@ -153,19 +129,11 @@ export function installStandaloneLibrary(app){
     const folder=quick.querySelector('[data-standalone-folder]');if(folder)add('folder','폴더 탐색','Browse folder',()=>{app.standaloneImportFiles(undefined,trigger);folder.click();});
     add('remote','원격 서재 탐색','Browse remote library',()=>app.standaloneBrowseRemote(trigger));
     add('sources','연결 서재 및 저장 공간','Connected library & storage',()=>openWorkspace('sources',trigger));
-    add('search','전체 서재 검색','Search all libraries',()=>openWorkspace('search',trigger));
     add('recent','최근 독서 및 이어 읽기','Recent reading & resume',()=>openWorkspace('recent',trigger));
     add('backup','백업 및 기기 동기화','Backups & device sync',()=>openWorkspace('backup',trigger));
     add('jobs','작업 관리','Job management',()=>openWorkspace('jobs',trigger));
     menuStatus=document.createElement('p');menuStatus.className='standalone-menu-status';menuStatus.setAttribute('role','status');menuStatus.textContent=offline.textContent;list.append(menuStatus);
   }
-  // Contextual entry points: retain the existing local query and scope tabs;
-  // a distinct button exposes the broader source-aware search on demand.
-  if(searchWrap&&nativeList&&nativeSearch){searchButton=button('전체 서재 검색','Search all libraries',()=>setMainShelf(!mainActive));searchButton.setAttribute('aria-pressed','false');searchButton.dataset.standaloneSearchAll='true';searchButton.className='standalone-search-all';labelAttr(searchButton,'aria-label','전체 서재 검색','Search all libraries');labelAttr(searchButton,'title','전체 서재 검색','Search all libraries');const label=document.createElement('span');labelText(label,'전체 서재 검색','Search all libraries');const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14m5 12 6 6M7 10h6m-3-3v6');icon.append(path);searchButton.replaceChildren(icon,label);searchWrap.append(searchButton);}
-  const bulkBar=document.getElementById('library-bulk-selection-bar');
-  const syncBulk=()=>{if(searchButton)searchButton.disabled=!mainActive&&!!bulkBar&&!bulkBar.hidden;};
-  const bulkObserver=new MutationObserver(syncBulk);if(bulkBar)bulkObserver.observe(bulkBar,{attributes:true,attributeFilter:['hidden']});syncBulk();
-  window.addEventListener('pagehide',event=>{if(!event.persisted)bulkObserver.disconnect();});
   app.standaloneInstallDataActions=root=>{
     const grid=root?.querySelector('#data-panel .data-adv-grid');if(!grid||grid.querySelector('[data-standalone-settings-backup]'))return;
     const card=(key,ko)=>{const section=document.createElement('section');section.className='data-adv-card standalone-settings-card';section.dataset.standaloneSettingsCard=key;const heading=document.createElement('h3');heading.className='data-adv-card-title';labelText(heading,ko);const actions=document.createElement('div');actions.className='data-adv-actions data-adv-actions--stack';section.append(heading,actions);return {section,actions};};
