@@ -666,6 +666,16 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const {createRemoteIndexStore}=await import(base+'remote-index.mjs');const p=createProfileStore().load().profiles.find(p=>p.id===id);await createRemoteIndexStore().remove(p);}""",{'base':base,'id':profile_id})
             wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
             print(json.dumps({'phase':'stage35-unified-remote-index','browser':args.browser,'storedIndex':True,'removedIndexExcluded':True,'reauthRequired':True}),flush=True)
+            # Regression: the hidden search had a nonempty query and restrictive
+            # source/scope. Re-entering via the menu must match the main entry.
+            assert query.input_value()=='Stage35 Indexed Fixture'
+            search.locator('[data-unified-scope]').select_option('favorites')
+            close_workspace(page)
+            menu_action(page,'search');search=page.locator('[data-standalone-unified]')
+            assert search.locator('input[type=search]').input_value()==page.locator('#search').input_value()==''
+            assert search.locator('[data-unified-filter]').input_value()=='all'
+            assert search.locator('[data-unified-scope]').input_value()=='all'
+            print(json.dumps({'phase':'stage61-fix1-unified-search-entry','browser':args.browser,'queryReset':True,'sourceReset':True,'scopeReset':True}),flush=True)
             search.locator('summary').click()
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');createProfileStore().remove(id);}""",{'base':base,'id':profile_id})
             print(json.dumps({'phase':'stage10-profile-transfer-and-search','browser':args.browser}),flush=True)
@@ -1086,8 +1096,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             card=page.locator('.library-shelf-card').filter(has_text='Stage54 Shelf');card.wait_for(timeout=45000)
             stage54_id=card.get_attribute('data-novel-id');assert stage54_id
             # Empty unified query lists the same committed record and storage kind.
-            menu_action(page,'search');search=page.locator('[data-standalone-unified]');search.locator('[data-unified-filter]').select_option('ordinary')
+            menu_action(page,'search');search=page.locator('[data-standalone-unified]')
             assert search.locator('input[type=search]').input_value()==''
+            assert search.locator('[data-unified-filter]').input_value()=='all'
+            assert search.locator('[data-unified-scope]').input_value()=='all'
+            search.locator('[data-unified-filter]').select_option('ordinary')
             search.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf').wait_for(timeout=15000)
             close_workspace(page)
             page.locator('[data-standalone-search-all]').click()

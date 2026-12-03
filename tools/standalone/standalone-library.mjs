@@ -110,6 +110,12 @@ export function installStandaloneLibrary(app){
   const mainShelf=document.createElement('section');mainShelf.className='standalone-main-shelf';mainShelf.dataset.standaloneMainShelf='true';mainShelf.hidden=true;
   nativeList?.after(mainShelf);
   const inputHome=document.createComment('unified search input home');unified.input.before(inputHome);
+  // Both entry points start from the native search, not a hidden prior query.
+  // Do this before revealing the workspace so an old scope cannot flash.
+  function resetUnifiedEntry(){
+    unified.filter.value='all';unified.scope.value='all';
+    app.standaloneSetUnifiedQuery(nativeSearch?.value||'');unified.refresh();
+  }
   function setMainShelf(active){
     if(!nativeList||!searchWrap||!nativeSearch||!searchButton||mainActive===active)return;
     if(active&&(app.state?.libraryBulkSelectionMode||app.state?.libraryBulkSelectionBusy))return;
@@ -120,8 +126,7 @@ export function installStandaloneLibrary(app){
       if(drawer.open)drawer.close();
       mainShelf.append(unified.section);unified.section.open=true;
       searchWrap.insertBefore(unified.input,searchButton);
-      unified.input.classList.add('standalone-main-query');unified.filter.value='all';unified.scope.value='all';
-      app.standaloneSetUnifiedQuery(nativeSearch.value);unified.refresh();mainShelf.scrollTop=0;
+      unified.input.classList.add('standalone-main-query');resetUnifiedEntry();mainShelf.scrollTop=0;
       unified.input.focus({preventScroll:true});
     }else{
       unified.section.open=false;inputHome.after(unified.input);unified.input.classList.remove('standalone-main-query');libraries.insertBefore(unified.section,sections.recent);unified.refresh();
@@ -129,7 +134,7 @@ export function installStandaloneLibrary(app){
     }
   }
   function openWorkspace(key,trigger,initialPurpose='backup'){
-    if(key==='search'&&mainActive)setMainShelf(false);
+    if(key==='search'){if(mainActive)setMainShelf(false);resetUnifiedEntry();}
     returnFocus=trigger||document.getElementById('library-toolbar-menu-btn');
     if(!drawer.open)drawer.showModal();
     const labels={sources:'연결 서재 및 저장 공간',search:'전체 서재 검색',recent:'최근 독서 및 이어 읽기',backup:'백업 및 기기 동기화',jobs:'작업 관리'};
