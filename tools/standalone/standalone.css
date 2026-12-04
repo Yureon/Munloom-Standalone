@@ -444,3 +444,39 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 .standalone-remote-library .standalone-remote-connection-info{padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:.875rem;overflow-wrap:anywhere}
 .standalone-remote-library [data-remote-connection-list] .standalone-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .standalone-remote-library [data-remote-connection-list] .standalone-source-row>span{overflow-wrap:anywhere;min-width:0}
+
+/* Stage 82: keep projection controls in the actual shelf header, not in the
+   independently scrolling result pane. The ordinary header remains unchanged. */
+body[data-client-profile="library"] .sb-header>.standalone-unified-toolbar[hidden]{display:none!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"heading" "search" "view" "unified" "status"!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading" "search" "view" "unified" "pins" "status"!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar{grid-area:unified;margin:0;width:100%;max-width:100%;box-sizing:border-box;min-width:0;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"controls controls" "filter status";gap:6px 10px}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls" "status status" "filter filter"}
+@media(min-width:701px){
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;grid-template-areas:"heading heading" "search view" "unified unified" "status status"!important}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading" "search view" "unified unified" "pins pins" "status status"!important}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"controls filter status"}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls status" "filter filter filter"}
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-filter-body{max-height:min(36dvh,360px);overflow:auto;overscroll-behavior:contain}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-scope-tabs{width:100%;max-width:none}
+.standalone-unified-empty>.library-shelf-retry-btn{width:auto;max-width:100%;min-width:min(12rem,100%);min-height:44px;margin:4px 0 0;white-space:normal;overflow-wrap:anywhere}
+/* Shared management-dialog rhythm. Use gap on real layout containers rather
+   than blanket child margins, so collapsed panels and hidden controls take no space. */
+.local-import-dialog[data-standalone-management]:not(.standalone-workspace)[open]{display:grid;gap:12px;align-content:start;box-sizing:border-box}
+.local-import-dialog[data-standalone-management] [data-remote-view]:not([hidden]),
+.local-import-dialog[data-standalone-management] .standalone-remote form,
+.local-import-dialog[data-standalone-management] .local-metadata-editor,
+.local-import-dialog[data-standalone-management] [data-remote-advanced][open]{display:grid;gap:12px;min-width:0;margin:0}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-backup-group,.standalone-recent-group,.standalone-remote-library details,.standalone-remote-search details)[open]>summary{margin-bottom:10px}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-backup-group,.standalone-recent-group,.standalone-remote-library details,.standalone-remote-search details)[open]>:not(summary):not([hidden])+ :not([hidden]):not(summary){margin-block-start:8px}
+.local-import-dialog[data-standalone-management] :is(p,h2,h3){margin-block:0;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-management-field{margin:0;gap:6px}
+.local-import-dialog[data-standalone-management] [hidden]{display:none!important}
+.local-import-dialog[data-standalone-management] [data-remote-advanced]{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg);min-width:0}
+.local-import-dialog[data-standalone-management] [data-remote-advanced]:not([open])>:not(summary){display:none!important}
+.local-import-dialog[data-standalone-management] [data-remote-view]>details,.local-import-dialog[data-standalone-management] .standalone-folder-list{margin:0}
+.local-import-dialog[data-standalone-management] :is(.standalone-remote-nav,.standalone-remote-actions,.local-import-actions,.local-metadata-actions){gap:8px;flex-wrap:wrap}
+.local-import-dialog[data-standalone-management] [role=status]:empty{display:none}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters{display:flex!important;grid-column:1/-1;min-width:0;margin:0;padding-block:2px}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters[hidden]{display:none!important}

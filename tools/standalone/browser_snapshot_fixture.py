@@ -30,6 +30,7 @@ def snapshot_fixture(page, base):
         assert rows.count()>=2
         fixture.locator('[data-remote-profile-select="80808080-8080-4080-8080-808080808081"]').click()
         assert fixture.locator('[data-remote-endpoint]').input_value()=='https://fixture.invalid/gateway1/'
+        fixture.locator('[data-remote-advanced]>summary').click()
         checkbox=fixture.locator('[data-remote-snapshot-range]')
         assert checkbox.is_visible() and not checkbox.is_checked()
         checkbox.check()

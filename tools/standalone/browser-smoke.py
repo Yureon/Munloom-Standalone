@@ -87,13 +87,39 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             endpoint=remote_empty.locator('[data-remote-endpoint]')
             endpoint.click();endpoint.press_sequentially('https://example.invalid/fixture/')
             assert endpoint.locator('..').locator('span').is_visible()
-            provider.select_option('google');assert endpoint.locator('..').is_hidden()
-            provider.select_option('s3');assert endpoint.locator('..').is_visible()
+            # Stage 82: switch every provider, check entire label visibility and
+            # confirm optional fields stay collapsed but remain reachable.
+            for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('dav-gateway',{'endpoint','user','secret'}),('s3',{'endpoint','user','secret','region'}),('google',{'googleId'}),('onedrive',{'microsoftId'})]:
+                provider.select_option(kind)
+                actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
+                assert {k for k,v in actual.items() if v}==expected,(kind,actual)
+                # The shared rhythm must be measurable, not only declared in CSS.
+                gaps=remote_empty.evaluate('''d=>{const form=d.querySelector('form'),items=[...form.children].filter(e=>e.getClientRects().length);return items.slice(1).map((e,i)=>e.getBoundingClientRect().top-items[i].getBoundingClientRect().bottom)}''')
+                assert gaps and min(gaps)>=6,(kind,gaps)
+                assert not remote_empty.locator('[data-remote-advanced]').get_attribute('open'),kind
+                remote_empty.locator('[data-remote-advanced]>summary').click()
+                assert remote_empty.locator('[data-remote-field=profile]').is_visible()
+                assert remote_empty.locator('[data-remote-field=prefix]').is_visible()==(kind=='s3')
+                assert remote_empty.locator('[data-remote-field=sessionToken]').is_visible()==(kind=='s3')
+                assert remote_empty.locator('[data-remote-field=secret]').is_visible()
+                remote_empty.locator('[data-remote-advanced]>summary').click()
             provider.select_option('dav-basic')
+            assert endpoint.locator('..').is_visible()
             print(json.dumps({'phase':'stage70-native-management-style','browser':args.browser,'styleParity':True,'persistentLabels':True,'providerFields':True}),flush=True)
             remote_empty.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             page.locator('.standalone-remote-library').wait_for(state='detached',timeout=15000)
-            print(json.dumps({'phase':'stage57-empty-shelf-entry','browser':args.browser}),flush=True)
+            page.locator('[data-standalone-source-select]').select_option('all')
+            projected_import=page.locator('.standalone-unified-empty button.standalone-empty-primary')
+            projected_import.wait_for(timeout=15000)
+            assert projected_import.evaluate('el=>{const s=getComputedStyle(el);return parseFloat(s.borderRadius)>0&&parseFloat(s.minHeight)>=44}')
+            projected_import.click()
+            projected_dialog=page.locator('.local-import-dialog[open]:not([data-standalone-management])')
+            projected_dialog.wait_for(timeout=15000)
+            projected_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            projected_dialog.wait_for(state='detached',timeout=15000)
+            page.locator('[data-standalone-source-select]').select_option('ordinary')
+            assert page.locator('.sb-header .standalone-unified-toolbar').is_hidden()
+            print(json.dumps({'phase':'stage57-empty-shelf-entry','browser':args.browser,'projectionStyle':True}),flush=True)
             # Stage 53: the native shelf header contains no duplicate management panel.
             workspace=page.locator('[data-standalone-workspace]')
             assert workspace.count()==1 and workspace.is_hidden()
@@ -138,12 +164,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 native_geometry=page.locator('#novel-list').evaluate('el=>({left:el.getBoundingClientRect().left,width:el.getBoundingClientRect().width})')
                 for kind in ['all','linked','opfs','remote-all','remote','remote-index']:
                     page.locator('[data-standalone-source-select]').select_option(kind)
-                    geometry=main_shelf.evaluate('''el=>{const r=e=>e.getBoundingClientRect(),box=r(el),toolbar=el.querySelector('.standalone-unified-toolbar'),grid=el.querySelector('.standalone-unified-results'),scope=el.querySelector('.standalone-unified-scope-tabs'),filter=toolbar.querySelector('summary'),header=document.querySelector('.sb-header');return {left:box.left,width:box.width,height:box.height,gridLeft:r(grid).left,gridWidth:r(grid).width,toolbarLeft:r(toolbar).left,toolbarWidth:r(toolbar).width,filterLeft:r(filter).left,filterRight:r(filter).right,scopeWidth:r(scope).width,overflow:el.scrollWidth>el.clientWidth+2||toolbar.scrollWidth>toolbar.clientWidth+2||header.scrollWidth>header.clientWidth+2};}''')
+                    geometry=main_shelf.evaluate('''el=>{const r=e=>e.getBoundingClientRect(),box=r(el),header=document.querySelector('.sb-header'),toolbar=header.querySelector('.standalone-unified-toolbar'),grid=el.querySelector('.standalone-unified-results'),scope=toolbar.querySelector('.standalone-unified-scope-tabs'),filter=toolbar.querySelector('summary'),h=r(header);return {left:box.left,width:box.width,height:box.height,gridLeft:r(grid).left,gridWidth:r(grid).width,toolbarLeft:r(toolbar).left,toolbarWidth:r(toolbar).width,filterLeft:r(filter).left,filterRight:r(filter).right,scopeWidth:r(scope).width,insideHeader:h.top<=r(toolbar).top+1&&r(toolbar).bottom<=h.bottom+1,overflow:el.scrollWidth>el.clientWidth+2||toolbar.scrollWidth>toolbar.clientWidth+2||header.scrollWidth>header.clientWidth+2};}''')
                     assert abs(geometry['left']-native_geometry['left'])<=2 and abs(geometry['width']-native_geometry['width'])<=2,(width,height,kind,native_geometry,geometry)
-                    assert geometry['height']>80 and not geometry['overflow'] and geometry['scopeWidth']>0 and abs(geometry['gridLeft']-geometry['toolbarLeft'])<=2 and abs(geometry['gridWidth']-geometry['toolbarWidth'])<=2,(width,height,kind,geometry)
+                    assert geometry['height']>80 and not geometry['overflow'] and geometry['scopeWidth']>0 and geometry['insideHeader'],(width,height,kind,geometry)
                     assert geometry['filterLeft']>=geometry['toolbarLeft']-1 and geometry['filterRight']<=geometry['toolbarLeft']+geometry['toolbarWidth']+1,(width,height,kind,geometry)
-                    assert main_shelf.locator('[data-unified-scope]').is_hidden()
-                    assert main_shelf.locator('[data-unified-scope-tab=all]').get_attribute('aria-pressed')=='true'
+                    assert page.locator('.sb-header [data-unified-scope]').is_hidden()
+                    assert page.locator('.sb-header [data-unified-scope-tab=all]').get_attribute('aria-pressed')=='true'
                     geometry_cases.append({'viewport':[width,height],'kind':kind,'width':geometry['width']})
             print(json.dumps({'phase':'stage68-source-layout','browser':args.browser,'cases':geometry_cases}),flush=True)
             page.set_viewport_size({'width':820,'height':1180})
@@ -591,6 +617,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.locator('[data-remote-endpoint]').input_value()=='https://fixture.invalid/books/'
             assert page.locator('[data-remote-index-refresh]').is_disabled()
             assert page.locator('[data-remote-index-detect]').is_disabled()
+            page.locator('[data-remote-advanced]>summary').click()
             assert not page.locator('[data-remote-index-auto-check]').is_checked()
             page.locator('[data-remote-index-auto-check]').check()
             assert page.locator('[data-remote-index-auto-check]').is_checked()
@@ -730,7 +757,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             search=page.locator('[data-standalone-unified]')
             query=page.locator('.standalone-main-query')
             enter_text(query, 'Stage10 Remote Fixture')
-            wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
+            wait_condition(page, 'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
             source_select.select_option('remote')
             assert query.input_value()=='Stage10 Remote Fixture'
             assert workspace.is_hidden() and page.locator('[data-standalone-source-select]').count()==1
@@ -778,15 +805,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             enter_text(query,'Stage59 Alias');alias.wait_for(timeout=15000)
             # Stage 71: real source-scoped facet controls, draft then commit,
             # no native mutation target and no separate copy footer.
-            external_filters=search.locator('[data-unified-details]')
+            external_filters=page.locator('.sb-header [data-unified-details]')
             external_filters.locator(':scope > summary').click()
             facet=external_filters.locator('[data-unified-facet=tag][data-facet-value="Stage59 Tag"]')
             facet.wait_for(timeout=15000)
             facet.click();assert facet.get_attribute('data-facet-state')=='included'
             facet.click();assert facet.get_attribute('data-facet-state')=='excluded'
             external_filters.locator('[data-unified-apply]').click()
-            wait_condition(page,'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
-            search.locator('.standalone-unified-active-filters .library-active-filter-chip.excluded').click()
+            wait_condition(page,'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
+            page.locator('.sb-header .standalone-unified-active-filters .library-active-filter-chip.excluded').click()
             alias.wait_for(timeout=15000)
             alias.locator('[data-unified-menu]').click();action_sheet.wait_for(timeout=15000)
             assert action_sheet.locator('[data-unified-action=copy]').count()==0
@@ -796,7 +823,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert external_info.locator('[name=title]').input_value()=='Stage59 Alias'
             external_info.get_by_role('button',name='초기화',exact=True).click()
             external_info.locator('button[type=submit]').click();external_info.wait_for(state='detached',timeout=15000)
-            wait_condition(page,'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
+            wait_condition(page,'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
             reset=page.evaluate("""async ({base,key})=>{const m=await import(base+'external-metadata.mjs'),row=await m.getExternalMetadata(key);return {title:row.title,rating:row.rating,hasCover:row.hasCover};}""",{'base':base,'key':key})
             assert reset=={'title':'','rating':'unknown','hasCover':False},reset
             print(json.dumps({'phase':'stage59-external-metadata','browser':args.browser,'storedHeader':True,'coverBlob':True,'staleWriterRejected':True,'reset':True}),flush=True)
@@ -834,17 +861,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             search.locator('[data-unified-kind=remote-index]').wait_for(timeout=15000)
             print(json.dumps({'phase':'stage55-main-shelf-remote-adult-policy','browser':args.browser,'sameCatalog':True,'remoteIndexVisible':True,'unknownHidden':True,'policyRestored':True}),flush=True)
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const {createRemoteIndexStore}=await import(base+'remote-index.mjs');const p=createProfileStore().load().profiles.find(p=>p.id===id);await createRemoteIndexStore().remove(p);}""",{'base':base,'id':profile_id})
-            wait_condition(page, 'document.querySelector("[data-standalone-unified] [role=status]")?.textContent === "0"',timeout=15000)
+            wait_condition(page, 'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
             print(json.dumps({'phase':'stage35-unified-remote-index','browser':args.browser,'storedIndex':True,'removedIndexExcluded':True,'reauthRequired':True}),flush=True)
             # Regression: the hidden search had a nonempty query and restrictive
             # source/scope. Re-entering from ordinary must reset the combined state.
             assert query.input_value()=='Stage35 Indexed Fixture'
-            search.locator('[data-unified-scope-tab=favorites]').click()
+            page.locator('.sb-header [data-unified-scope-tab=favorites]').click()
             source_select.select_option('ordinary')
             source_select.select_option('all')
             assert query.input_value()==page.locator('#search').input_value()==''
             assert source_select.input_value()=='all'
-            assert search.locator('[data-unified-scope]').input_value()=='all'
+            assert page.locator('.sb-header [data-unified-scope]').input_value()=='all'
             print(json.dumps({'phase':'stage61-fix1-unified-search-entry','browser':args.browser,'queryReset':True,'sourceReset':True,'scopeReset':True}),flush=True)
             source_select.select_option('ordinary')
             page.evaluate("""async ({base,id})=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');createProfileStore().remove(id);}""",{'base':base,'id':profile_id})
@@ -1316,13 +1343,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             source_select.select_option('all');search=page.locator('[data-standalone-unified]')
             assert page.locator('.standalone-main-query').input_value()==''
             assert source_select.input_value()=='all'
-            assert search.locator('[data-unified-scope]').input_value()=='all'
+            assert page.locator('.sb-header [data-unified-scope]').input_value()=='all'
             main_shelf=page.locator('[data-standalone-main-shelf]')
             main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf');main_card.wait_for(timeout=15000)
             assert main_card.get_attribute('data-unified-id')==stage54_id
-            assert main_shelf.locator('.standalone-unified-controls').is_visible()
+            assert page.locator('.sb-header .standalone-unified-controls').is_visible()
             # Stage 63: folder selection and a real empty-result recovery path.
-            detailed=main_shelf.locator('[data-unified-details]')
+            detailed=page.locator('.sb-header [data-unified-details]')
             detailed.locator('summary').click()
             folders=detailed.locator('[data-unified-folder]')
             wait_condition(page,'''()=>[...document.querySelectorAll('[data-unified-folder] option')].some(o=>o.value==='["ordinary"]')''',timeout=15000)
@@ -1331,12 +1358,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             detailed.locator('[data-unified-manual]').click()
             detailed.locator('[data-unified-detail=tag]').press_sequentially('Stage63NoSuchTag')
             detailed.locator('[data-unified-apply]').click()
-            wait_condition(page,'document.querySelector("[data-standalone-main-shelf] [role=status]")?.textContent === "0"',timeout=15000)
+            wait_condition(page,'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
             assert main_shelf.locator('[data-unified-kind]').count()==0
-            assert main_shelf.locator('[data-unified-filter-count]').is_visible()
+            assert page.locator('.sb-header [data-unified-filter-count]').is_visible()
             main_shelf.locator('.standalone-unified-empty').get_by_role('button',name='전체 해제',exact=True).click()
             main_card.wait_for(timeout=15000)
-            assert main_shelf.locator('[data-unified-filter-count]').is_hidden()
+            assert page.locator('.sb-header [data-unified-filter-count]').is_hidden()
             # Stage 65: native view tabs, qualified folder browsing and smart conditions.
             page.locator('#library-view-explorer').click()
             root_folder=main_shelf.locator('[data-unified-folder-open]').filter(has_text='일반 서재')
@@ -1411,11 +1438,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert reused=={'sameRows':True,'additionalTests':0},reused
             main_card.locator('[data-unified-favorite]').click()
             wait_condition(page, '''id=>[...document.querySelectorAll("[data-unified-id]")].find(el=>el.dataset.unifiedId===id)?.querySelector("[data-unified-favorite]")?.getAttribute("aria-pressed")==="true"''',arg=stage54_id,timeout=15000)
-            main_shelf.locator('[data-unified-scope-tab=favorites]').click()
+            page.locator('.sb-header [data-unified-scope-tab=favorites]').click()
             main_card.wait_for(timeout=15000)
             main_card.locator('[data-unified-favorite]').click()
-            wait_condition(page, '''id=>!window.TxtReaderRebuild?.state?.favorites?.has(id) && document.querySelector("[data-standalone-main-shelf] [role=status]")?.textContent!=="검색 중…" && ![...document.querySelectorAll("[data-unified-id]")].some(el=>el.dataset.unifiedId===id)''',arg=stage54_id,timeout=15000)
-            main_shelf.locator('[data-unified-scope-tab=all]').click()
+            wait_condition(page, '''id=>!window.TxtReaderRebuild?.state?.favorites?.has(id) && document.querySelector(".sb-header .standalone-unified-status")?.textContent!=="검색 중…" && ![...document.querySelectorAll("[data-unified-id]")].some(el=>el.dataset.unifiedId===id)''',arg=stage54_id,timeout=15000)
+            page.locator('.sb-header [data-unified-scope-tab=all]').click()
             main_card.wait_for(timeout=15000)
             assert main_card.locator('[data-unified-favorite]').get_attribute('aria-pressed')=='false'
             enter_text(page.locator('.standalone-main-query'), 'Stage54 Shelf')

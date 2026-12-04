@@ -1,9 +1,10 @@
 // One source picker, one visible search field, one shelf surface. Ordinary
 // file-management retains the native renderer and its mutation handlers;
 // external IDs never enter the native catalog. No new storage or history key.
-export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar,closeWorkspace,syncChrome}){
+export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar,header,closeWorkspace,syncChrome}){
  if(!nativeList||!searchWrap||!nativeSearch)return null;
- const {section,input,filter,scope}=unified;
+ const {section,input,filter,scope,toolbar}=unified;
+ if(header&&toolbar){toolbar.hidden=true;header.append(toolbar);}
  const mainShelf=document.createElement('section');mainShelf.className='standalone-main-shelf';mainShelf.dataset.standaloneMainShelf='true';mainShelf.id='standalone-main-shelf';mainShelf.hidden=true;
  nativeList.after(mainShelf);mainShelf.append(section);section.open=false;
  filter.classList.add('standalone-source-select');filter.dataset.standaloneSourceSelect='true';filter.value='ordinary';filter.setAttribute('aria-controls',nativeList.id);
@@ -23,7 +24,7 @@ export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,
   if(active===useUnified){if(active&&source!==next){source=next;unified.changeSource();mainShelf.scrollTop=0;}return true;}
   active=useUnified;source=next;
   nativeList.inert=active;document.body.toggleAttribute('data-standalone-main-active',active);
-  mainShelf.hidden=!active;input.hidden=!active;filter.setAttribute('aria-controls',active?mainShelf.id:nativeList.id);
+  mainShelf.hidden=!active;input.hidden=!active;if(toolbar&&header)toolbar.hidden=!active;filter.setAttribute('aria-controls',active?mainShelf.id:nativeList.id);
   const nativeFilters=document.getElementById('library-filter-popover');if(nativeFilters)nativeFilters.open=false;
   const display=document.getElementById('library-display-popover');if(display){display.open=false;display.hidden=!active&&app.state.libraryViewMode!=='shelf';}
   if(active){
