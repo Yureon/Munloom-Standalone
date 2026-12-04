@@ -1,3 +1,4 @@
+import {createUnifiedActionPanel} from './unified-actions.mjs';
 import {createProvisionalEngine} from './provisional-engine-ui.mjs';
 import {installProvisionalInput} from './provisional-input.mjs';
 import {createProvisionalNavigation} from './provisional-reader.mjs';
@@ -32,7 +33,7 @@ export function managementField(parent,control,ko,en){
  const label=document.createElement('label');label.className='standalone-management-field';
  const caption=document.createElement('span');labelText(caption,ko,en);label.append(caption,control);parent.append(label);return control;
 }
-export function filePicker(panel,labelKo,labelEn,callback){const input=document.createElement('input');input.type='file';input.dataset.standalonePicker=labelEn.startsWith('Temporary')?'temporary':'opfs';input.accept='.txt,.text,.epub,.cbz,.zip';input.hidden=true;const b=button(labelKo,labelEn,()=>input.click());input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)void callback(file);};panel.append(b,input);return b;}
+export function filePicker(panel,labelKo,labelEn,callback,{allowed=()=>true}={}){const input=document.createElement('input');input.type='file';input.dataset.standalonePicker=labelEn.startsWith('Temporary')?'temporary':'opfs';input.accept='.txt,.text,.epub,.cbz,.zip';input.hidden=true;const b=button(labelKo,labelEn,()=>{if(allowed())input.click();});input.onchange=()=>{const file=input.files?.[0];input.value='';if(file&&allowed())void callback(file);};panel.append(b,input);return b;}
 function readerUrl(token,kind,rememberPosition=false){const url=new URL(buildReaderPageUrl('local-'+token,'',{local:true}),location.origin);url.searchParams.set('standaloneSource',kind);url.searchParams.set('sourceToken',token);if(rememberPosition)url.searchParams.set('rememberPosition','1');return url.href;}
 // Capture only a fully opened, remembered reader; failures during page exit
 // are best effort, not a successful-save acknowledgement.
@@ -255,58 +256,101 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
  dialog.append(close,frame);syncExit();if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
-export async function openSaved(record){
+export async function openSaved(record,{beforeOpen=()=>true}={}){
  if(record.kind==='linked'){
   if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
   const file=await readLinkedFileForSession(record);
+  if(!beforeOpen())return;
   openTemporary(file,{token:record.token,expectedHash:record.hash,rememberPosition:true});return;
  }
  if(record.kind!=='opfs')throw Error('Source unavailable.');
- location.assign(readerUrl(record.token,record.kind));
+ if(beforeOpen())location.assign(readerUrl(record.token,record.kind));
 }
 // A copy is a normal committed library import, never a second direct-source
 // record. The ordinary importer owns progress, duplicate detection and errors.
-export async function copySavedToLibrary(app,record){
+export async function copySavedToLibrary(app,record,{beforeOpen=()=>true,trigger}={}){
  const file=record.kind==='linked'?await readLinkedFileForSession(record):await sourceFile(record);
- return app.standaloneImportFiles([file]);
+ if(beforeOpen())return app.standaloneImportFiles([file],typeof trigger==='function'?trigger():trigger);
 }
 export function downloadFile(file){const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+// One admission owner per library page, shared by the native importer and
+// source manager. Acquisition is synchronous, before asking for OS permission.
+export function createSourceRegistrationGate({allowed=()=>true,onChange=()=>{}}={}){
+ let held=false;
+ return {get busy(){return held;},allowed:()=>!held&&allowed(),begin(){if(held||!allowed())return null;held=true;onChange(true);let released=false;return ()=>{if(released)return;released=true;held=false;onChange(false);};}};
+}
+// Only management owns removal/export. Never offer these on remote or
+// ordinary rows, and never route a source token through native mutations.
+export function sourceManagementItems(record,actions){
+ const item=(key,label,run,danger=false)=>({key,label,run,danger});
+ const remove=item('remove',record.kind==='opfs'?'보관본 삭제':'연결 기록 제거',actions.remove,true);
+ if(record.kind==='folder')return [item('open','탐색',actions.read),remove].filter(x=>typeof x.run==='function');
+ if(record.kind==='linked'||record.kind==='opfs')return [item('open','읽기',actions.read),item('export','원본 내보내기',actions.export),item('copy','일반 서재에 복사',actions.copy),remove].filter(x=>typeof x.run==='function');
+ return [];
+}
 export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
  const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');labelText(summary,'연결 서재 및 저장 공간','Connected library & storage');section.append(summary);
  const info=document.createElement('p');labelText(info,'TXT 최대 32 MiB, EPUB·CBZ·지원 ZIP 최대 128 MiB. 대형 파일은 일반 가져오기를 사용하세요. 통합 백업에서 원본을 보존할 수 있습니다.','Direct TXT up to 32 MiB; EPUB, CBZ and supported ZIP up to 128 MiB. Use ordinary import for larger files. Portable backup can include originals.');section.append(info);
- const storageActions=document.createElement('div');storageActions.className='local-import-actions standalone-storage-actions';section.append(storageActions);
+ const storageActions=document.createElement('div');storageActions.className='local-import-actions standalone-storage-actions';storageActions.dataset.standaloneRegistrationActions='true';section.append(storageActions);
  const search=document.createElement('input');search.type='search';labelAttr(search,'placeholder','연결 서재 검색','Search connected library');labelAttr(search,'aria-label','연결 서재 검색','Search connected library');const status=document.createElement('p');status.setAttribute('role','status');const list=document.createElement('div');list.className='standalone-source-list';
- let busy=false,refreshEpoch=0,rows=null,offset=0,searchTimer;
- async function run(fn){if(busy)return;busy=true;section.setAttribute('aria-busy','true');try{await fn();await refresh();}catch(e){status.textContent=String(e.message||e);}finally{busy=false;section.removeAttribute('aria-busy');}}
- const temporary=filePicker(quickActions||section,'임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)',file=>{try{openTemporary(file);}catch(e){(quickStatus||status).textContent=String(e.message||e);}});temporary.dataset.standaloneTemporary='true';
- if(typeof globalThis.showOpenFilePicker==='function')storageActions.append(button('원본 파일 연결','Link original file',()=>run(async()=>{const [handle]=await showOpenFilePicker({multiple:false,types:[{description:'Reading files',accept:{'text/plain':['.txt','.text'],'application/epub+zip':['.epub'],'application/zip':['.zip'],'application/vnd.comicbook+zip':['.cbz']}}]});if(handle){await registerLinked(handle);labelText(status,'연결 저장 완료','Connection saved');}})));
- if(typeof navigator.storage?.getDirectory==='function'&&typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function')filePicker(storageActions,'OPFS에 파일 보관','Save file in OPFS',file=>run(async()=>{await registerOpfs(file);labelText(status,'OPFS 저장 완료','Saved in OPFS');}));
+ let busy=false,refreshEpoch=0,rows=null,offset=0,searchTimer,action=null,visit=0,sourceRevision=0,loading=false;
+ const menuTokens=new WeakMap();
+ function syncMenus(){for(const b of list.querySelectorAll('[data-source-menu]'))b.setAttribute('aria-disabled',String(busy||gate.busy||loading));}
+ const active=()=>section.open&&!section.hidden&&(!section.closest('dialog')||section.closest('dialog').open);
+ const actionView=document.createElement('section');actionView.dataset.sourceActionView='true';actionView.className='standalone-source-action-view';actionView.hidden=true;status.dataset.sourceStatus='true';
+ function closeAction({restore=true}={}){const previous=action;action=null;actionView.hidden=true;actionView.replaceChildren();delete section.dataset.sourceActionOpen;previous?.opener.setAttribute('aria-expanded','false');if(restore&&active()&&previous?.opener.isConnected){if(previous.scroller)previous.scroller.scrollTop=previous.scrollTop;previous.opener.focus({preventScroll:true});}}
+ actionView.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.isComposing){event.preventDefault();event.stopPropagation();closeAction();}});
+ // Permission prompts must start in the click's activation. Once the file
+ // has resolved, hand off only if the original management visit still owns it.
+ function launchGuard(){const owner=visit,revision=sourceRevision;let trigger;return {beforeOpen:()=>{if(owner!==visit||revision!==sourceRevision||!active())return false;trigger=app.standaloneLeaveSourceWorkspace?.();return true;},trigger:()=>trigger};}
+ function showAction(record,opener){
+  if(!active()||busy||gate.busy||loading||!opener.isConnected)return;
+  closeAction({restore:false});const scroller=section.closest('.standalone-tools');const owner={opener,record,epoch:refreshEpoch,visit,scroller,scrollTop:scroller?.scrollTop||0};action=owner;
+  const current=()=>action===owner&&active()&&owner.epoch===refreshEpoch&&owner.visit===visit&&!busy&&!gate.busy&&!loading&&opener.isConnected;
+  const launch=launchGuard();const read=()=>run(async()=>{if(record.kind==='folder'){if(!await permission(record.handle,{prompt:true}))throw Error('Folder permission declined.');if(launch.beforeOpen())app.standaloneBrowseFolder(record.handle);}else await openSaved(record,launch);});
+  const items=sourceManagementItems(record,{read,export:()=>run(async()=>{if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Permission declined.');downloadFile(await sourceFile(record));}),copy:()=>run(()=>copySavedToLibrary(app,record,launch)),remove:()=>{if(confirm((record.kind==='opfs'?tr('보관본 삭제','Delete stored copy'):tr('연결 기록 제거','Forget connection'))+'\n'+tr('이 항목을 제거합니까? 연결 원본은 삭제되지 않습니다.','Remove this entry? External originals will not be deleted.')))void run(()=>removeSource(record));}});
+  if(!items.length){action=null;return;}
+  const head=document.createElement('header');head.className='las-header';const title=document.createElement('div');title.className='las-title';title.textContent=record.name;title.dataset.userContent='';const sub=document.createElement('div');sub.className='las-sub';if(record.kind==='opfs')sub.textContent='OPFS';else labelText(sub,record.kind==='folder'?'폴더':'연결 파일');head.append(title,sub);
+  const panel=createUnifiedActionPanel(items,{onCancel:()=>closeAction(),onSelect:item=>{const allowed=current();closeAction();if(allowed)void item.run();}});actionView.replaceChildren(head,panel);section.dataset.sourceActionOpen='true';opener.setAttribute('aria-expanded','true');actionView.hidden=false;panel.querySelector('button')?.focus({preventScroll:true});actionView.scrollIntoView({block:'nearest'});
+ }
+ async function run(fn){if(busy||gate.busy)return;busy=true;section.setAttribute('aria-busy','true');status.textContent='';syncMenus();let failure;try{await fn();}catch(e){failure=e;}try{await refresh();}catch(e){failure??=e;}finally{if(failure)status.textContent=String(failure.message||failure);busy=false;section.removeAttribute('aria-busy');syncMenus();}}
+ const gate=createSourceRegistrationGate({allowed:()=>!busy&&(app.standaloneImportCanStart?.()??true),onChange:held=>{if(held)section.setAttribute('aria-busy','true');else section.removeAttribute('aria-busy');for(const b of storageActions.querySelectorAll('button'))b.disabled=held;syncMenus();app.standaloneSyncImportControls?.();}});
+ app.standaloneSourceRegistrationBusy=()=>gate.busy;
+ app.standaloneBeginSourceOperation=()=>gate.begin();
+ const report=(ko,en)=>{labelText(status,ko,en);if(quickStatus&&storageActions.closest('[data-standalone-import-actions]'))labelText(quickStatus,ko,en);};
+ async function register(fn){const release=gate.begin();if(!release)return;report('처리 중…','Working…');try{await fn();await refresh();}catch(e){if(e?.name==='AbortError')report('취소','Cancel');else{const message=String(e.message||e);status.textContent=message;if(quickStatus&&storageActions.closest('[data-standalone-import-actions]'))quickStatus.textContent=message;}}finally{release();}}
+ const temporary=filePicker(quickActions||section,'임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)',file=>{try{openTemporary(file);}catch(e){(quickStatus||status).textContent=String(e.message||e);}},{allowed:()=>gate.allowed()});temporary.dataset.standaloneTemporary='true';
+ if(typeof globalThis.showOpenFilePicker==='function'){const link=button('원본 파일 연결','Link original file',()=>register(async()=>{const [handle]=await showOpenFilePicker({multiple:false,types:[{description:'Reading files',accept:{'text/plain':['.txt','.text'],'application/epub+zip':['.epub'],'application/zip':['.zip'],'application/vnd.comicbook+zip':['.cbz']}}]});if(handle){await registerLinked(handle);report('연결 저장 완료','Connection saved');}}));link.dataset.standaloneLinkFile='true';storageActions.append(link);}
+ if(typeof navigator.storage?.getDirectory==='function'&&typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function')filePicker(storageActions,'OPFS에 파일 보관','Save file in OPFS',file=>register(async()=>{await registerOpfs(file);report('OPFS 저장 완료','Saved in OPFS');}),{allowed:()=>gate.allowed()});
  const cacheLabel=document.createElement('label'),cacheToggle=document.createElement('input');cacheToggle.type='checkbox';cacheToggle.checked=!!cacheSetting();cacheLabel.append(cacheToggle,document.createTextNode(tr('원격 TXT 본문 캐시 (기기에 평문 보관)','Remote TXT cache (plaintext on this device)')));const cacheStatus=document.createElement('p');
  const cacheRefresh=async()=>{try{const v=await textCache.stats();cacheStatus.textContent=`${v.count} · ${(v.bytes/1024**2).toFixed(2)} MiB`;}catch{labelText(cacheStatus,'캐시 용량 확인 불가','Cache size unavailable');}};
- cacheToggle.onchange=()=>void run(async()=>{if(cacheToggle.checked){if(!confirm(tr('원격 소설 본문을 이 기기에 평문으로 보관할까요? 최대 64 MiB, 4개 작품 및 전송 재개용 원본 최대 32 MiB. 연결 인증은 계속 필요합니다.','Store remote novel text in plaintext on this device? Up to 64 MiB and 4 books plus one raw download checkpoint up to 32 MiB. Remote authentication is still required.'))){cacheToggle.checked=false;return;}enableTextCache();}else{disableTextCache();await Promise.all([textCache.clear(),textCheckpoint.clear()]);}await cacheRefresh();});
+ cacheToggle.onchange=()=>{if(gate.busy){cacheToggle.checked=!!cacheSetting();return;}void run(async()=>{if(cacheToggle.checked){if(!confirm(tr('원격 소설 본문을 이 기기에 평문으로 보관할까요? 최대 64 MiB, 4개 작품 및 전송 재개용 원본 최대 32 MiB. 연결 인증은 계속 필요합니다.','Store remote novel text in plaintext on this device? Up to 64 MiB and 4 books plus one raw download checkpoint up to 32 MiB. Remote authentication is still required.'))){cacheToggle.checked=false;return;}enableTextCache();}else{disableTextCache();await Promise.all([textCache.clear(),textCheckpoint.clear()]);}await cacheRefresh();});};
  const cacheControls=document.createElement('section');cacheControls.className='local-import-section standalone-cache-controls';cacheControls.append(cacheLabel,button('원격 본문 캐시 비우기','Clear remote text cache',()=>void run(async()=>{disableTextCache();cacheToggle.checked=false;await Promise.all([textCache.clear(),textCheckpoint.clear()]);await cacheRefresh();})),cacheStatus);section.append(cacheControls);
  const capacity=document.createElement('p'),count=document.createElement('p'),paging=document.createElement('div');count.setAttribute('role','status');paging.className='standalone-source-paging';
  const previous=button('이전','Previous',()=>{offset-=SOURCE_PAGE_SIZE;render();}),next=button('다음','Next',()=>{offset+=SOURCE_PAGE_SIZE;render();});paging.append(previous,next);paging.hidden=true;
- section.append(button('저장소 영속성 요청','Request persistent storage',()=>run(async()=>{const r=await requestLocalPersistence();status.textContent=r.granted?tr('영속성 허용됨','Persistence granted'):tr('영속성 미허용 또는 미지원','Persistence unavailable or declined');})),capacity,search,button('목록 새로고침','Refresh list',()=>void app.standaloneRefreshSources()),count,list,paging,status);
+ section.append(button('저장소 영속성 요청','Request persistent storage',()=>run(async()=>{const r=await requestLocalPersistence();status.textContent=r.granted?tr('영속성 허용됨','Persistence granted'):tr('영속성 미허용 또는 미지원','Persistence unavailable or declined');})),capacity,search,button('목록 새로고침','Refresh list',()=>void app.standaloneRefreshSources()),count,list,paging,actionView,status);
  function render(){
-  if(!section.open||!rows)return;
+  closeAction({restore:false});if(!active()||!rows)return;
   const found=sourcePage(rows,search.value,{offset});offset=found.offset;
+  const focused=list.contains(document.activeElement),focusToken=menuTokens.get(document.activeElement);let focusTarget;
   list.replaceChildren();count.textContent=found.total?`${found.total} · ${offset+1}–${offset+found.rows.length}`:tr('작품 없음','No entries');
   paging.hidden=found.total<=SOURCE_PAGE_SIZE;previous.disabled=offset===0;next.disabled=offset+found.rows.length>=found.total;
   for(const record of found.rows){
-   const row=document.createElement('div');row.className='standalone-source-row';const label=document.createElement('span');label.textContent=record.name+' · '+record.kind;label.setAttribute('data-user-content','');row.append(label);
-   if(record.kind==='folder'){row.append(button('탐색','Browse',()=>run(async()=>{if(!await permission(record.handle,{prompt:true}))throw Error('Folder permission declined.');app.standaloneBrowseFolder(record.handle);})));}
-   else {const readButton=button('읽기','Read',()=>run(()=>openSaved(record)));readButton.dataset.standaloneRead='true';row.append(readButton,button('원본 내보내기','Export original',()=>run(async()=>{if(record.kind==='linked'&&!await permission(record.handle,{prompt:true}))throw Error('Permission declined.');downloadFile(await sourceFile(record));})),button('일반 서재에 복사','Copy to local library',()=>run(()=>copySavedToLibrary(app,record))));}
-   row.append(button(record.kind==='opfs'?'보관본 삭제':'연결 기록 제거',record.kind==='opfs'?'Delete stored copy':'Forget connection',()=>{if(confirm(tr('이 항목을 제거합니까? 연결 원본은 삭제되지 않습니다.','Remove this entry? External originals will not be deleted.')))void run(()=>removeSource(record));}));list.append(row);
+   const row=document.createElement('div');row.className='standalone-source-row';row.dataset.sourceRecord='true';const label=document.createElement('span');label.textContent=record.name+' · '+record.kind;label.setAttribute('data-user-content','');row.append(label);
+   if(['folder','linked','opfs'].includes(record.kind)){const menu=button('⋯','More',()=>showAction(record,menu));menu.className='library-action-btn';menu.dataset.sourceMenu='true';labelAttr(menu,'aria-label','작품 작업');labelAttr(menu,'title','작품 작업');menu.setAttribute('aria-expanded','false');menuTokens.set(menu,record.token);if(focused&&focusToken===record.token)focusTarget=menu;row.append(menu);}list.append(row);
   }
+  syncMenus();if(focused)(focusTarget||search).focus({preventScroll:true});
  }
  async function refresh(){
-  if(!section.open)return;
-  const epoch=++refreshEpoch,snapshot=await listSources();if(epoch!==refreshEpoch||!section.open)return;
+  closeAction();if(!active())return;
+  clearTimeout(searchTimer);const epoch=++refreshEpoch;loading=true;syncMenus();let snapshot;try{snapshot=await listSources();}catch(error){if(epoch===refreshEpoch&&active()){rows=null;list.replaceChildren();count.textContent='';paging.hidden=true;}throw error;}finally{if(epoch===refreshEpoch){loading=false;syncMenus();}}if(epoch!==refreshEpoch||!active())return;
   rows=sortSources(snapshot);render();
-  const c=await localStorageCapacity(),f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!section.open)return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
+  const c=await localStorageCapacity(),f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!active())return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
  }
- search.addEventListener('input',()=>{clearTimeout(searchTimer);offset=0;searchTimer=setTimeout(render,120);});
+ search.addEventListener('input',()=>{closeAction({restore:false});clearTimeout(searchTimer);offset=0;searchTimer=setTimeout(render,120);});
  app.standaloneRefreshSources=()=>refresh().catch(e=>{if(section.open)status.textContent=String(e.message||e);});app.standaloneOpenTemporary=openTemporary;
- section.addEventListener('toggle',()=>{if(section.open){void app.standaloneRefreshSources();void cacheRefresh();}else{refreshEpoch++;clearTimeout(searchTimer);rows=null;offset=0;list.replaceChildren();count.textContent='';paging.hidden=true;}});panel.append(section);
+ section.addEventListener('toggle',()=>{visit++;closeAction({restore:false});if(active()){void app.standaloneRefreshSources();void cacheRefresh();}else{refreshEpoch++;loading=false;clearTimeout(searchTimer);rows=null;offset=0;list.replaceChildren();count.textContent='';paging.hidden=true;}});
+ window.addEventListener('munloom-source-change',()=>{sourceRevision++;closeAction();if(active()&&!busy&&!gate.busy)void app.standaloneRefreshSources();});
+ panel.append(section);
+ return {registrationActions:storageActions};
 }

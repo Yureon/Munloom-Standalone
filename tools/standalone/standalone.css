@@ -393,3 +393,51 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 .standalone-unified-manual-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
 .standalone-unified-manual-fields>label{display:grid;gap:4px;min-width:0;font-size:.8rem}
 .standalone-unified-manual-fields[hidden]{display:none!important}
+
+/* Stage 72: common import surface, with one set of live registration controls.
+   The native drop zone remains the only copied-file ingestion target. */
+.local-import-dialog .standalone-import-extras,.local-import-dialog .standalone-import-extras .standalone-quick-actions{display:grid;gap:14px;min-width:0}
+.local-import-dialog .standalone-import-extras .standalone-import-group{min-width:0}
+.local-import-dialog .standalone-import-extras .standalone-import-group[hidden]{display:none!important}
+.local-import-dialog .standalone-import-extras .local-import-actions>button{flex:1 1 140px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog .local-import-drop>h3{margin:0;font-size:.95rem;font-weight:700}
+.local-import-dialog .standalone-import-extras>p{margin:0;color:var(--text2,var(--text))}
+.local-import-dialog .standalone-import-extras>[role=status]:not(:empty){padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+@media(max-width:480px){.local-import-dialog .standalone-import-extras .local-import-actions>button{flex-basis:100%}}
+.local-import-dialog .standalone-import-extras{gap:10px}
+.local-import-dialog .standalone-import-extras .standalone-quick-actions{gap:10px}
+.local-import-dialog .standalone-import-extras>[role=status]:empty{display:none}
+@media(min-width:580px){.local-import-dialog .standalone-import-extras .standalone-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.local-import-dialog .standalone-import-extras .standalone-quick-actions .local-import-actions>button{flex-basis:100%}}
+
+/* Stage 73: the common action list lives inside the existing top-layer
+   workspace. No second overlay or native mutation target is created. */
+.local-import-dialog[data-standalone-management] .standalone-source-list [data-source-record]{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.local-import-dialog[data-standalone-management] .standalone-source-list [data-source-menu]{width:44px;height:44px;padding:0;font-size:20px;justify-self:end}
+.standalone-source-panel[data-source-action-open]>:not(summary):not([data-source-action-view]):not([data-source-status]){display:none!important}
+.standalone-source-action-view[hidden]{display:none!important}
+.standalone-source-action-view{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+.standalone-source-action-view .las-title{white-space:normal;overflow-wrap:anywhere}
+.standalone-source-action-view .las-actions{padding:0;gap:0}
+.standalone-source-action-view .las-actions-scroll,.standalone-source-action-view .las-actions-critical{display:grid;gap:2px;padding:8px;min-width:0}
+.standalone-source-action-view .las-actions-critical{border-top:1px solid var(--border)}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn{background:none;border:0;border-radius:10px;min-height:44px;padding:12px 14px;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn:hover{background:var(--bg3)}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn.danger{color:var(--danger)}
+
+.standalone-source-list [data-source-menu][aria-disabled=true]{opacity:.55;cursor:default}
+/* Stage 74: remote entries use the connected-source action surface. */
+.standalone-remote-library [data-remote-entry=file]{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
+.standalone-remote-library [data-remote-entry-menu]{width:44px;height:44px;padding:0;font-size:20px;justify-self:end}
+.standalone-remote-library [data-remote-entry=unavailable]{display:grid;gap:4px}
+.standalone-remote-library [data-remote-entry=unavailable]>span:last-child{font-weight:400;font-size:.85rem;color:var(--text2)}
+.standalone-remote-library [data-remote-action-open]>.standalone-remote-nav,.standalone-remote-library [data-remote-action-open]>.standalone-remote-search{display:none!important}
+/* Use existing theme tokens for preview-only chrome. No canonical iframe
+   sizing changes or changes to measured provisional leaf geometry. */
+.standalone-temporary>.standalone-reader-fallback{background:var(--bg2,var(--bg));color:var(--text);border:0;border-bottom:1px solid var(--border)}
+.standalone-text-scan,.standalone-early-engine{background:var(--bg2,var(--bg));color:var(--text)}
+.standalone-text-scan progress{accent-color:var(--accent)}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button{min-height:44px;min-width:44px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg3,var(--bg));color:var(--text);font:inherit;white-space:normal;overflow-wrap:anywhere}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button:focus-visible,.standalone-provisional-layout-controls select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button:disabled{opacity:.5}
+.standalone-provisional-layout-controls select{min-height:44px;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--bg3,var(--bg))}
+.standalone-preview-nav button{flex:0 1 auto;max-width:100%}

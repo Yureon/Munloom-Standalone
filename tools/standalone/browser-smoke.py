@@ -175,6 +175,30 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert importer.locator('[data-standalone-temporary]').is_visible()
             assert importer.locator('[data-standalone-remote-library]').is_visible()
             assert page.locator('[data-standalone-import-actions]').count()==1
+            # One real registration block moves between native import and source management.
+            registration=page.locator('[data-standalone-registration-actions]')
+            assert registration.count()==1
+            assert importer.locator('[data-standalone-registration-actions]').count()==1
+            page.evaluate('window.__stage72Registration=document.querySelector("[data-standalone-registration-actions]")')
+            if importer.locator('[data-standalone-link-file]').count():
+                # Simulate only cancellation of the OS picker, not persistence.
+                page.evaluate("""()=>{window.__stage72Picker=window.showOpenFilePicker;window.showOpenFilePicker=()=>new Promise((_,reject)=>{window.__stage72Cancel=()=>reject(new DOMException('Cancelled','AbortError'));});}""")
+                try:
+                    importer.locator('[data-standalone-link-file]').click()
+                    assert importer.locator('#local-add-files').is_disabled()
+                    assert importer.locator('[aria-controls=local-import-view-storage]').is_disabled()
+                    assert importer.get_by_role('button',name='닫기',exact=True).is_disabled()
+                    page.keyboard.press('Escape');assert importer.is_visible()
+                    page.evaluate('window.__stage72Cancel()')
+                    wait_condition(page, '!window.TxtReaderRebuild.standaloneSourceRegistrationBusy()',timeout=15000)
+                    assert importer.locator('#local-add-files').is_enabled()
+                finally:
+                    page.evaluate('window.__stage72Cancel?.();window.showOpenFilePicker=window.__stage72Picker;delete window.__stage72Picker;delete window.__stage72Cancel;')
+            importer.locator('[aria-controls=local-import-view-storage]').click()
+            assert registration.is_hidden()
+            importer.locator('[aria-controls=local-import-view-import]').click()
+            assert page.evaluate('window.__stage72Registration===document.querySelector("[data-standalone-registration-actions]")')
+            print(json.dumps({'phase':'stage72-import-registration','browser':args.browser,'singleControlOwner':True,'importViewReuse':True}),flush=True)
             print(json.dumps({'phase':'stage53-contextual-shelf-actions','browser':args.browser,'viewports':4,'nativeMenu':True,'nativeImport':True,'searchEntry':True,'noHeaderPanel':True}),flush=True)
             # Stage 19: switch already-mounted controls without a reload or
             # replacing the user's titles, profile names, or typed values.
@@ -195,6 +219,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             importer.wait_for(state='detached',timeout=15000)
             assert page.locator('[data-standalone-import-home] [data-standalone-import-actions]').count()==1
             assert page.locator('[data-standalone-import-actions]').is_hidden()
+            assert connected_panel(page).locator('[data-standalone-registration-actions]').count()==1
+            assert page.evaluate('window.__stage72Registration===document.querySelector("[data-standalone-registration-actions]")')
+            page.evaluate('delete window.__stage72Registration')
             backup_group=page.locator('.standalone-backup-group')
             assert backup_group.get_attribute('data-standalone-backup')=='idle'
             assert backup_group.locator('.standalone-source-panel').count()==0
@@ -374,6 +401,20 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 query=connected.locator('input[type=search]');query.click();query.press_sequentially('Shelf fixture 104')
                 wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 1',timeout=15000)
                 assert 'Shelf fixture 104' in connected.locator('.standalone-source-row').first.inner_text()
+                source_menu=connected.locator('[data-source-menu]')
+                source_menu.click()
+                source_actions=connected.locator('[data-source-action-view]')
+                assert source_actions.is_visible()
+                assert source_actions.locator('[data-unified-action]').count()==3
+                assert source_actions.locator('[data-unified-action=remove]').inner_text()=='연결 기록 제거'
+                assert source_actions.locator('[data-unified-action=copy]').count()==0
+                assert page.locator('dialog[open]').count()==1
+                assert page.evaluate('window.TxtReaderRebuild.state.libraryActionTarget==null')
+                page.keyboard.press('Escape');assert source_actions.is_hidden()
+                assert source_menu.evaluate('el=>document.activeElement===el')
+                source_menu.click();page.evaluate('window.dispatchEvent(new Event("munloom-source-change"))')
+                assert source_actions.is_hidden()
+                print(json.dumps({'phase':'stage73-connected-actions','browser':args.browser,'singleDialog':True,'focusRestored':True,'staleActionClosed':True}),flush=True)
                 connected.locator(':scope > summary').click()
                 wait_condition(page, 'document.querySelectorAll(".standalone-source-list .standalone-source-row").length === 0',timeout=15000)
                 query.evaluate('(el)=>el.value=""')
@@ -573,6 +614,16 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert remote_fixture.locator('[data-remote-view=browse]').is_visible()
             assert remote_fixture.locator('[data-remote-secret]').input_value()==''
             assert 'Fixture.txt' in remote_fixture.locator('.standalone-folder-list').inner_text()
+            remote_menu=remote_fixture.locator('[data-remote-entry-menu]')
+            remote_menu.click();remote_actions=remote_fixture.locator('[data-remote-action-view]')
+            assert remote_actions.is_visible() and remote_fixture.locator('.standalone-folder-list').is_hidden()
+            assert remote_actions.locator('[data-unified-action=open]').is_visible()
+            assert remote_actions.locator('[data-unified-action=copy]').is_visible()
+            assert remote_actions.locator('[data-unified-action=range]').count()==0
+            assert page.locator('dialog[open]').count()==1
+            page.keyboard.press('Escape');assert remote_actions.is_hidden()
+            assert remote_menu.evaluate('el=>document.activeElement===el')
+            print(json.dumps({'phase':'stage74-remote-actions','browser':args.browser,'sharedPanel':True,'rangeCapability':True,'focusRestore':True}),flush=True)
             assert remote_fixture.locator('[data-remote-index-detect]').is_hidden()
             remote_fixture.locator('.standalone-remote-search summary').click()
             assert remote_fixture.locator('[data-remote-index-detect]').is_visible()
@@ -1136,12 +1187,22 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # picker permissions are not automated.
             opfs_supported=bool(page.locator('[data-standalone-picker=opfs]').count())
             if opfs_supported:
-                menu_action(page,'sources')
-                assert connected_panel(page).is_visible()
+                opfs_import=open_import(page)
+                assert opfs_import.locator('[data-standalone-picker=opfs]').count()==1
                 page.locator('[data-standalone-picker=opfs]').set_input_files({'name':'OPFS-test.txt','mimeType':'text/plain','buffer':('EP.1: Stored\n'+'OPFS persistent text.\n'*120).encode()})
+                wait_condition(page,'!window.TxtReaderRebuild.standaloneSourceRegistrationBusy()',timeout=45000)
+                assert 'OPFS' in opfs_import.locator('[data-standalone-import-actions] [role=status]').inner_text()
+                opfs_import.get_by_role('button',name='닫기',exact=True).click()
+                opfs_import.wait_for(state='detached',timeout=15000)
+                menu_action(page,'sources')
                 row=page.locator('.standalone-source-row').filter(has_text='OPFS-test.txt')
                 row.wait_for(timeout=45000)
-                row.locator('[data-standalone-read]').click()
+                row.locator('[data-source-menu]').click()
+                source_actions=connected_panel(page).locator('[data-source-action-view]')
+                assert source_actions.locator('[data-unified-action=remove]').inner_text()=='보관본 삭제'
+                assert source_actions.locator('[data-unified-action=export]').is_visible()
+                assert page.locator('dialog[open]').count()==1
+                source_actions.locator('[data-unified-action=open]').click()
                 page.wait_for_url('**/local-reader.html?**',timeout=45000)
                 wait_condition(page, 'window.TxtReaderRebuild?.state?.current?.novel?.title === "OPFS-test" && document.documentElement.dataset.appReady === "true"',timeout=45000)
                 wait_condition(page, 'document.querySelector("#content")?.textContent.includes("OPFS persistent text")',timeout=45000)

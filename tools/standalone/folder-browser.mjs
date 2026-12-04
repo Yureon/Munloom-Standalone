@@ -8,12 +8,12 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
   const button=document.createElement('button');button.type='button';button.dataset.standaloneFolder='true';labelText(button,'폴더 탐색','Browse folder');panel.append(button);
   let picking=false;
   button.onclick=async()=>{
-    if(picking)return;picking=true;button.disabled=true;
+    if(picking)return;const release=app.standaloneBeginSourceOperation?app.standaloneBeginSourceOperation():()=>{};if(!release)return;picking=true;button.disabled=true;
     try{
       const root=await globalThis.showDirectoryPicker({mode:'read'});
       open(root);
     }catch(error){if(error.name!=='AbortError'){const status=pickerStatus||panel.querySelector('[role=status]');if(status)status.textContent=String(error.message||error);}}
-    finally{picking=false;button.disabled=false;}
+    finally{picking=false;button.disabled=false;release();}
   };
   app.standaloneBrowseFolder=open;
   function open(root){

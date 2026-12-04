@@ -7,6 +7,11 @@ import {installUnifiedSearch,installRecentRemote} from './unified-search.mjs';
 import {installSourceUi,tr,labelText,labelAttr} from './source-ui.mjs';
 import {installFolderBrowser} from './folder-browser.mjs';
 import {mountShelfEntry} from './shelf-entry.mjs';
+// Move exactly one live registration block, not clones of file pickers.
+export function attachRegistrationBlock(group,controls,home){
+ group.hidden=!controls.querySelector('button');group.append(controls);
+ return ()=>{if(controls.parentElement===group)home.after(controls);};
+}
 // The common importer owns copied-file imports, including the TXT read shortcut.
 export function installStandaloneLibrary(app){
   const anchor=document.getElementById('library-shelf-summary');
@@ -37,16 +42,24 @@ export function installStandaloneLibrary(app){
   // The native import dialog owns copying/importing. Move the same temporary
   // read and connection controls into it only for the lifetime of that dialog.
   const quickHome=document.createElement('div');quickHome.hidden=true;quickHome.dataset.standaloneImportHome='true';
-  const importExtras=document.createElement('section');importExtras.className='local-import-section standalone-import-extras';
+  const importExtras=document.createElement('section');importExtras.className='standalone-import-extras';
   importExtras.dataset.standaloneImportActions='true';
-  quick.classList.add('local-import-actions');importExtras.append(quick,status);quickHome.append(importExtras);document.body.append(quickHome);
+  const importGroup=(ko,en)=>{const group=document.createElement('section');group.className='local-import-section standalone-import-group';const h=document.createElement('h3');labelText(h,ko,en);group.append(h);return group;};
+  const registration=importGroup('연결 서재 및 저장 공간','Connected library & storage');registration.dataset.standaloneImportRegistration='true';
+  const temporary=importGroup('임시 읽기','Temporary read'),browse=importGroup('탐색','Browse');
+  const temporaryActions=document.createElement('div'),browseActions=document.createElement('div');temporaryActions.className=browseActions.className='local-import-actions';temporary.append(temporaryActions);browse.append(browseActions);quick.append(temporary,browse);
+  const directNote=document.createElement('p');labelText(directNote,'TXT 최대 32 MiB, EPUB·CBZ·지원 ZIP 최대 128 MiB. 대형 파일은 일반 가져오기를 사용하세요. 통합 백업에서 원본을 보존할 수 있습니다.','Direct TXT up to 32 MiB; EPUB, CBZ and supported ZIP up to 128 MiB. Use ordinary import for larger files. Portable backup can include originals.');
+  importExtras.append(registration,quick,directNote,status);quickHome.append(importExtras);document.body.append(quickHome);
   app.standaloneAttachImportActions=(importPanel,heading)=>{
     labelText(heading,'파일·폴더 가져오기','Import files & folders');
     importPanel.querySelector('.local-import-drop')?.append(importNote);
-    status.textContent='';importPanel.append(importExtras);
-    return ()=>{importNote.remove();if(importExtras.parentElement===importPanel)quickHome.append(importExtras);};
+    const drop=importPanel.querySelector('.local-import-drop');
+    const ordinaryHeading=document.createElement('h3');labelText(ordinaryHeading,'일반 서재','Local library');drop?.prepend(ordinaryHeading);
+    status.textContent='';if(app.standaloneSourceRegistrationBusy?.())labelText(status,'처리 중…','Working…');
+    const releaseRegistration=attachRegistrationBlock(registration,registrationActions,registrationHome);importPanel.append(importExtras);
+    return ()=>{ordinaryHeading.remove();importNote.remove();if(importExtras.parentElement===importPanel){releaseRegistration();quickHome.append(importExtras);for(const b of importExtras.querySelectorAll('button'))b.disabled=false;for(const b of registrationActions.querySelectorAll('button'))b.disabled=!!app.standaloneSourceRegistrationBusy?.();}};
   };
-  const libraries=document.createElement('div');libraries.className='standalone-tool-group';installSourceUi(libraries,app,{quickActions:quick,quickStatus:status});installFolderBrowser(quick,app,{status});installRemoteLibrary(quick,app);const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);
+  const libraries=document.createElement('div');libraries.className='standalone-tool-group';const {registrationActions}=installSourceUi(libraries,app,{quickActions:temporaryActions,quickStatus:status});const registrationHome=document.createComment('source registration home');registrationActions.before(registrationHome);installFolderBrowser(browseActions,app,{status});installRemoteLibrary(browseActions,app);const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);
   const adult=document.getElementById('library-adult-toggle');let adultValue=adult?.getAttribute('aria-checked');
   const adultObserver=new MutationObserver(()=>{const next=adult?.getAttribute('aria-checked');if(next===adultValue)return;adultValue=next;window.dispatchEvent(new Event('munloom-adult-display-change'));});if(adult)adultObserver.observe(adult,{attributes:true,attributeFilter:['aria-checked']});
   window.addEventListener('pagehide',event=>{if(!event.persisted)adultObserver.disconnect();});
@@ -130,6 +143,13 @@ export function installStandaloneLibrary(app){
     else dismissWorkspace.focus({preventScroll:true});
   }
   app.standaloneOpenSources=trigger=>openWorkspace('sources',trigger);
+  // Resolve the external file/permission before closing this workspace. A
+  // successful handoff opens one new surface, not a second stacked dialog.
+  app.standaloneLeaveSourceWorkspace=()=>{
+    if(!drawer.open||!sections.sources?.open||sections.sources.hidden)return undefined;
+    const trigger=returnFocus?.isConnected?returnFocus:document.getElementById('library-toolbar-menu-btn');returnFocus=null;
+    drawer.close();sections.sources.open=false;trigger?.focus({preventScroll:true});return trigger;
+  };
   drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
   function menuActions(event){
     const {list,close,trigger}=event.detail;

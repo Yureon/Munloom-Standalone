@@ -1120,3 +1120,84 @@ Only the selected workspace section is visible; the job monitor can reopen its o
 The combined shelf's card and file-row ellipsis buttons use the actual native list action sheet and modal focus manager. A temporary projection-only action list exposes read/folder navigation, favorite, book information and copy-to-local only when the row supports them. It never writes an external identity to the native action target. Native mutation/export controls are hidden while the projection is open; cleanup restores the original sheet on cancel, Escape, refresh and native open. Copy is no longer a separate card/row footer button. Existing ordinary file management remains unchanged.
 
 Combined filters use the native option and active-chip styles. Available tag/author/status counts are drawn lazily from the policy-visible source catalog, before query/folder/detail filters, and cached per catalog and source. Each option group displays at most 100 candidates per page. Tags/status cycle include → exclude → clear; authors toggle include/clear. Filter draft changes commit on Apply, while folder selection and active-chip removal remain immediate. Existing typed conditions can be entered in the collapsed manual section. Status exclusion survives reopening and saved preset restore. The empty linked/OPFS shelf offers the existing source management dialog. The full native filter popover and source management's record-level destructive controls remain separate; no file permissions, storage schema or sync policy changed.
+
+### Stage 72 — file addition and source registration
+
+The existing native file-import dialog now groups copied-file imports (including
+TXT import-and-read), original-file links and OPFS storage, temporary reading,
+and local/remote browsing. The actual registration controls and OPFS file input
+move from source management into the import view on open and return to their
+original location on close. There are no duplicate pickers or alternate storage
+implementations. Unsupported registration groups are hidden. The source manager
+continues to own its registered entries, removal, export, cache and capacity tools.
+The native drop zone still copies into the ordinary library, never implicitly
+registers an external link or saves an OPFS copy.
+
+A page-local admission gate protects original-file registration, OPFS writes and
+local folder selection against native import/maintenance overlap and repeated
+registration. The import dialog disables conflicting controls, view switches and
+its close action while that gate is held; an OS picker cancellation or completed
+operation releases the gate. File-input handlers check admission again on selection.
+Status is shown in the import surface as well as source management. Existing data
+formats, direct-size limits, reader behavior, permission requests and sync policies
+remain unchanged. This is a single-page UI guard, not a cross-tab transactional lock;
+registration is not newly made abortable after file selection. The folder and
+remote browsers retain their separate modal navigation and existing ownership.
+
+### Stage 73 — connected-source item actions
+
+Connected-library management rows expose a single item-action button. The
+same action-list renderer used by combined-shelf projections is hosted inside
+the existing native management dialog; it does not stack a body-level action
+overlay over the native dialog. Linked and OPFS items retain read, original
+export, copy-to-ordinary and removal; folder connections retain browse and
+forget only. Removal stays a confirmed management-only operation: linked
+originals and folder contents are never deleted, while OPFS removes the
+app-owned stored copy. Cancel/Escape returns to the selected row; refresh,
+source change and closing the manager invalidate the action view. The manager
+closes before a successful read, copy or folder-browse handoff, after the
+file/permission has resolved; a closed or superseded management visit must
+not launch a late surface. Source actions still use existing storage and
+permission handlers. No native mutation identity or new storage format is
+introduced. A real cross-tab transaction/permission lease is not added.
+
+### Stage 74 — remote item actions and preview chrome
+
+Remote listing files now use the shared action panel inside the current remote
+browser, with full-download temporary reading, range reading only when the
+session and file type support it, and copy to the ordinary shelf. Unreadable
+entries have an explanation rather than disabled action buttons. Folders and
+search-result folder links still navigate directly. Escape/Cancel restores the
+list and focused button; action selection checks the active session and listing.
+A late read/copy result after dialog closure cannot launch another view. The
+existing revision and range checks, reader position policy, and session transfer
+are unchanged. Preview controls use common theme tokens and 44px touch targets;
+the canonical reader iframe dimensions and provisional leaf geometry are not
+changed by the new CSS. Full cross-browser application validation remains needed.
+
+### Development backlog — SMB and FTP/FTPS
+
+- P0: optional self-hosted HTTPS-to-SMB/FTP gateway (no mandatory gateway for
+  existing Standalone users). Ordinary browser PWAs cannot open raw SMB/FTP TCP
+  sessions. Chromium Direct Sockets is restricted to Isolated Web Apps, not
+  the standard iPad/Safari/GitHub Pages deployment.
+- P0: SMB2/SMB3 read-only shares; account/domain support, share-root containment,
+  path encoding, directory pagination and bounded reads. No SMB1 default.
+- P0: FTP and explicit/implicit FTPS; prefer TLS with certificate verification.
+  Plain FTP only with explicit opt-in on a trusted network. SFTP is a separate
+  SSH-based protocol and is a later optional adapter, not an FTP alias.
+- P0: evaluate a read-only rclone WebDAV gateway first, using administrator-
+  configured allowlisted storage roots, authenticated HTTPS, exact CORS origin,
+  no arbitrary target forwarding, no credentials in browser profiles or logs.
+  Preserve existing WebDAV provider and static deployment. Validate actual
+  PROPFIND/GET, revision identity, ETag, Range/If-Match, cancellation and failure
+  handling before enabling partial reads; full-download fallback only when safe.
+- P1: integrate the proven gateway into the existing remote profile UI, indexing,
+  recent works and reading-position identity; test Samba/FTP/FTPS fixtures,
+  authentication failure, path traversal and iPad WebKit. Do not advertise SMB
+  or FTP as functional providers until actual end-to-end tests pass.
+
+Design references: https://developer.chrome.com/docs/iwa/direct-sockets ;
+https://rclone.org/smb/ ; https://rclone.org/ftp/ ;
+https://rclone.org/commands/rclone_serve_webdav/ . This is a planned feature,
+not a new protocol implementation in Stage 74.
