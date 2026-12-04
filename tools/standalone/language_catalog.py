@@ -128,6 +128,8 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(snapshot80['locales'])!=set(legacy) or any(set(row)!=set(snapshot80['source']) for row in snapshot80['locales'].values()) or any(english.get(k)!=v for k,v in snapshot80['source'].items()):raise ValueError('stage80 snapshot labels mismatch')
  fields84=json.loads((HERE/'stage84-labels.json').read_text())
  if set(fields84['locales'])!=set(legacy) or any(set(row)!=set(fields84['source']) for row in fields84['locales'].values()) or any(english.get(k)!=v for k,v in fields84['source'].items()):raise ValueError('stage84 provider labels mismatch')
+ device85=json.loads((HERE/'stage85-labels.json').read_text())
+ if set(device85['locales'])!=set(legacy) or any(set(row)!=set(device85['source']) for row in device85['locales'].values()) or any(english.get(k)!=v for k,v in device85['source'].items()):raise ValueError('stage85 device labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -209,6 +211,11 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    if not isinstance(value,str) or not value.strip() or value==ko or any(token not in value for token in TECHNICAL.findall(english[ko])):raise ValueError('invalid provider field label '+code+': '+ko)
    prior=extra.get(ko) or common.get(ko)
    if prior and prior!=english[ko]:raise ValueError('stage84 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in device85['locales'][code].items():
+   if not isinstance(value,str) or not value.strip() or value in (ko,english[ko]) or any(token not in value for token in TECHNICAL.findall(english[ko])):raise ValueError('invalid device label '+code+': '+ko)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage85 would replace existing translation '+code+': '+ko)
    extra[ko]=value
   # Existing exact source translation is authoritative unless it is an explicit Standalone overlay.
   translated={k for k in english if (extra.get(k) or common.get(k)) and (extra.get(k) or common.get(k))!=english[k]}
