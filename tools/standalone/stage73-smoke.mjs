@@ -6,7 +6,7 @@ const {createUnifiedActionPanel,unifiedActionItems}=await load('unified-actions.
 const actions={read:()=>{},export:()=>{},copy:()=>{},remove:()=>{},delete:()=>{},move:()=>{}};
 for(const kind of ['linked','opfs']){const items=sourceManagementItems({kind},actions);assert.deepEqual(items.map(x=>x.key),['open','export','copy','remove']);assert.equal(items.at(-1).label,kind==='opfs'?'보관본 삭제':'연결 기록 제거');assert.deepEqual(items.filter(x=>x.danger).map(x=>x.key),['remove']);}
 assert.deepEqual(sourceManagementItems({kind:'folder'},actions).map(x=>x.key),['open','remove']);for(const kind of ['ordinary','remote','remote-index','unknown'])assert.deepEqual(sourceManagementItems({kind},actions),[]);
-assert.deepEqual(unifiedActionItems({kind:'linked'},actions).map(x=>x.key),['open','copy']);
+assert.deepEqual(unifiedActionItems({kind:'linked'},actions).map(x=>x.key),['open','copy','remove']);
 assert.deepEqual(sourceManagementItems({kind:'opfs'},{read:actions.read}).map(x=>x.key),['open']);
 // Exercise the production shared panel with a lightweight DOM adapter.
 class Element{constructor(tag){this.tag=tag;this.dataset={};this.children=[];this.flags=new Set();this.classList={toggle:(k,v)=>{if(v)this.flags.add(k);else this.flags.delete(k);}};}append(...children){this.children.push(...children);}setAttribute(){}getAttribute(){return null;} }

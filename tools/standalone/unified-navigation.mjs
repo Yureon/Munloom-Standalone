@@ -4,7 +4,7 @@ import {createNovelItem} from './scripts/rebuild/features/library-tree-renderer.
 import {folderTile,explorerFolderButton} from './scripts/rebuild/features/library-explorer-renderer.mjs';
 import {button,labelText,labelAttr,tr} from './source-ui.mjs';
 import {unifiedFolder,DETAIL_KEYS,unifiedDetailParams} from './unified-filters.mjs';
-import {originKinds,originName} from './shelf-origin.mjs';
+import {originKinds,originName,storageLabel} from './shelf-origin.mjs';
 export const unifiedViewMode=value=>['shelf','files','explorer'].includes(value)?value:'shelf';
 export function normalizeUnifiedConditions(item={}){
  const kind=['all','ordinary','linked','opfs','remote-all','remote','remote-index',...originKinds].includes(item.kind)?item.kind:'all';

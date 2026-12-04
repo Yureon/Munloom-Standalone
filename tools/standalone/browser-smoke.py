@@ -662,6 +662,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert remote_actions.is_visible() and remote_fixture.locator('.standalone-folder-list').is_hidden()
             assert remote_actions.locator('[data-unified-action=open]').is_visible()
             assert remote_actions.locator('[data-unified-action=copy]').is_visible()
+            assert remote_actions.locator('[data-unified-action=register]').is_visible()
             assert remote_actions.locator('[data-unified-action=range]').count()==0
             assert page.locator('dialog[open]').count()==1
             page.keyboard.press('Escape');assert remote_actions.is_hidden()

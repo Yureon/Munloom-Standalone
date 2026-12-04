@@ -144,6 +144,8 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(device85['locales'])!=set(legacy) or any(set(row)!=set(device85['source']) for row in device85['locales'].values()) or any(english.get(k)!=v for k,v in device85['source'].items()):raise ValueError('stage85 device labels mismatch')
  recovery90=json.loads((HERE/'stage90-labels.json').read_text())
  if set(recovery90['locales'])!=set(legacy) or any(set(row)!=set(recovery90['source']) for row in recovery90['locales'].values()) or any(english.get(k)!=v for k,v in recovery90['source'].items()):raise ValueError('stage90 recovery labels mismatch')
+ reference97=json.loads((HERE/'stage97-labels.json').read_text())
+ if set(reference97['locales'])!=set(legacy) or any(set(row)!=set(reference97['source']) for row in reference97['locales'].values()) or any(english.get(k)!=v for k,v in reference97['source'].items()):raise ValueError('stage97 reference labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -235,6 +237,11 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    if not isinstance(value,str) or not value.strip() or value in (ko,english[ko]):raise ValueError('invalid recovery label '+code+': '+ko)
    prior=extra.get(ko) or common.get(ko)
    if prior and prior!=english[ko]:raise ValueError('stage90 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in reference97['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage97 would replace existing translation '+code+': '+ko)
    extra[ko]=value
   # Existing exact source translation is authoritative unless it is an explicit Standalone overlay.
   translated={k for k in english if (extra.get(k) or common.get(k)) and (extra.get(k) or common.get(k))!=english[k]}

@@ -505,3 +505,9 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .standalone-unified-footer [data-storage-kind]{font-weight:600;opacity:.85}
 .standalone-source-row:has(> input[data-remote-batch-check]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
 .standalone-source-row:has(> input[data-remote-batch-check])>span{min-width:0}
+
+/* Stage 97: keep folder actions grouped on narrow touch screens. */
+.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy]){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy])>span{min-width:0;overflow-wrap:anywhere}
+.standalone-remote-library [data-remote-folder-copy]{min-height:44px;max-width:100%;white-space:normal}
+@media(max-width:520px){.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy]){grid-template-columns:repeat(2,minmax(0,1fr))}.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy])>span{grid-column:1/-1}}
