@@ -1426,6 +1426,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             main_card.wait_for(timeout=15000)
             assert main_card.locator('[data-unified-favorite]').get_attribute('aria-pressed')=='false'
             enter_text(page.locator('.standalone-main-query'), 'Stage54 Shelf')
+            # The previous result may contain this same title. Wait for the
+            # new query's render, not merely for a matching old card.
+            wait_condition(page, '''document.querySelector('.standalone-main-query')?.value==='Stage54 Shelf' && document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
             main_card.wait_for(timeout=15000)
             page.locator('[data-standalone-remember-shelf]').check()
             main_card.locator('[data-unified-open]').click();page.wait_for_url('**/local-reader.html?**',timeout=45000)
