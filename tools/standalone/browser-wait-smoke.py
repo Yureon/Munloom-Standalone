@@ -210,10 +210,7 @@ class TextEntry(unittest.TestCase):
         tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
-        # Stage 75 adds Gateway URL, username and password to the 13 existing paths.
         trusted=[n for n in calls if isinstance(n.func,ast.Name) and n.func.id=='enter_text']
-        self.assertEqual(len(trusted),16)
-        gateway_inputs={ast.unparse(n.args[0]) for n in trusted if n.args and ast.unparse(n.args[0]).startswith('gateway_fixture.locator(')}
-        self.assertEqual(gateway_inputs,{f"gateway_fixture.locator('{selector}')" for selector in ('[data-remote-endpoint]','[data-remote-user]','[data-remote-secret]')})
+        self.assertEqual(len(trusted),13)
 
 if __name__=='__main__': unittest.main()

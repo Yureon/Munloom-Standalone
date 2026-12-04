@@ -3,7 +3,6 @@
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
-from browser_snapshot_fixture import snapshot_fixture
 from browser_device_fixture import device_fixture
 from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -90,13 +89,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert endpoint.locator('..').locator('span').is_visible()
             # Stage 82: switch every provider, check entire label visibility and
             # confirm optional fields stay collapsed but remain reachable.
-            for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('dav-gateway',{'endpoint','user','secret'}),('s3',{'endpoint','user','secret','region'}),('google',{'googleId'}),('onedrive',{'microsoftId'})]:
+            for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('s3',{'endpoint','user','secret','region'}),('google',set()),('onedrive',set())]:
                 provider.select_option(kind)
                 # Each provider owns separate DOM controls, even if the semantic role is shared.
                 active=remote_empty.evaluate('''d=>[...d.querySelectorAll('[data-remote-provider-field]:not([hidden])')].map(e=>e.dataset.remoteProviderField)''')
                 assert active and all(v.startswith(kind+':') for v in active),(kind,active)
                 assert all(remote_empty.locator(f'[data-remote-provider-field="{v}"]').count()==1 for v in active)
-                if kind in ('dav-bearer','dav-gateway','s3'):
+                if kind in ('dav-bearer','s3'):
                     assert remote_empty.locator('[data-remote-endpoint]').input_value()=='',kind
                 assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
                 actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
@@ -549,17 +548,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 menu_action(google_page,'remote')
                 remote_dialog=google_page.locator('.standalone-remote-library[open]');remote_dialog.wait_for(timeout=10000)
                 remote_dialog.locator('form select').first.select_option('google')
-                google_id=remote_dialog.locator('[data-remote-google-id]');google_id.click();google_id.press_sequentially('123456-fixture.apps.googleusercontent.com')
-                assert google_id.input_value()=='123456-fixture.apps.googleusercontent.com'
                 google_page.once('dialog',lambda dialog:dialog.accept())
                 with google_page.expect_popup(timeout=10000) as google_info:
                     remote_dialog.locator('[data-remote-google-login]').click()
                 google_popup=google_info.value;google_popup.on('pageerror',lambda e:errors.append(str(e)));google_popup.locator('#oauth-connect').wait_for(timeout=10000)
                 wait_condition(google_popup,'window.__munloomGoogleFixtureInstalled === true && !document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=15000)
                 google_popup.locator('#oauth-connect').click()
-                wait_condition(google_page,'!document.querySelector("[data-remote-google-login]").disabled',timeout=15000)
+                wait_condition(google_page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
                 google_status=remote_dialog.locator('[role=status]').text_content()
-                assert google_status in ('인증 완료 · 연결 버튼을 누르세요.','Authorized · press Connect.'),google_status
+                assert remote_dialog.get_attribute('data-remote-state')=='browse',google_status
+                assert remote_dialog.get_by_text('Fixture.txt',exact=False).is_visible()
+                assert remote_dialog.locator('[data-remote-google-id]').count()==0
                 assert remote_dialog.locator('[data-remote-secret]').input_value()==''
                 assert google_page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
                 remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
@@ -670,34 +669,6 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('window.__stage34Closed')==1
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
             print(json.dumps({'phase':'stage34-remote-dialog','browser':args.browser,'fixtureOnly':True,'credentialsCleared':True}),flush=True)
-            # Stage 75: production DAV adapter and real UI; mock HTTP transport only.
-            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary}=await import(base+'remote-library.mjs');const host=document.createElement('div');host.id='stage75-gateway-fixture';document.body.append(host);window.__stage75Calls=0;installRemoteLibrary(host,{}, {createSession:async config=>{if(config.provider!=='dav-gateway'||config.endpoint!=='https://fixture.invalid/gateway/'||config.credentials?.username!=='reader'||config.credentials?.password!=='gateway-fixture-password')throw Error('wrong gateway connection input');return createRemoteLibrary({...config,origin:location.origin},async (url,init)=>{if(init.method!=='PROPFIND'||new URL(url).pathname!=='/gateway/'||!init.headers.has('authorization'))throw Error('unexpected gateway request');window.__stage75Calls++;return new Response('<D:multistatus xmlns:D="DAV:"><D:response><D:href>/gateway/Fixture.txt</D:href><D:propstat><D:prop><D:resourcetype/><D:getcontentlength>20</D:getcontentlength><D:getetag>"fixture"</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>',{status:207});});}});}""",base)
-            page.locator('#stage75-gateway-fixture button').click()
-            gateway_fixture=page.locator('.standalone-remote-library[open]')
-            gateway_provider=gateway_fixture.locator('select:has(option[value=dav-gateway])')
-            gateway_provider.select_option('dav-gateway')
-            assert gateway_fixture.locator('[data-remote-gateway-note]').is_visible()
-            gateway_provider.select_option('dav-basic')
-            assert gateway_fixture.locator('[data-remote-gateway-note]').is_hidden()
-            gateway_provider.select_option('dav-gateway')
-            enter_text(gateway_fixture.locator('[data-remote-endpoint]'),'https://fixture.invalid/gateway/')
-            enter_text(gateway_fixture.locator('[data-remote-user]'),'reader')
-            enter_text(gateway_fixture.locator('[data-remote-secret]'),'gateway-fixture-password')
-            page.once('dialog',lambda dialog:dialog.accept())
-            gateway_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
-            wait_condition(page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
-            assert gateway_fixture.locator('[data-remote-secret]').input_value()==''
-            gateway_fixture.locator('[data-remote-entry-menu]').click()
-            assert gateway_fixture.locator('[data-unified-action=open]').is_visible()
-            assert gateway_fixture.locator('[data-unified-action=range]').count()==0
-            page.keyboard.press('Escape')
-            gateway_fixture.get_by_role('button',name=re.compile(r'^(연결 해제|Disconnect)$')).click()
-            gateway_fixture.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
-            gateway_fixture.wait_for(state='detached',timeout=10000)
-            assert page.evaluate('window.__stage75Calls')==1
-            page.evaluate('document.querySelector("#stage75-gateway-fixture").remove();delete window.__stage75Calls')
-            print(json.dumps({'phase':'stage75-gateway-dialog','browser':args.browser,'fixtureOnly':True,'gatewayNote':True,'rangeDisabled':True,'credentialsCleared':True}),flush=True)
-            print(json.dumps({'phase':'stage80-gateway-snapshot-dialog','browser':args.browser,**snapshot_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
             # then open the reconnect dialog without contacting any provider.

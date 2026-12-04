@@ -9,6 +9,18 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ # Retired UI captions retained for existing locale-pack compatibility.
+ 'Gateway HTTPS 주소':'Gateway HTTPS URL',
+ 'Gateway 사용자 이름':'Gateway username',
+ 'Gateway 비밀번호':'Gateway password',
+ '관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.':'Use an administrator-qualified dedicated HTTPS Gateway and Gateway credentials. A snapshot first stores the full file on the server; if it expires or fails, reconnect or use full download.',
+ '스냅샷 부분 읽기 (실험적)':'Snapshot range reading (experimental)',
+ 'Microsoft SPA 앱 ID (선택)':'Microsoft SPA application ID (optional)',
+ '등록된 SPA 앱 ID와 읽기 권한이 필요합니다. 리디렉션 URI:':'Requires a registered SPA application ID and read permission. Redirect URI:',
+ '인증 완료 · 연결 버튼을 누르세요.':'Authorized · press Connect.',
+ 'Google 웹 OAuth 클라이언트 ID (선택)':'Google Web OAuth client ID (optional)',
+ '웹 OAuth 클라이언트와 Drive API 설정이 필요합니다. 승인된 JavaScript 원본:':'Requires a Web OAuth client and Drive API. Authorized JavaScript origin:',
+
  # Preserve historical translations for previously published field captions.
  'HTTPS 폴더 또는 버킷 주소 (/로 끝남)':'HTTPS folder or bucket URL (ending in /)',
  'S3 시작 접두어 (선택, /로 끝남)':'S3 starting prefix (optional, ending in /)',

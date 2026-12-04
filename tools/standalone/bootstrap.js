@@ -78,9 +78,9 @@
   Object.defineProperty(window,'__munloomCloudTransfer',{value:async args=>(await import(base+'cloud-storage.mjs')).cloudTransfer(args,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomRemoteLibrary',{value:async config=>{
     const {createRemoteLibrary}=await import(base+'remote-library.mjs');
-    const {provider,endpoint,prefix,credentials,identityScope,snapshotRange}=config;
+    const {provider,endpoint,prefix,credentials,identityScope}=config;
     if(['google','onedrive'].includes(provider))return (await import(base+'cloud-library.mjs')).createCloudLibrary({provider,credentials,identityScope},nativeFetch);
-    return createRemoteLibrary({provider,endpoint,prefix,credentials,identityScope,snapshotRange,origin:location.origin},nativeFetch);
+    return createRemoteLibrary({provider,endpoint,prefix,credentials,identityScope,origin:location.origin},nativeFetch);
   },writable:false,configurable:false});
   Object.defineProperty(window,'__munloomMicrosoftToken',{value:async args=>{
     const {exchangeMicrosoftCode}=await import(base+'microsoft-oauth.mjs');
