@@ -53,5 +53,5 @@ def main():
     if sys.argv[1:]: return 2
     # Explicit environment wins over the caller's inherited Compose settings.
     env={k:v for k,v in os.environ.items() if k not in KEYS and not k.startswith(('COMPOSE_','RCLONE_'))};env.update(values)
-    return subprocess.run(['docker','compose','--env-file',str(HERE/'.env'),'-f',str(HERE/'compose.yaml'),'-p','munloom-gateway','up','-d'],cwd=HERE,env=env,check=False).returncode
+    return subprocess.run(['docker','compose','--env-file',str(HERE/'.env'),'-f',str(HERE/'compose.yaml'),'-p','munloom-gateway','up','-d','--build'],cwd=HERE,env=env,check=False).returncode
 if __name__=='__main__':sys.exit(main())

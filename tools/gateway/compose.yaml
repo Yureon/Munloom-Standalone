@@ -9,8 +9,6 @@ services:
     read_only: true
     tmpfs:
       - '/tmp:rw,noexec,nosuid,nodev,size=32m'
-    ports:
-      - '127.0.0.1:${GATEWAY_PORT:-18081}:8080'
     volumes:
       - './secrets:/config/rclone:ro'
     command:
@@ -24,8 +22,6 @@ services:
       - --disable-zip
       - --disable-dir-list
       - --etag-hash=auto
-      - --allow-origin=${MUNLOOM_ORIGIN:?Set exact HTTPS origin}
-      - '--response-header=Access-Control-Expose-Headers: Content-Range, Accept-Ranges, ETag, Last-Modified, Content-Encoding'
       - '--response-header=Cache-Control: private, no-store'
       - --vfs-cache-mode=off
       - --dir-cache-time=0s
@@ -36,3 +32,17 @@ services:
       - --server-write-timeout=10m
     mem_limit: 256m
     pids_limit: 128
+  edge:
+    build: ./edge
+    restart: unless-stopped
+    depends_on: [gateway]
+    user: '${GATEWAY_UID:?Set GATEWAY_UID}:${GATEWAY_GID:?Set GATEWAY_GID}'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    ports:
+      - '127.0.0.1:${GATEWAY_PORT:-18081}:8080'
+    environment:
+      MUNLOOM_ORIGIN: '${MUNLOOM_ORIGIN:?Set exact HTTPS origin}'
+    mem_limit: 64m
+    pids_limit: 64

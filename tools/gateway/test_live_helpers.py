@@ -2,7 +2,7 @@
 import configparser, shutil, ssl, subprocess, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from live import certs, requester, create_fixture_htpasswd, validate_compose_tmpfs
+from live import certs, requester, create_fixture_htpasswd, validate_compose_tmpfs, validate_edge_boundary
 from start import validate
 
 @unittest.skipUnless(shutil.which('openssl'),'openssl unavailable')
@@ -58,3 +58,13 @@ class ComposeTmpfs(unittest.TestCase):
                        ['/tmp:rw,noexec,nosuid,nodev,size=32m','/other']):
             with self.subTest(mounts=mounts), self.assertRaises(ValueError):
                 validate_compose_tmpfs({'tmpfs':mounts})
+
+
+class EdgeBoundary(unittest.TestCase):
+    def test_private_backend(self):
+        validate_edge_boundary({'gateway':{'command':['--read-only']},'edge':{'ports':[{'host_ip':'127.0.0.1','target':8080}]}})
+
+    def test_reject_bypass(self):
+        for gateway,edge in [({'command':['--read-only'],'ports':[{}]},{'ports':[{'host_ip':'127.0.0.1','target':8080}]}),({'command':['--read-only','--allow-origin=*']},{'ports':[{'host_ip':'127.0.0.1','target':8080}]}),({'command':['--read-only']},{'ports':[{'host_ip':'0.0.0.0','target':8080}]}),({'command':[]},{'ports':[{'host_ip':'127.0.0.1','target':8080}]})]:
+            with self.subTest(gateway=gateway,edge=edge),self.assertRaises(ValueError):
+                validate_edge_boundary({'gateway':gateway,'edge':edge})

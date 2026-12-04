@@ -26,6 +26,15 @@ def validate_compose_tmpfs(service):
     if target!='/tmp' or not sep or sorted(options.split(','))!=sorted(['rw','noexec','nosuid','nodev','size=32m']):
         raise ValueError('Gateway tmpfs security options mismatch')
 
+def validate_edge_boundary(services):
+    gateway,edge=services['gateway'],services['edge']
+    command=gateway['command']
+    if gateway.get('ports') or gateway.get('network_mode')=='host' or '--read-only' not in command or any(x.startswith('--allow-origin') for x in command):
+        raise ValueError('rclone must remain private, authenticated and read-only')
+    ports=edge.get('ports',[])
+    if len(ports)!=1 or ports[0].get('host_ip')!='127.0.0.1' or int(ports[0].get('target',0))!=8080:
+        raise ValueError('Only the policy edge may publish its loopback port')
+
 def create_fixture_htpasswd(path,password):
     # File mode avoids the extra empty stdout line emitted by htpasswd -n.
     # The private fixture directory and stdin keep credentials out of argv/logs.
@@ -78,13 +87,16 @@ def qualify(mode,port,report):
         (root/'.env').write_text(''.join(f'{k}={v}\n' for k,v in values.items()));(root/'.env').chmod(0o600)
         cfg=configparser.ConfigParser(interpolation=None);cfg.read_string(config);validate(read_env(root/'.env'),cfg,(secret/'htpasswd').read_text())
         shutil.copy2(HERE/'compose.yaml',root/'compose.yaml')
+        shutil.copytree(HERE/'edge',root/'edge')
         base=['docker','compose','--env-file',str(root/'.env'),'-p',project,'-f',str(root/'compose.yaml')]
-        service=json.loads(run(*base,'config','--format','json',capture_output=True,env=env).stdout)['services']['gateway']
+        services=json.loads(run(*base,'config','--format','json',capture_output=True,env=env).stdout)['services']
+        service=services['gateway']
         validate_compose_tmpfs(service)
+        validate_edge_boundary(services)
         command=service['command']
-        # Test the production service definition, only adding fixture TLS and a private upstream.
-        command+=['--cert=/config/rclone/cert.pem','--key=/config/rclone/key.pem','--ca-cert=/config/rclone/ca.pem']
-        override={'services':{'gateway':{'command':command,'depends_on':['upstream']},'upstream':{'build':{'context':str(HERE/'fixtures')},'command':[mode],'volumes':[f'{root}/data:/fixtures:ro',f'{tls}:/tls:ro']}}}
+        # Test the production service definition, adding a private upstream CA; edge terminates fixture TLS.
+        command+=['--ca-cert=/config/rclone/ca.pem']
+        override={'services':{'gateway':{'command':command,'depends_on':['upstream']},'edge':{'environment':{'EDGE_TLS_CERT':'/tls/cert.pem','EDGE_TLS_KEY':'/tls/key.pem'},'volumes':[f'{tls}:/tls:ro']},'upstream':{'build':{'context':str(HERE/'fixtures')},'command':[mode],'volumes':[f'{root}/data:/fixtures:ro',f'{tls}:/tls:ro']}}}
         (root/'fixture.json').write_text(json.dumps(override));compose=base+['-f',str(root/'fixture.json')]
         url=f'https://localhost:{port}/';file_url=url+quote(FIXTURE_NAME,safe='');request=requester(secret/'ca.pem')
         auth={'Authorization':'Basic '+base64.b64encode(f'reader:{password}'.encode()).decode(),'Origin':ORIGIN,'Accept-Encoding':'identity'}
@@ -96,14 +108,25 @@ def qualify(mode,port,report):
                 except (OSError,URLError):pass
                 time.sleep(2)
             else:raise RuntimeError('Gateway fixture did not become ready')
-            checks=probe(url,ORIGIN,'reader',password,request)
+            def traced_request(method,target,headers,body=None):
+                status,response,data=request(method,target,headers,body)
+                if method=='OPTIONS' and 'Access-Control-Request-Method' in headers and headers.get('Origin')==ORIGIN:
+                    result.setdefault('preflightHttp',[]).append({'method':headers['Access-Control-Request-Method'],'requestedHeaders':headers.get('Access-Control-Request-Headers',''),'status':status,'allowHeaders':response.get('access-control-allow-headers',''),'allowMethods':response.get('access-control-allow-methods','')})
+                return status,response,data
+            checks=probe(url,ORIGIN,'reader',password,traced_request)
             result['core'].update({k:v for k,v in checks.items() if k not in RANGE_CHECKS})
             # An early PROPFIND failure must not turn into a partial pass.
             result['core']['full protocol checks completed']=len(checks)==21
             result['diagnostics'].update({k:checks.get(k,False) for k in RANGE_CHECKS})
             status,_,_=request('GET',url+'outside.txt',auth);result['core']['sibling not exposed']=status==404
-            for method,target,data in [('PUT',url+'mutation.txt',b'no'),('DELETE',file_url,None),('MKCOL',url+'new-folder',None)]:
-                status,_,_=request(method,target,auth,data);result['core'][method+' rejected']=status in (401,403,405,501)
+            for method,target,data in [('PUT',url+'mutation.txt',b'no'),('DELETE',file_url,None),('MKCOL',url+'new-folder',None),('COPY',file_url,None),('MOVE',file_url,None),('PROPPATCH',file_url,None),('LOCK',file_url,None),('UNLOCK',file_url,None),('POST',file_url,b'no'),('PATCH',file_url,b'no')]:
+                status,_,_=request(method,target,auth,data);result['core'][method+' rejected']=status==405
+                result.setdefault('httpStatus',{})[method]=status
+            for method in ('PUT','DELETE','PROPPATCH'):
+                status,headers,_=request('OPTIONS',url,{'Origin':ORIGIN,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':'authorization'})
+                result['core'][method+' preflight rejected']=status==403 and 'access-control-allow-methods' not in headers
+            status,headers,_=request('GET',file_url,{**auth,'Origin':'https://wrong-origin.invalid'})
+            result['core']['wrong origin GET rejected']=status==403 and 'access-control-allow-origin' not in headers
             result['core']['fixture unchanged after mutation attempts']=file.is_file() and file.read_bytes()==FIXTURE_BYTES and sorted(p.name for p in fixture.iterdir())==[FIXTURE_NAME]
             if result['core']['fixture unchanged after mutation attempts']:
                 before=request('HEAD',file_url,auth)[1].get('etag');st=file.stat();replacement=b'X'+FIXTURE_BYTES[1:]
@@ -127,6 +150,16 @@ def qualify(mode,port,report):
                     if status==200 and data==FIXTURE_BYTES:result['diagnostics']['recovered after upstream restart']=True;break
                 except (OSError,URLError):pass
                 time.sleep(2)
+            if not result['diagnostics']['recovered after upstream restart']:
+                # Distinguish a stale rclone connection from a failed upstream fixture.
+                run(*compose,'restart','gateway',env=env)
+                result['diagnostics']['recovered after gateway restart']=False
+                for _ in range(10):
+                    try:
+                        status,_,data=request('GET',file_url,auth)
+                        if status==200 and data==FIXTURE_BYTES:result['diagnostics']['recovered after gateway restart']=True;break
+                    except (OSError,URLError):pass
+                    time.sleep(2)
             result['completed']=True
             result['corePassed']=bool(result['core']) and all(result['core'].values())
         except Exception as error:
