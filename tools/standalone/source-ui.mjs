@@ -1,3 +1,4 @@
+import {markImportOrigin} from './shelf-origin.mjs';
 import {createUnifiedActionPanel} from './unified-actions.mjs';
 import {createProvisionalEngine} from './provisional-engine-ui.mjs';
 import {installProvisionalInput} from './provisional-input.mjs';
@@ -277,7 +278,7 @@ export async function openSaved(record,{beforeOpen=()=>true}={}){
 // record. The ordinary importer owns progress, duplicate detection and errors.
 export async function copySavedToLibrary(app,record,{beforeOpen=()=>true,trigger}={}){
  const file=record.kind==='linked'?await readLinkedFileForSession(record):await sourceFile(record);
- if(beforeOpen())return app.standaloneImportFiles([file],typeof trigger==='function'?trigger():trigger);
+ if(beforeOpen()){markImportOrigin(file,record.kind);return app.standaloneImportFiles([file],typeof trigger==='function'?trigger():trigger);}
 }
 export function downloadFile(file){const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 // One admission owner per library page, shared by the native importer and

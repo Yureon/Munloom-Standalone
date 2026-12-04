@@ -21,6 +21,7 @@ import {syncLibraryShelfChromeRuntime} from './scripts/rebuild/features/library-
 import {persistLibraryUi} from './scripts/rebuild/state/app-state.mjs';
 import {UNIFIED_PAGE_SIZE,installUnifiedWindow,preserveUnifiedScroll,captureUnifiedScroll,restoreUnifiedScroll} from './unified-window.mjs';
 import {getProgressRatioForState} from './scripts/rebuild/features/library-model.mjs';
+import {rowOrigins,originName,ORIGINS} from './shelf-origin.mjs';
 const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase();
 const PAGE=100;
 // A user must explicitly classify the exact external revision as general.
@@ -45,11 +46,11 @@ export function unifiedHistory(saved,shelf,state){return {favorites:saved?.share
 export function buildUnifiedIndex(books,sources,remote={profiles:[],recent:[],indexes:[]},history={},metadata=new Map()){
  const profiles=new Map(remote.profiles.map(p=>[p.id,p])),rows=[];
  const {stamps,positions}=recentReadingEvidence(history),favorites=new Set(history.favorites||[]);
- const add=(row,hay)=>{row=annotateExternal(row,metadata);const readingId=unifiedReadingId(row);const tags=[...new Set([...(row.tags||[]),...(history.novelUserTags?.[readingId]||[])])];row={...row,tags};const at=readingId?Math.max(stamps.get(readingId)||0,Number.isFinite(row.remote?.at)?row.remote.at:0):0;rows.push({...row,readingId,favorite:!!readingId&&favorites.has(readingId),at,hasPosition:!!readingId&&positions.has(readingId),searchText:normalize([...hay,row.title,row.author,...(row.tags||[])].join(' '))});};
- for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt)add({kind:'ordinary',id:b.id,title:b.title||b.fileName||b.id,author:b.author||'',folderPath:b.folderPath||'',addedAt:b.addedAt,publicationStatus:b.publicationStatus||'',tags:[...(b.tags||[]),...(b.genres||[])],extent:b.extent,hasIllustrations:b.hasIllustrations,isComic:b.isComic,comicExtension:b.comicExtension,sourceExtension:b.sourceExtension,hasLocalCover:!!b.hasLocalCover,coverKey:b.hasLocalCover?b.localCoverKey||'':''},[b.title,b.fileName,b.path,b.author,b.folderPath,b.localRelativePath]);
+ const add=(row,hay)=>{row=annotateExternal(row,metadata);const readingId=unifiedReadingId(row);const tags=[...new Set([...(row.tags||[]),...(history.novelUserTags?.[readingId]||[])])];row={...row,tags,origins:rowOrigins(row)};const at=readingId?Math.max(stamps.get(readingId)||0,Number.isFinite(row.remote?.at)?row.remote.at:0):0;rows.push({...row,readingId,favorite:!!readingId&&favorites.has(readingId),at,hasPosition:!!readingId&&positions.has(readingId),searchText:normalize([...hay,row.title,row.author,...(row.tags||[]),...row.origins.flatMap(key=>[originName(key),originName(key,true)])].join(' '))});};
+ for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt)add({kind:'ordinary',id:b.id,importOrigins:b.importOrigins,title:b.title||b.fileName||b.id,author:b.author||'',folderPath:b.folderPath||'',addedAt:b.addedAt,publicationStatus:b.publicationStatus||'',tags:[...(b.tags||[]),...(b.genres||[])],extent:b.extent,hasIllustrations:b.hasIllustrations,isComic:b.isComic,comicExtension:b.comicExtension,sourceExtension:b.sourceExtension,hasLocalCover:!!b.hasLocalCover,coverKey:b.hasLocalCover?b.localCoverKey||'':''},[b.title,b.fileName,b.path,b.author,b.folderPath,b.localRelativePath]);
  for(const s of sources)if(s.kind==='linked'||s.kind==='opfs')add({kind:s.kind,id:s.token,title:s.name,addedAt:s.createdAt},[s.name]);
- for(const r of remote.recent)if(profiles.has(r.profileId)){const label=profiles.get(r.profileId).label;add({kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,source:label,remote:r},[r.name,label,r.key]);}
- for(const index of remote.indexes||[]){const p=profiles.get(index.profileId);if(!p)continue;for(const r of index.rows)add({kind:'remote-index',id:JSON.stringify([p.id,r.trail,r.key]),title:r.name,source:p.label,folderLabel:r.path,hit:{profileId:p.id,identity:index.identity,key:r.key,trail:r.trail,name:r.name},indexAt:index.at,partial:index.truncated},[r.name,p.label,r.path,r.key]);}
+ for(const r of remote.recent)if(profiles.has(r.profileId)){const label=profiles.get(r.profileId).label;add({kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,provider:profiles.get(r.profileId).provider,source:label,remote:r},[r.name,label,r.key]);}
+ for(const index of remote.indexes||[]){const p=profiles.get(index.profileId);if(!p)continue;for(const r of index.rows)add({kind:'remote-index',id:JSON.stringify([p.id,r.trail,r.key]),title:r.name,provider:p.provider,source:p.label,folderLabel:r.path,hit:{profileId:p.id,identity:index.identity,key:r.key,trail:r.trail,name:r.name},indexAt:index.at,partial:index.truncated},[r.name,p.label,r.path,r.key]);}
  return rows.sort((a,b)=>titleOrder(a,b)||a.kind.localeCompare(b.kind));
 }
 // Keep only the latest query per immutable index. Integer offsets use at most
@@ -91,7 +92,7 @@ export function recentRemoteRows(remote,limit=10){
  const profiles=new Map(remote.profiles.map(p=>[p.id,p]));
  return remote.recent.filter(r=>profiles.has(r.profileId)).slice().sort((a,b)=>b.at-a.at).slice(0,limit).map(r=>({recent:r,label:profiles.get(r.profileId).label}));
 }
-function sourceLabel(row){return row.source||({ordinary:tr('일반 서재','Local library'),linked:tr('연결 파일','Linked file'),opfs:'OPFS',remote:tr('원격 서재','Remote library')}[row.kind]||row.kind);}
+function sourceLabel(row){if(row.kind==='ordinary'&&row.origins?.length)return row.origins.map(key=>tr(originName(key),originName(key,true))).join(' · ');return row.source||({ordinary:tr('일반 서재','Local library'),linked:tr('연결 파일','Linked file'),opfs:'OPFS',remote:tr('원격 서재','Remote library')}[row.kind]||row.kind);}
 // A read-only projection: history never grants access to a removed source.
 // Ordinary open history is capped by the common reader; direct IDs are taken
 // only from the registered catalog and remote revision records.
@@ -111,13 +112,13 @@ export function recentCandidateIds(history){
 export function buildRecentReadingRows(books,sources,remote,history={},limit=20,metadata=new Map(),allow=()=>true){
  const {stamps,positions}=recentReadingEvidence(history);
  const rows=new Map();
- const add=(id,row,at=0)=>{const ts=Math.max(stamps.get(id)||0,at);if(!ts)return;const entry={...annotateExternal(row,metadata),readingId:id,at:ts,hasPosition:positions.has(id)};if(!allow(entry))return;const old=rows.get(id);if(!old||entry.at>old.at)rows.set(id,entry);};
- for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt)add(b.id,{kind:'ordinary',id:b.id,title:b.title||b.fileName||b.id});
+ const add=(id,row,at=0)=>{const ts=Math.max(stamps.get(id)||0,at);if(!ts)return;const entry={...annotateExternal(row,metadata),origins:rowOrigins(row),readingId:id,at:ts,hasPosition:positions.has(id)};if(!allow(entry))return;const old=rows.get(id);if(!old||entry.at>old.at)rows.set(id,entry);};
+ for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt)add(b.id,{kind:'ordinary',id:b.id,importOrigins:b.importOrigins,title:b.title||b.fileName||b.id});
  for(const s of sources)if((s.kind==='linked'||s.kind==='opfs')&&/^[a-f0-9]{64}$/.test(s.token))add('local-'+s.token,{kind:s.kind,id:s.token,title:s.name});
  const profiles=new Map(remote.profiles.map(p=>[p.id,p]));
  // Multiple connection profiles can reference the same revision. Keep the
  // newest route, not duplicate entries for the same reading identity.
- for(const r of [...remote.recent].sort((a,b)=>b.at-a.at))if(profiles.has(r.profileId)&&/^[a-f0-9]{64}$/.test(r.token))add('local-'+r.token,{kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,source:profiles.get(r.profileId).label,remote:r},r.at);
+ for(const r of [...remote.recent].sort((a,b)=>b.at-a.at))if(profiles.has(r.profileId)&&/^[a-f0-9]{64}$/.test(r.token))add('local-'+r.token,{kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,provider:profiles.get(r.profileId).provider,source:profiles.get(r.profileId).label,remote:r},r.at);
  return [...rows.values()].sort((a,b)=>b.at-a.at||a.readingId.localeCompare(b.readingId)).slice(0,Math.max(1,Math.min(50,Number.isSafeInteger(limit)?limit:20)));
 }
 async function resolveRow(app,row){
@@ -174,7 +175,7 @@ export function installRecentRemote(panel,app){
  section.addEventListener('toggle',()=>{if(section.open){unsubscribe??=subscribeLocalLibraryChanges(changed);void render();}else{unsubscribe?.();unsubscribe=undefined;void render();}});
  for(const event of ['munloom-source-change','munloom-profile-change','storage','focus','pageshow','munloom-adult-display-change',EXTERNAL_METADATA_CHANGE])window.addEventListener(event,changed);
  window.addEventListener('pagehide',event=>{epoch++;clearTimeout(timer);if(!event.persisted){unsubscribe?.();unsubscribe=undefined;}});
- section.append(summary,note,button('최근 목록 새로고침','Refresh recent reading',()=>void render()),status,list);panel.append(section);
+ const shelfButton=button('서재에서 보기','View in library',()=>app.standaloneShowRecent?.());shelfButton.dataset.standaloneRecentShelf='true';section.append(summary,note,shelfButton,button('최근 목록 새로고침','Refresh recent reading',()=>void render()),status,list);panel.append(section);
 }
 export async function selectUnifiedOrdinary(app,signal){
  signal?.throwIfAborted();
@@ -189,7 +190,7 @@ export async function selectUnifiedOrdinary(app,signal){
 export function installUnifiedSearch(panel,app){
  const section=document.createElement('details');section.className='standalone-source-panel';section.dataset.standaloneUnified='true';const summary=document.createElement('summary');labelText(summary,'전체 서재 검색','Search all libraries');
  const input=document.createElement('input');input.type='search';input.maxLength=512;labelAttr(input,'placeholder','검색...');labelAttr(input,'aria-label','서재 작품 검색');
- const filter=document.createElement('select');labelAttr(filter,'aria-label','검색 대상','Search source');filter.dataset.unifiedFilter='true';for(const [value,ko,en] of [['all','전체','All'],['ordinary','일반 서재','Local library'],['linked','연결 파일','Linked files'],['opfs','OPFS','OPFS'],['remote-all','원격 서재','Remote library'],['remote','최근 원격 작품','Recent remote books'],['remote-index','저장된 원격 인덱스','Saved remote indexes']])filter.append(labelOption(value,ko,en));
+ const filter=document.createElement('select');labelAttr(filter,'aria-label','검색 대상','Search source');filter.dataset.unifiedFilter='true';for(const [value,ko,en] of [['all','전체','All'],['ordinary','저장 공간 관리','Storage management'],['linked','연결 파일','Linked files'],['opfs','OPFS','OPFS'],['remote-all','원격 서재','Remote library'],['remote','최근 원격 작품','Recent remote books'],['remote-index','저장된 원격 인덱스','Saved remote indexes']])filter.append(labelOption(value,ko,en));for(const key of ORIGINS)filter.append(labelOption('origin:'+key,originName(key),originName(key,true)));
  const scope=document.createElement('select');scope.dataset.unifiedScope='true';labelAttr(scope,'aria-label','범위');for(const [value,ko] of [['all','전체'],['favorites','즐겨찾기'],['recent','최근']])scope.append(labelOption(value,ko));
  const {element:scopeTabs,sync:syncScopeTabs}=createUnifiedScopeTabs(scope);
  const status=document.createElement('p');status.className='library-shelf-summary standalone-unified-status';status.setAttribute('role','status');status.tabIndex=-1;const results=document.createElement('div');results.className='standalone-unified-results library-shelf-grid';results.setAttribute('role','list');const covers=localCoverRenderer({readCover:(id,options)=>id.startsWith('external:')?getExternalCover(id,{coverKey:options?.coverKey?.split('@').pop()}):getLocalCover(id,options)});let favoriteBusy=false,renderedSignature='';const paging=document.createElement('nav');paging.className='standalone-unified-paging';labelAttr(paging,'aria-label','범위');paging.hidden=true;let windowed=null,lastTotal=0,view='shelf',titleGroups=[],jumpTarget=null;const treeState={expanded:new Set(),page:0};const navigation=document.createElement('section');navigation.className='standalone-unified-navigation';navigation.hidden=true;const main=()=>section.closest('[data-standalone-main-shelf]');const activeView=()=>main()?view:'shelf';
@@ -234,6 +235,7 @@ export function installUnifiedSearch(panel,app){
  app.standalonePreserveUnifiedView=change=>preserveUnifiedScroll(section.closest('[data-standalone-main-shelf]'),change);
  const sortSignature=()=>JSON.stringify([app.state.libraryShelfSort,app.state.libraryShelfRandomSeed]);let sortState=sortSignature();
  app.standaloneSortChanged=()=>{const next=sortSignature();if(next===sortState)return;sortState=next;jumpTarget=null;pendingAnchor=null;offset=0;epoch++;clearTimeout(timer);if(section.open)void refresh();};
+ app.standaloneShowRecent=()=>{app.standaloneSelectSource?.('all');section.closest('dialog[open]')?.close();scope.value='recent';input.value='';detail.reset();offset=0;pendingAnchor=null;app.state.libraryShelfSort='recent';sortState=sortSignature();syncLibraryShelfChromeRuntime(app);clearTimeout(timer);void refresh();};
  app.standaloneSetUnifiedQuery=value=>{jumpTarget=null;pendingAnchor=null;input.value=String(value||'');offset=0;epoch++;clearTimeout(timer);if(section.open)void refresh();};
  // Invalidate visible cards synchronously, before the debounce. Otherwise a
  // pointer can land on an old card just as refresh replaces its DOM node.

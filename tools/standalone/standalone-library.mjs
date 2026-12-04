@@ -46,20 +46,20 @@ export function installStandaloneLibrary(app){
   importExtras.dataset.standaloneImportActions='true';
   const importGroup=(ko,en)=>{const group=document.createElement('section');group.className='local-import-section standalone-import-group';const h=document.createElement('h3');labelText(h,ko,en);group.append(h);return group;};
   const registration=importGroup('연결 서재 및 저장 공간','Connected library & storage');registration.dataset.standaloneImportRegistration='true';
-  const temporary=importGroup('임시 읽기','Temporary read'),browse=importGroup('탐색','Browse');
+  const temporary=importGroup('임시 읽기','Temporary read'),browse=importGroup('탐색','Browse'),cloud=importGroup('원격 서재 탐색','Browse remote library');const cloudActions=document.createElement('div');cloudActions.className='local-import-actions';cloud.append(cloudActions);
   const temporaryActions=document.createElement('div'),browseActions=document.createElement('div');temporaryActions.className=browseActions.className='local-import-actions';temporary.append(temporaryActions);browse.append(browseActions);quick.append(temporary,browse);
   const directNote=document.createElement('p');labelText(directNote,'TXT 최대 32 MiB, EPUB·CBZ·지원 ZIP 최대 128 MiB. 대형 파일은 일반 가져오기를 사용하세요. 통합 백업에서 원본을 보존할 수 있습니다.','Direct TXT up to 32 MiB; EPUB, CBZ and supported ZIP up to 128 MiB. Use ordinary import for larger files. Portable backup can include originals.');
-  importExtras.append(registration,quick,directNote,status);quickHome.append(importExtras);document.body.append(quickHome);
+  importExtras.append(cloud,registration,quick,directNote,status);quickHome.append(importExtras);document.body.append(quickHome);
   app.standaloneAttachImportActions=(importPanel,heading)=>{
     labelText(heading,'파일·폴더 가져오기','Import files & folders');
     importPanel.querySelector('.local-import-drop')?.append(importNote);
     const drop=importPanel.querySelector('.local-import-drop');
-    const ordinaryHeading=document.createElement('h3');labelText(ordinaryHeading,'일반 서재','Local library');drop?.prepend(ordinaryHeading);
+    const ordinaryHeading=document.createElement('h3');labelText(ordinaryHeading,'파일·폴더 가져오기','Import files & folders');drop?.prepend(ordinaryHeading);
     status.textContent='';if(app.standaloneSourceRegistrationBusy?.())labelText(status,'처리 중…','Working…');
     const releaseRegistration=attachRegistrationBlock(registration,registrationActions,registrationHome);importPanel.append(importExtras);
     return ()=>{ordinaryHeading.remove();importNote.remove();if(importExtras.parentElement===importPanel){releaseRegistration();quickHome.append(importExtras);for(const b of importExtras.querySelectorAll('button'))b.disabled=false;for(const b of registrationActions.querySelectorAll('button'))b.disabled=!!app.standaloneSourceRegistrationBusy?.();}};
   };
-  const libraries=document.createElement('div');libraries.className='standalone-tool-group';const {registrationActions}=installSourceUi(libraries,app,{quickActions:temporaryActions,quickStatus:status});const registrationHome=document.createComment('source registration home');registrationActions.before(registrationHome);installFolderBrowser(browseActions,app,{status});installRemoteLibrary(browseActions,app);const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);
+  const libraries=document.createElement('div');libraries.className='standalone-tool-group';const {registrationActions}=installSourceUi(libraries,app,{quickActions:temporaryActions,quickStatus:status});const registrationHome=document.createComment('source registration home');registrationActions.before(registrationHome);installFolderBrowser(browseActions,app,{status});installRemoteLibrary(browseActions,app);for(const [kind,name] of [['google','Google Drive'],['onedrive','OneDrive'],['dav-basic','WebDAV'],['s3','S3 / R2 / MinIO']]){const entry=document.createElement('button');entry.type='button';entry.textContent=name;entry.dataset.standaloneImportProvider=kind;entry.onclick=()=>app.standaloneBrowseRemote(entry,kind);cloudActions.append(entry);}const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);libraries.addEventListener('click',event=>{if(event.target.closest('[data-standalone-recent-shelf]')&&drawer.open)drawer.close();});
   const adult=document.getElementById('library-adult-toggle');let adultValue=adult?.getAttribute('aria-checked');
   const adultObserver=new MutationObserver(()=>{const next=adult?.getAttribute('aria-checked');if(next===adultValue)return;adultValue=next;window.dispatchEvent(new Event('munloom-adult-display-change'));});if(adult)adultObserver.observe(adult,{attributes:true,attributeFilter:['aria-checked']});
   window.addEventListener('pagehide',event=>{if(!event.persisted)adultObserver.disconnect();});
@@ -123,7 +123,7 @@ export function installStandaloneLibrary(app){
   let returnFocus=null;
   const nativeList=document.getElementById('novel-list'),searchWrap=document.querySelector('.library-search-wrap'),nativeSearch=searchWrap?.querySelector('#search');
   const pins=document.createElement('div');pins.className='standalone-smart-pins';pins.dataset.standaloneSmartPins='true';pins.hidden=true;pins.setAttribute('role','group');labelAttr(pins,'aria-label','스마트 서재');header.append(pins);app.standaloneSmartPinHost=pins;
-  mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,header,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
+  mountShelfEntry({initialSource:'all',app,unified,nativeList,searchWrap,nativeSearch,header,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
   function showWorkspaceSection(key){
     const selected=sections[key==='jobs'?'backup':key];
     // Keep existing mounted controls and operation ownership, but do not show

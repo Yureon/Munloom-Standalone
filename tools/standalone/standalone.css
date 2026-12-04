@@ -488,3 +488,20 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 /* Remote recovery is shown only after the active range transport fails. */
 .standalone-temporary>.standalone-remote-reader-recover{position:absolute;z-index:5;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;min-height:44px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg2,var(--bg));color:var(--text);font:600 .9rem/1.4 var(--font-ui,system-ui);box-shadow:0 2px 12px #0003}
 .standalone-temporary>.standalone-remote-reader-recover[hidden]{display:none!important}
+/* P1: provenance is separate from genre tags and storage mechanics. */
+.standalone-origin-tag{display:inline-flex;align-items:center;max-width:100%;padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--text2,var(--text));font-size:.72rem;line-height:1.35;overflow-wrap:anywhere}
+.local-import-dialog .standalone-import-extras{gap:16px}
+.local-import-dialog .standalone-import-group{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.local-import-dialog .standalone-import-group h3{margin:0;font-size:.95rem}
+.local-import-dialog .standalone-import-group .local-import-actions{margin:0;gap:8px}
+.local-import-dialog .standalone-import-extras .standalone-quick-actions{grid-template-columns:minmax(0,1fr);gap:12px}
+.local-import-dialog .standalone-import-group .local-import-actions button{min-height:44px;text-align:start;padding:10px 14px}
+@media(min-width:700px){.local-import-dialog .standalone-import-extras .standalone-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.standalone-remote-batch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px 12px;border:1px solid var(--border);border-radius:10px}
+.standalone-remote-batch[hidden],[data-remote-action-open] .standalone-remote-batch{display:none!important}
+.standalone-source-row input[data-remote-batch-check]{width:20px;height:20px;min-width:20px;flex:none;accent-color:var(--accent)}
+
+.standalone-unified-footer [data-storage-kind]{font-weight:600;opacity:.85}
+.standalone-source-row:has(> input[data-remote-batch-check]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.standalone-source-row:has(> input[data-remote-batch-check])>span{min-width:0}

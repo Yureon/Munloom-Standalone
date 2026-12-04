@@ -1,7 +1,7 @@
 // One source picker, one visible search field, one shelf surface. Ordinary
 // file-management retains the native renderer and its mutation handlers;
 // external IDs never enter the native catalog. No new storage or history key.
-export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar,header,closeWorkspace,syncChrome}){
+export function mountShelfEntry({initialSource='ordinary',app,unified,nativeList,searchWrap,nativeSearch,bulkBar,header,closeWorkspace,syncChrome}){
  if(!nativeList||!searchWrap||!nativeSearch)return null;
  const {section,input,filter,scope,toolbar}=unified;
  if(header&&toolbar){toolbar.hidden=true;header.append(toolbar);}
@@ -41,6 +41,6 @@ export function mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,
  app.standaloneSyncSource=()=>{if(active&&filter.value!=='ordinary')source=filter.value;};
  filter.addEventListener('change',()=>select(filter.value));
  window.addEventListener('pagehide',event=>{if(!event.persisted)observer.disconnect();});
- const remembered=unified.readNavigation?.();if(remembered)select(remembered.conditions.kind,remembered);
+ const remembered=unified.readNavigation?.();if(remembered)select(remembered.conditions.kind,remembered);else if(initialSource!=='ordinary')select(initialSource);
  return {mainShelf,filter,select,get active(){return active;}};
 }

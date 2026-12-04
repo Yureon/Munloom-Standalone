@@ -1,3 +1,4 @@
+import {markImportOrigin} from './shelf-origin.mjs';
 import {registerFolder,registerLinked,isDirectSource} from './source-store.mjs';
 import {tr,button as action,labelText,managementDialog,managementHeader} from './source-ui.mjs';
 import {isLocalReadingSource} from './scripts/rebuild/shared/document-source-types.mjs';
@@ -50,7 +51,7 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
             if(closed||busy)return;
             if(handle.kind==='directory'){stack.push(handle);await load(true);return;}
             busy=true;state();
-            try{const file=await handle.getFile();if(closed)return;closeDialog();app.standaloneImportFiles?.([file]);}
+            try{const file=await handle.getFile();if(closed)return;closeDialog();app.standaloneImportFiles?.([markImportOrigin(file,'local-folder')]);}
             catch(error){if(!closed)status.textContent=String(error.message||error);}
             finally{busy=false;if(!closed)state();}
           };

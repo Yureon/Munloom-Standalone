@@ -68,6 +68,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('typeof window.showDirectoryPicker === "function"')==bool(page.locator('[data-standalone-folder]').count())
             wait_condition(page, 'document.documentElement.dataset.localAppReady === "true"',timeout=200000)
             print(json.dumps({'phase':'library-boot-offline-ready','browser':args.browser,'base':base}),flush=True)
+            assert page.locator('[data-standalone-source-select]').input_value()=='all'
+            assert page.locator('[data-standalone-main-shelf]').is_visible()
+            page.locator('[data-standalone-source-select]').select_option('ordinary')
             # Stage 57: empty shelves use the ordinary importer and remote browser.
             empty_import=page.locator('#novel-list [data-standalone-empty-action=import]')
             empty_import.wait_for(timeout=15000)
@@ -143,7 +146,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.locator('#novel-list').is_hidden() and page.locator('#search').is_hidden()
             assert page.locator('.standalone-main-query').is_visible()
             assert page.locator('[data-standalone-source-select]').count()==1
-            assert page.locator('[data-standalone-source-select] option').count()==7
+            assert page.locator('[data-standalone-source-select] option').count()==16
             assert workspace.locator('[data-standalone-unified]').count()==0
             assert page.locator('[data-standalone-source-select]').get_attribute('aria-controls')=='standalone-main-shelf'
             assert page.locator('#library-display-trigger').is_visible()
@@ -649,6 +652,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert remote_fixture.locator('[data-remote-view=browse]').is_visible()
             assert remote_fixture.locator('[data-remote-secret]').input_value()==''
             assert 'Fixture.txt' in remote_fixture.locator('.standalone-folder-list').inner_text()
+            assert remote_fixture.locator('[data-remote-batch-copy]').is_disabled()
+            remote_fixture.locator('[data-remote-batch-check]').check()
+            assert remote_fixture.locator('[data-remote-batch-copy]').is_enabled()
+            remote_fixture.locator('[data-remote-batch-check]').uncheck()
+            assert remote_fixture.locator('[data-remote-batch-copy]').is_disabled()
             remote_menu=remote_fixture.locator('[data-remote-entry-menu]')
             remote_menu.click();remote_actions=remote_fixture.locator('[data-remote-action-view]')
             assert remote_actions.is_visible() and remote_fixture.locator('.standalone-folder-list').is_hidden()
@@ -678,6 +686,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             importer=open_import(page)
             assert importer.locator('#local-files').count()==1
             assert importer.locator('#standalone-quick-read-btn').is_visible()
+            assert importer.locator('[data-standalone-import-provider]').count()==4
+            importer.locator('[data-standalone-import-provider=google]').click()
+            direct_cloud=page.locator('.standalone-remote-library[open]');direct_cloud.wait_for(timeout=15000)
+            assert direct_cloud.locator('form select').first.input_value()=='google'
+            direct_cloud.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();direct_cloud.wait_for(state='detached',timeout=15000)
             assert page.locator('#standalone-import-and-read').count()==1
             importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             importer.wait_for(state='detached',timeout=15000)
@@ -1328,6 +1341,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             main_shelf=page.locator('[data-standalone-main-shelf]')
             main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf');main_card.wait_for(timeout=15000)
             assert main_card.get_attribute('data-unified-id')==stage54_id
+            assert main_card.locator('[data-origin=local-file]').count()==1
+            assert main_card.locator('[data-storage-kind=ordinary]').count()==1
+            source_select.select_option('origin:local-file');main_card.wait_for(timeout=15000)
+            source_select.select_option('all');main_card.wait_for(timeout=15000)
             assert page.locator('.sb-header .standalone-unified-controls').is_visible()
             # Stage 63: folder selection and a real empty-result recovery path.
             detailed=page.locator('.sb-header [data-unified-details]')
@@ -1492,15 +1509,19 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             row=recent.locator('[data-recent-kind=ordinary][data-recent-id="'+local_recent_id+'"]')
             row.wait_for(timeout=15000)
             assert 'Standalone-test' in row.text_content()
-            recent.locator('summary').click()
+            recent.locator('[data-standalone-recent-shelf]').click()
+            assert page.locator('[data-standalone-workspace]').is_hidden()
+            assert page.locator('[data-standalone-source-select]').input_value()=='all'
+            assert page.locator('.sb-header [data-unified-scope]').input_value()=='recent'
             print(json.dumps({'phase':'stage16-unified-recent','browser':args.browser,'remoteRevision':True,'removedProfileExcluded':True,'offlineOrdinary':True}),flush=True)
             # Stage 18: real IndexedDB projected headers and search in the
             # offline shelf. Do not create synthetic entries in the user catalog.
             projected=page.evaluate("""async ({base,id})=>{const m=await import(base+'scripts/rebuild/local/library-store.mjs');const rows=await m.readLocalSearchHeaders(),full=await m.getLocalBookRecord(id),row=rows.find(r=>r.id===id);const c=new AbortController();c.abort();let canceled=false;try{await m.readLocalSearchHeaders({signal:c.signal});}catch(e){canceled=e.name==='AbortError';}return {title:row?.title,expected:full?.title,keys:Object.keys(row||{}).sort(),canceled};}""",{'base':base,'id':local_recent_id})
             assert projected['title']=='Standalone-test' and projected['title']==projected['expected'],projected
-            assert projected['keys']==['author','fileName','folderPath','id','localRelativePath','path','title'] and projected['canceled'],projected
+            assert set(projected['keys'])-{'importOrigins'}=={'author','fileName','folderPath','id','localRelativePath','path','title'} and projected['canceled'],projected
             close_workspace(page)
             source_select.select_option('all');search=page.locator('[data-standalone-unified]')
+            page.locator('.sb-header [data-unified-scope]').evaluate("el=>{el.value='all';el.dispatchEvent(new Event('change'));}")
             offline_query=page.locator('.standalone-main-query');offline_query.click();offline_query.press_sequentially('Standalone-test')
             search.locator('[data-unified-kind=ordinary]').filter(has_text='Standalone-test').first.wait_for(timeout=15000)
             source_select.select_option('ordinary')
