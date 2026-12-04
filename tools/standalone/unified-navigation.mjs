@@ -22,16 +22,15 @@ export function navigationUnifiedConditions(item){
 export function visibleUnifiedFolder(row,nodes){const parts=unifiedFolder(row);while(parts.length){const key=JSON.stringify(parts);if(nodes.has(key))return key;parts.pop();}return '';}
 export function unifiedFolderTrail(nodes,key){const trail=[],seen=new Set();while(key&&nodes.has(key)&&!seen.has(key)){seen.add(key);const node=nodes.get(key);trail.unshift(node);key=node.parent;}return trail;}
 function scrub(root){for(const el of [root,...root.querySelectorAll('*')])for(const name of [...el.getAttributeNames()])if(/^data-(?:novel-id|folder-key|type|library-)/.test(name)||name==='draggable')el.removeAttribute(name);}
-export function renderUnifiedFileRow(app,row,{source,read,info,favorite,copy,adult=false}){
+export function renderUnifiedFileRow(app,row,{source,read,menu:openMenu,favorite,adult=false}){
  const wrapper=document.createElement('div');wrapper.className='standalone-unified-entry library-explorer-novel-entry';wrapper.dataset.unifiedKind=row.kind;wrapper.dataset.unifiedId=row.id;wrapper.setAttribute('role','listitem');
  const model={id:row.readingId||row.id,title:row.title,author:row.author,tags:row.tags,isAdult:adult,extent:row.extent,hasIllustrations:row.hasIllustrations,isComic:row.isComic,sourceExtension:row.sourceExtension,comicExtension:row.comicExtension};
  const line=createNovelItem({state:{...app.state,current:null,bookmarks:[]}},model,{bookmarkCountByNovel:new Map()});scrub(line);
  const open=line.querySelector('.novel-open-btn');open.dataset.unifiedOpen='true';open.addEventListener('click',read);if(row.kind==='remote-index')open.setAttribute('aria-label',row.title+' · '+tr('폴더로 이동','Go to folder'));
  line.querySelectorAll('.library-title-track,.novel-title').forEach(el=>el.dataset.userContent='');
- const menu=line.querySelector('.novel-action-btn');if(info){menu.dataset.unifiedInfo='true';labelAttr(menu,'aria-label','작품 정보');labelAttr(menu,'title','작품 정보');menu.addEventListener('click',info);}else menu.remove();
+ const menu=line.querySelector('.novel-action-btn');if(openMenu){menu.dataset.unifiedMenu='true';menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',()=>openMenu(menu));}else menu.remove();
  const footer=document.createElement('div');footer.className='standalone-unified-footer';const name=document.createElement('small');name.textContent=source;name.dataset.userContent='';footer.append(name);
  if(favorite){const star=button('즐겨찾기',undefined,()=>favorite(star));star.dataset.unifiedFavorite='true';star.setAttribute('aria-pressed',String(!!row.favorite));footer.append(star);}
- if(copy){const b=button('일반 서재에 복사','Copy to local library',()=>copy(b));b.dataset.unifiedCopy='true';footer.append(b);}
  if(row.kind==='remote-index'){const note=document.createElement('small');labelText(note,'폴더로 이동');footer.append(note);}
  wrapper.append(line,footer);return wrapper;
 }

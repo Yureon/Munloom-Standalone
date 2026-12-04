@@ -1044,3 +1044,79 @@ All source-aware shelves share the native fluid desktop width and mobile safe-ar
 Folder-list mode supports simultaneous expanded branches with independent expand/collapse controls, selected-folder highlighting, breadcrumb navigation, and at most 100 visible folder rows per page. Expansion does not change the selected folder or fetch remote content. The tree uses the policy-visible indexed folder model; it does not invent missing provider paths. The explorer mode retains direct-folder navigation. No external source identity is introduced into native file mutation handlers. Expansion state is session-local; smart shelf navigation and saved folder conditions retain their existing format.
 
 Smart-shelf backup and synchronization retain the additive merge policy from stage 67. Propagating remote edits and tombstones is intentionally not included in this layout/navigation change; it requires an explicitly enabled, versioned operation ledger and safe cross-tab writes so a legacy backup cannot silently resurrect or delete a shelf.
+
+### Stage 69 — revisioned combined smart shelves
+
+The existing combined smart-shelf manager supports renaming an existing shelf
+and updating its saved conditions to the current view, without changing its
+ID. The ordinary smart-shelf manager and storage are unchanged. The new
+manager actions wrap below the title on narrow screens and use the common
+modal, confirmation and language systems.
+
+The full portable device snapshot exchange now synchronizes combined shelf
+creation, name/condition/pin changes and deletion. Both devices should run
+Stage 69 or later. Reading-only, connection-only and metadata-only sync do not
+transfer smart shelves. The existing foreground schedule, optional encryption,
+ETag protection and original-file additive policy are unchanged. The portable
+consent explicitly identifies smart-shelf modifications and deletions; no book
+file is deleted by smart-shelf sync.
+
+The versioned local ledger (`librarySmartShelvesStandalone.v2`, schema 1) is
+stored as a single scoped localStorage value. The old array is migrated on the
+first mutation; the old key is left intact but is no longer authoritative once
+the ledger is present. A corrupt ledger fails closed instead of falling back
+to the old array. Revisions are increasing logical counters (no clock sync
+required). A higher revision wins for an immutable ID; equal revisions use a
+deterministic canonical-record comparison. This is whole-record conflict
+resolution, not per-field merging. A tombstone always wins against any live
+record of that ID; re-creating a shelf requires a new ID. A legacy unversioned
+snapshot only adds previously unknown IDs. The existing UI limits of 20 saved
+shelves and 3 pinned shelves remain: concurrent excess records are retained
+in the ledger, with deterministic ordering, visible-name disambiguation and an
+overflow notice. Excess active records become visible as earlier records are
+removed; excess pin intentions remain in the ledger. The ledger has a 512 KiB
+and 2,048-record bound (including tombstones); no automatic tombstone expiry.
+Exceeding a bound fails without discarding records. The portable header's
+existing 1 MiB limit and split manifest's 2 MiB limit also still apply.
+
+Portable/split backups carry the new ledger and the legacy visible projection;
+a mismatched projection is rejected. A last-shelf deletion is exported even
+when there are no visible shelves. Manual restore remains additive: it imports
+visible missing rows and unknown tombstones but neither deletes nor overwrites
+existing local shelves. It does not restore overflow live records as new rows.
+For the full device snapshot exchange only, versioned peer and previous own
+shelf ledgers are merged. Even when the reading sync option deliberately skips
+restoring the previous own book/reading snapshot, the shelf ledger is recovered
+separately. Legacy clients cannot propagate deletion; do not alternate between
+old and new releases when using smart-shelf sync. Removing all site data also
+removes local deletion history. Simultaneous writers in separate same-origin
+tabs are not a transactional cross-tab store; use one active editing/sync tab
+per device. Existing credential, handle, navigation and ordinary-shelf storage
+exclusions remain.
+
+### Stage 70 — native management presentation
+
+Standalone management dialogs now use the common `local-import-dialog` visual
+class rather than a separately styled dialog shell. Their own management marker
+and existing selectors identify the different functional controllers. Folder and
+remote browsers use the native dialog header, with the existing close action in
+that header; external metadata uses the same surface and retains its original
+save/cancel footer. The workspace preserves its bounded scrolling body and
+backup disclosure lifecycle. Backup purpose/destination buttons use the native
+import tab styles, and connected-source actions and cache settings use common
+section/action styling. Persistent labels on remote connection, authentication,
+cloud backup and synchronization fields stay visible during entry; hidden
+provider-specific fields hide their label containers as well. Existing file and
+part-number labels in the split tool remain in place. No credential persistence,
+provider, backup, reader or catalog policy changes are intended. Native import
+dialog locators explicitly exclude management dialogs, including nested backup
+operations. This is visual primitive reuse, not replacement of the separate
+management workflows. The full app still requires real cross-browser QA.
+
+Only the selected workspace section is visible; the job monitor can reopen its original tool without rebuilding the mounted backup controllers. The remote cancellation action is visible only during a live operation.
+
+### Stage 71 — shared item action sheet and source facets
+
+The combined shelf's card and file-row ellipsis buttons use the actual native list action sheet and modal focus manager. A temporary projection-only action list exposes read/folder navigation, favorite, book information and copy-to-local only when the row supports them. It never writes an external identity to the native action target. Native mutation/export controls are hidden while the projection is open; cleanup restores the original sheet on cancel, Escape, refresh and native open. Copy is no longer a separate card/row footer button. Existing ordinary file management remains unchanged.
+
+Combined filters use the native option and active-chip styles. Available tag/author/status counts are drawn lazily from the policy-visible source catalog, before query/folder/detail filters, and cached per catalog and source. Each option group displays at most 100 candidates per page. Tags/status cycle include → exclude → clear; authors toggle include/clear. Filter draft changes commit on Apply, while folder selection and active-chip removal remain immediate. Existing typed conditions can be entered in the collapsed manual section. Status exclusion survives reopening and saved preset restore. The empty linked/OPFS shelf offers the existing source management dialog. The full native filter popover and source management's record-level destructive controls remain separate; no file permissions, storage schema or sync policy changed.

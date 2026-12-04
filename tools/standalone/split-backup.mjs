@@ -1,4 +1,4 @@
-import {snapshotSmartShelves,validateSmartShelves,restoreSmartShelves} from './smart-shelf-state.mjs';
+import {snapshotSmartShelfLedger,readSmartShelfFields,writeSmartShelfFields,restoreSmartShelfBackup} from './smart-shelf-state.mjs';
 import {beginBackupJob} from './backup-jobs.mjs';
 import {makeExternalMetadataSnapshot,unpackExternalMetadata,applyExternalMetadataEntries,METADATA_MAX_BYTES} from './external-metadata-transfer.mjs';
 
@@ -15,12 +15,12 @@ const invalid=()=>Error('Invalid or incomplete split backup set');
 const preparedHashes=new WeakMap();
 export const preparedSplitHash=file=>preparedHashes.get(file);
 const validName=name=>typeof name==='string'&&name.length<=512&&!/[\\/\x00-\x1f\x7f]/.test(name)&&isDirectSource(name);
-export async function prepareSplit({signal,prepare=prepareStagedLocalBackup,sources=listSources,read=sourceFile,metadata=makeExternalMetadataSnapshot,smartShelves=snapshotSmartShelves}={}){
+export async function prepareSplit({signal,prepare=prepareStagedLocalBackup,sources=listSources,read=sourceFile,metadata=makeExternalMetadataSnapshot,smartShelves=null,smartShelfLedger=snapshotSmartShelfLedger}={}){
  const ordinary=await prepare({signal});try{
  const rows=(await sources()).filter(r=>r.kind==='linked'||r.kind==='opfs');const annotations=await metadata({signal,omitEmpty:true});if(ordinary.count+rows.length+Number(!!annotations)>MAX_PARTS||ordinary.bytes>MAX_TOTAL)throw invalid();
- const savedShelves=validateSmartShelves(await smartShelves());const set=newToken(),parts=[];let next=0,total=0,closed=false,busy=false;
+ const shelfFields=smartShelves?writeSmartShelfFields(await smartShelves()):writeSmartShelfFields(null,await smartShelfLedger());const set=newToken(),parts=[];let next=0,total=0,closed=false,busy=false;
  const count=ordinary.count+rows.length+Number(!!annotations);
- return {set,count,async nextPart(){if(closed||busy||next>count)throw invalid();busy=true;try{signal?.throwIfAborted();if(next===count){const text=JSON.stringify({schema:1,set,parts,...(savedShelves.length?{smartShelves:savedShelves}:{})});const payload=new Blob([text]);const manifest=new Blob([text,'\n',await hashBlob(payload,signal)]);if(manifest.size>MAX_MANIFEST)throw invalid();next++;return new File([manifest],`${set}.munloom-set`);}
+ return {set,count,async nextPart(){if(closed||busy||next>count)throw invalid();busy=true;try{signal?.throwIfAborted();if(next===count){const text=JSON.stringify({schema:1,set,parts,...shelfFields});const payload=new Blob([text]);const manifest=new Blob([text,'\n',await hashBlob(payload,signal)]);if(manifest.size>MAX_MANIFEST)throw invalid();next++;return new File([manifest],`${set}.munloom-set`);}
  let blob,descriptor;
  if(next<ordinary.count){const stream=ordinary.stream(next,{signal});blob=await new Response(stream).blob();if(!ordinary.isComplete(stream)||blob.size>LOCAL_BACKUP_MAX_BYTES)throw invalid();descriptor={kind:'ordinary',index:next};}
  else if(next===ordinary.count+rows.length&&annotations){blob=annotations;descriptor={kind:'metadata'};}
@@ -43,7 +43,7 @@ export async function readSplitManifest(file,{signal}={}){
   else if(row.kind==='metadata'){if(hasMetadata||i!==m.parts.length-1||row.size>METADATA_MAX_BYTES)throw invalid();hasMetadata=true;hasSources=true;}
   else throw invalid();
  }
- if(!ordinary)throw invalid();if(m.smartShelves!==undefined)m.smartShelves=validateSmartShelves(m.smartShelves);return m;
+ if(!ordinary)throw invalid();const shelfFields=readSmartShelfFields(m);if(m.smartShelves!==undefined)m.smartShelves=shelfFields.smartShelves;if(m.smartShelfLedger!==undefined)m.smartShelfLedger=shelfFields.smartShelfLedger;return m;
 }
 export async function verifySplitPart(part,row,{signal}={}){
  signal?.throwIfAborted();if(!part||part.name!==row.file||part.size!==row.size||await hashBlob(part,signal)!==row.rawHash)throw invalid();return part;
@@ -54,16 +54,16 @@ export async function validateSplit(files,{signal}={}){
  const ordinary=[],entries=[];let metadata=[];
  for(const row of m.parts){const part=await verifySplitPart(map.get(row.file),row,{signal});if(row.kind==='ordinary')ordinary.push(part);else if(row.kind==='metadata')metadata=await unpackExternalMetadata(part,{signal});else{const file=new File([part],row.name);await parseDirect(file,row.token,{expectedHash:row.hash,signal});entries.push({record:row,file});}}
  const archive=await joinVolumes(ordinary);const magic='TXT-READER-LOCAL-BACKUP/1\n';if(await archive.slice(0,magic.length).text()!==magic||await hashBlob(archive.slice(0,-64),signal)!==await archive.slice(-64).text())throw invalid();
- return {ordinary,entries,metadata,smartShelves:m.smartShelves||[]};
+ return {ordinary,entries,metadata,...readSmartShelfFields(m)};
 }
 export async function restoreSplit(files,{signal}={}){
- const {ordinary,entries,metadata,smartShelves}=await validateSplit(files,{signal});let added=0;
+ const {ordinary,entries,metadata,smartShelves,smartShelfLedger}=await validateSplit(files,{signal});let added=0;
  // Fail on conflicts before publishing anything; never remove external originals.
  async function exists(record){const old=await getSource(record.token);if(!old)return false;if(old.kind==='folder'||old.name!==record.name||old.hash!==record.hash||await hashBlob(await sourceFile(old),signal)!==record.rawHash)throw Error('Source ID conflict');return true;}
  for(const {record} of entries)await exists(record);
  if(entries.length&&typeof navigator.storage?.getDirectory!=='function')throw Error('OPFS unavailable');
  try{for(const {record,file} of entries){signal?.throwIfAborted();if(!await exists(record)){await registerOpfs(file,{token:record.token,expectedHash:record.hash,signal});added++;}}
- const result=await restoreLocalLibraryBackup(ordinary,{signal,mergeReadingData:true,directIds:entries.map(e=>'local-'+e.record.token),preserveExisting:true});const metadataResult=metadata.length?await applyExternalMetadataEntries(metadata,{signal}):null;signal?.throwIfAborted();const smartShelfResult=smartShelves.length?restoreSmartShelves(smartShelves):null;return {added,ordinary:result,metadata:metadataResult,smartShelves:smartShelfResult};
+ const result=await restoreLocalLibraryBackup(ordinary,{signal,mergeReadingData:true,directIds:entries.map(e=>'local-'+e.record.token),preserveExisting:true});const metadataResult=metadata.length?await applyExternalMetadataEntries(metadata,{signal}):null;signal?.throwIfAborted();const smartShelfResult=smartShelves.length||smartShelfLedger?restoreSmartShelfBackup(smartShelves,smartShelfLedger):null;return {added,ordinary:result,metadata:metadataResult,smartShelves:smartShelfResult};
  }catch(e){throw Error(`Restore stopped after ${added} source additions; retry the same set. ${e.message}`,{cause:e});}
 }
 export function installSplitBackup(panel,app){

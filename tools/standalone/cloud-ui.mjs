@@ -2,13 +2,13 @@ import {beginBackupJob} from './backup-jobs.mjs';
 import {CLOUD_MAX_BYTES} from './cloud-storage.mjs';
 import {encryptBackup,decryptBackup,readBoundedBlob} from './remote-crypto.mjs';
 import {createPortable,unpackPortable,restorePortable} from './portable-backup.mjs';
-import {button,tr,downloadFile,labelText} from './source-ui.mjs';
+import {button,tr,downloadFile,labelText,labelAttr,managementField} from './source-ui.mjs';
 export function installCloudBackup(panel,app){
  const section=document.createElement('details');section.className='standalone-source-panel';const title=document.createElement('summary');labelText(title,'Google Drive / OneDrive 백업 (선택)','Google Drive / OneDrive backup (optional)');
  const note=document.createElement('p');labelText(note,'직접 발급한 단기 OAuth 액세스 토큰을 사용합니다. 새 백업 파일만 생성하고 파일 ID로 복원합니다. 자동 로그인이나 자동 동기화는 지원하지 않습니다. 최대 64 MiB. 암호화 암호는 선택 사항이며 토큰과 암호는 저장하지 않습니다.','Use your own short-lived OAuth access token. Creates new backup files only; restore by file ID. No automatic login or sync. Up to 64 MiB; encryption is optional. Tokens and passphrases are not saved.');
- const form=document.createElement('form');form.onsubmit=e=>e.preventDefault();const provider=document.createElement('select');provider.setAttribute('aria-label','Cloud storage');for(const [v,n] of [['google','Google Drive'],['onedrive','OneDrive']]){const o=document.createElement('option');o.value=v;o.textContent=n;provider.append(o);}form.append(provider);
- function field(type,label){const f=document.createElement('input');f.type=type;f.placeholder=label;f.setAttribute('aria-label',label);f.autocomplete=type==='password'?'new-password':'off';form.append(f);return f;}
- const token=field('password',tr('OAuth 액세스 토큰','OAuth access token')),id=field('text',tr('백업 파일 ID (다운로드 시)','Backup file ID (for download)')),phrase=field('password',tr('백업 암호화 암호 (선택, 12자 이상)','Backup encryption passphrase (optional, 12+ characters)'));
+ const form=document.createElement('form');form.onsubmit=e=>e.preventDefault();const provider=document.createElement('select');labelAttr(provider,'aria-label','클라우드 저장소','Cloud storage');for(const [v,n] of [['google','Google Drive'],['onedrive','OneDrive']]){const o=document.createElement('option');o.value=v;o.textContent=n;provider.append(o);}managementField(form,provider,'클라우드 저장소','Cloud storage');
+ function field(type,ko,en){const f=document.createElement('input');f.type=type;labelAttr(f,'placeholder',ko,en);labelAttr(f,'aria-label',ko,en);f.autocomplete=type==='password'?'new-password':'off';return managementField(form,f,ko,en);}
+ const token=field('password','OAuth 액세스 토큰','OAuth access token'),id=field('text','백업 파일 ID (다운로드 시)','Backup file ID (for download)'),phrase=field('password','백업 암호화 암호 (선택, 12자 이상)','Backup encryption passphrase (optional, 12+ characters)');
  const status=document.createElement('p');status.setAttribute('role','status');let controller;
  async function run(method,merge=false){if(controller)return;const config={provider:provider.value,token:token.value,id:method==='GET'?id.value.trim():''},passphrase=phrase.value;
   if(!config.token||method==='GET'&&!config.id){labelText(status,'토큰과 필요한 파일 ID를 입력하세요.','Enter a token and required file ID.');return;}

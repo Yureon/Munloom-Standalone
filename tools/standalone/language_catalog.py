@@ -10,6 +10,7 @@ UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search',
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
  '검색 목록 새로고침':'Refresh search list',
+ '직접 입력':'Manual entry',
  '등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.':'Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.',
  '등록 작품의 정보와 표지를 암호화하여 동기화합니다.':'Synchronize registered book information and covers with encryption.',
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',
@@ -110,11 +111,19 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  policy60=json.loads((HERE/'stage60-labels.json').read_text())
  if set(policy60['locales'])!=set(legacy) or any(set(row)!=set(policy60['source']) for row in policy60['locales'].values()):raise ValueError('stage60 policy coverage mismatch')
  if any(english.get(k)!=v for k,v in policy60['source'].items()):raise ValueError('stage60 policy wording changed')
+ smart69=json.loads((HERE/'stage69-labels.json').read_text())
+ if set(smart69['locales'])!=set(legacy) or any(set(row)!=set(smart69['source']) for row in smart69['locales'].values()):raise ValueError('stage69 smart shelf consent coverage mismatch')
+ if any(english.get(k)!=v for k,v in smart69['source'].items()):raise ValueError('stage69 smart shelf consent wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in smart69['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage69 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in policy60['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)

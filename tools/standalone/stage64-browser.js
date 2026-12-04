@@ -4,7 +4,7 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
  const host=document.createElement('section');host.className='standalone-main-shelf';host.style.cssText='position:fixed;z-index:99999;inset:0;height:100%;max-height:100%;overflow:auto;scroll-behavior:auto;overflow-anchor:none;background:var(--bg,#fff);display:block;';
  const results=document.createElement('div');results.className='standalone-unified-results library-shelf-grid';const status=document.createElement('p');status.tabIndex=-1;const paging=document.createElement('nav');paging.className='standalone-unified-paging';host.append(status,results,paging);document.body.append(host);
  const prior=document.activeElement,rows=Array.from({length:251},(_,i)=>({kind:i%2?'opfs':'linked',id:'row-'+i,title:'Book '+i,author:'Author',tags:['test'],at:i%3?1700000000000:0}));let current=true,peak=0,removed=0,windowed;
- const make=row=>renderUnifiedCard(row,{source:row.kind,read:()=>{},favorite:()=>{},info:()=>{},copy:row.kind==='linked'?()=>{}:undefined,progress:0});
+ const make=row=>renderUnifiedCard(row,{source:row.kind,read:()=>{},favorite:()=>{},menu:()=>{},progress:0});
  const cards=()=>[...results.querySelectorAll('[data-unified-id]')];const rect=el=>el.getBoundingClientRect().top-host.getBoundingClientRect().top;
  const covers={append:()=>{},remove:list=>{removed+=list.length;}};
  const twoFrames=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));

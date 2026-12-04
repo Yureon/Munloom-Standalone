@@ -1,5 +1,5 @@
 import {registerFolder,registerLinked,isDirectSource} from './source-store.mjs';
-import {tr,button as action,labelText} from './source-ui.mjs';
+import {tr,button as action,labelText,managementDialog,managementHeader} from './source-ui.mjs';
 import {isLocalReadingSource} from './scripts/rebuild/shared/document-source-types.mjs';
 // Read-only, bounded on-demand traversal. Explicitly saved directory/file
 // handles live in the standalone source catalog.
@@ -17,8 +17,9 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
   };
   app.standaloneBrowseFolder=open;
   function open(root){
+    const previous=document.activeElement;
     const dialog=document.createElement('dialog');dialog.className='standalone-folder-dialog';
-    const title=document.createElement('h2');labelText(title,'폴더 탐색','Browse folder');
+    const title=document.createElement('h2');labelText(title,'폴더 탐색','Browse folder');managementDialog(dialog,title,'standalone-folder-title');
     const note=document.createElement('p');labelText(note,'읽기 전용입니다. 지원 파일은 임시 읽기 또는 원본 연결이 가능하며 일반 가져오기는 복사합니다.','Read only. Supported files allow temporary reading or saved links; normal import copies files.');
     const remember=action('폴더 연결 저장','Remember folder',async()=>{try{await registerFolder(root);remember.disabled=true;await app.standaloneRefreshSources?.();}catch(e){status.textContent=String(e.message||e);}});
     const breadcrumb=document.createElement('p');breadcrumb.setAttribute('data-user-content','');
@@ -30,7 +31,7 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
     let stack=[root],iterator=null,epoch=0,busy=false,closed=false,done=false;
     const closeDialog=()=>{if(dialog.open)dialog.close();};
     close.onclick=closeDialog;
-    dialog.addEventListener('close',()=>{closed=true;epoch++;void iterator?.return?.().catch(()=>{});dialog.remove();button.focus();},{once:true});
+    dialog.addEventListener('close',()=>{closed=true;epoch++;void iterator?.return?.().catch(()=>{});dialog.remove();if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else if(button.isConnected&&button.getClientRects().length)button.focus({preventScroll:true});},{once:true});
     function state(){back.disabled=busy||stack.length<2;more.disabled=busy||done;}
     async function load(reset=false){
       if(closed||busy)return;
@@ -65,6 +66,6 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
       finally{busy=false;if(!closed)state();}
     }
     back.onclick=()=>{if(!busy&&stack.length>1){stack.pop();void load(true);}};more.onclick=()=>void load();
-    dialog.append(title,note,remember,breadcrumb,back,close,list,more,status);document.body.append(dialog);dialog.showModal();void load(true);
+    const nav=document.createElement('div');nav.className='local-import-actions standalone-folder-nav';nav.append(back,remember);dialog.append(managementHeader(title,close),note,breadcrumb,nav,list,more,status);document.body.append(dialog);dialog.showModal();void load(true);
   }
 }

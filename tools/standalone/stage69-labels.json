@@ -1,0 +1,76 @@
+{
+  "source": {
+    "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Smart shelf edits and deletions are also synchronized. Book files are not deleted."
+  },
+  "locales": {
+    "ar": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "تتم أيضًا مزامنة تعديلات الرفوف الذكية وعمليات حذفها. لا تُحذف ملفات الكتب."
+    },
+    "cs": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Synchronizují se také úpravy a odstranění chytrých polic. Soubory knih se nemažou."
+    },
+    "de": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Änderungen und Löschungen intelligenter Regale werden ebenfalls synchronisiert. Buchdateien werden nicht gelöscht."
+    },
+    "el": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Συγχρονίζονται επίσης οι αλλαγές και οι διαγραφές έξυπνων ραφιών. Τα αρχεία βιβλίων δεν διαγράφονται."
+    },
+    "es": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "También se sincronizan las modificaciones y eliminaciones de estanterías inteligentes. No se eliminan los archivos de libros."
+    },
+    "fr": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Les modifications et suppressions des étagères intelligentes sont également synchronisées. Les fichiers des livres ne sont pas supprimés."
+    },
+    "hi": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "स्मार्ट शेल्फ़ में किए गए बदलाव और हटाए गए शेल्फ़ भी सिंक होते हैं। किताबों की फ़ाइलें नहीं हटाई जातीं।"
+    },
+    "id": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Perubahan dan penghapusan rak pintar juga disinkronkan. Berkas buku tidak dihapus."
+    },
+    "it": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Vengono sincronizzate anche le modifiche e le eliminazioni degli scaffali intelligenti. I file dei libri non vengono eliminati."
+    },
+    "ja": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "スマート本棚の変更・削除も同期します。作品ファイルは削除しません。"
+    },
+    "ms": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Perubahan dan pemadaman rak pintar turut disegerakkan. Fail buku tidak dipadamkan."
+    },
+    "nl": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Wijzigingen en verwijderingen van slimme boekenplanken worden ook gesynchroniseerd. Boekbestanden worden niet verwijderd."
+    },
+    "pl": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Synchronizowane są również zmiany i usunięcia inteligentnych półek. Pliki książek nie są usuwane."
+    },
+    "pt-br": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "As alterações e exclusões de estantes inteligentes também são sincronizadas. Os arquivos dos livros não são excluídos."
+    },
+    "ro": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Modificările și ștergerile rafturilor inteligente sunt, de asemenea, sincronizate. Fișierele cărților nu sunt șterse."
+    },
+    "ru": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Изменения и удаление умных полок также синхронизируются. Файлы книг не удаляются."
+    },
+    "sv": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Ändringar och borttagningar av smarta bokhyllor synkroniseras också. Bokfiler raderas inte."
+    },
+    "th": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "การแก้ไขและการลบชั้นหนังสืออัจฉริยะจะถูกซิงค์ด้วย ไฟล์หนังสือจะไม่ถูกลบ"
+    },
+    "tr": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Akıllı raflardaki değişiklikler ve silmeler de eşitlenir. Kitap dosyaları silinmez."
+    },
+    "uk": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Зміни та видалення розумних полиць також синхронізуються. Файли книг не видаляються."
+    },
+    "vi": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "Các thay đổi và thao tác xóa kệ sách thông minh cũng được đồng bộ. Tệp sách không bị xóa."
+    },
+    "zh-cn": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "智能书架的修改和删除也会同步，不会删除作品文件。"
+    },
+    "zh-tw": {
+      "스마트 서재의 변경·삭제도 동기화합니다. 작품 파일은 삭제하지 않습니다.": "智慧書架的修改和刪除也會同步，不會刪除作品檔案。"
+    }
+  }
+}

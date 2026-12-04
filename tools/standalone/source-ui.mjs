@@ -19,6 +19,19 @@ export function labelAttr(element,name,ko,en){setSiteLanguageAttribute(element,n
 export function labelOption(value,ko,en){return labelText(new Option('',value),ko,en);}
 
 export function button(ko,en,fn){const b=document.createElement('button');b.type='button';labelText(b,ko,en);b.onclick=fn;return b;}
+// Use the native import dialog's visual primitives, but retain the original
+// modal ownership, data selectors and close/cancel policy.
+export function managementDialog(dialog,title,id){
+ dialog.classList.add('local-import-dialog');dialog.dataset.standaloneManagement='true';
+ title.id=id;dialog.setAttribute('aria-labelledby',id);return dialog;
+}
+export function managementHeader(title,close){
+ const header=document.createElement('header');header.className='local-import-header standalone-management-header';header.append(title);if(close)header.append(close);return header;
+}
+export function managementField(parent,control,ko,en){
+ const label=document.createElement('label');label.className='standalone-management-field';
+ const caption=document.createElement('span');labelText(caption,ko,en);label.append(caption,control);parent.append(label);return control;
+}
 export function filePicker(panel,labelKo,labelEn,callback){const input=document.createElement('input');input.type='file';input.dataset.standalonePicker=labelEn.startsWith('Temporary')?'temporary':'opfs';input.accept='.txt,.text,.epub,.cbz,.zip';input.hidden=true;const b=button(labelKo,labelEn,()=>input.click());input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)void callback(file);};panel.append(b,input);return b;}
 function readerUrl(token,kind,rememberPosition=false){const url=new URL(buildReaderPageUrl('local-'+token,'',{local:true}),location.origin);url.searchParams.set('standaloneSource',kind);url.searchParams.set('sourceToken',token);if(rememberPosition)url.searchParams.set('rememberPosition','1');return url.href;}
 // Capture only a fully opened, remembered reader; failures during page exit
@@ -261,16 +274,17 @@ export function downloadFile(file){const a=document.createElement('a'),url=URL.c
 export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
  const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');labelText(summary,'연결 서재 및 저장 공간','Connected library & storage');section.append(summary);
  const info=document.createElement('p');labelText(info,'TXT 최대 32 MiB, EPUB·CBZ·지원 ZIP 최대 128 MiB. 대형 파일은 일반 가져오기를 사용하세요. 통합 백업에서 원본을 보존할 수 있습니다.','Direct TXT up to 32 MiB; EPUB, CBZ and supported ZIP up to 128 MiB. Use ordinary import for larger files. Portable backup can include originals.');section.append(info);
+ const storageActions=document.createElement('div');storageActions.className='local-import-actions standalone-storage-actions';section.append(storageActions);
  const search=document.createElement('input');search.type='search';labelAttr(search,'placeholder','연결 서재 검색','Search connected library');labelAttr(search,'aria-label','연결 서재 검색','Search connected library');const status=document.createElement('p');status.setAttribute('role','status');const list=document.createElement('div');list.className='standalone-source-list';
  let busy=false,refreshEpoch=0,rows=null,offset=0,searchTimer;
  async function run(fn){if(busy)return;busy=true;section.setAttribute('aria-busy','true');try{await fn();await refresh();}catch(e){status.textContent=String(e.message||e);}finally{busy=false;section.removeAttribute('aria-busy');}}
  const temporary=filePicker(quickActions||section,'임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)',file=>{try{openTemporary(file);}catch(e){(quickStatus||status).textContent=String(e.message||e);}});temporary.dataset.standaloneTemporary='true';
- if(typeof globalThis.showOpenFilePicker==='function')section.append(button('원본 파일 연결','Link original file',()=>run(async()=>{const [handle]=await showOpenFilePicker({multiple:false,types:[{description:'Reading files',accept:{'text/plain':['.txt','.text'],'application/epub+zip':['.epub'],'application/zip':['.zip'],'application/vnd.comicbook+zip':['.cbz']}}]});if(handle){await registerLinked(handle);labelText(status,'연결 저장 완료','Connection saved');}})));
- if(typeof navigator.storage?.getDirectory==='function'&&typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function')filePicker(section,'OPFS에 파일 보관','Save file in OPFS',file=>run(async()=>{await registerOpfs(file);labelText(status,'OPFS 저장 완료','Saved in OPFS');}));
+ if(typeof globalThis.showOpenFilePicker==='function')storageActions.append(button('원본 파일 연결','Link original file',()=>run(async()=>{const [handle]=await showOpenFilePicker({multiple:false,types:[{description:'Reading files',accept:{'text/plain':['.txt','.text'],'application/epub+zip':['.epub'],'application/zip':['.zip'],'application/vnd.comicbook+zip':['.cbz']}}]});if(handle){await registerLinked(handle);labelText(status,'연결 저장 완료','Connection saved');}})));
+ if(typeof navigator.storage?.getDirectory==='function'&&typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function')filePicker(storageActions,'OPFS에 파일 보관','Save file in OPFS',file=>run(async()=>{await registerOpfs(file);labelText(status,'OPFS 저장 완료','Saved in OPFS');}));
  const cacheLabel=document.createElement('label'),cacheToggle=document.createElement('input');cacheToggle.type='checkbox';cacheToggle.checked=!!cacheSetting();cacheLabel.append(cacheToggle,document.createTextNode(tr('원격 TXT 본문 캐시 (기기에 평문 보관)','Remote TXT cache (plaintext on this device)')));const cacheStatus=document.createElement('p');
  const cacheRefresh=async()=>{try{const v=await textCache.stats();cacheStatus.textContent=`${v.count} · ${(v.bytes/1024**2).toFixed(2)} MiB`;}catch{labelText(cacheStatus,'캐시 용량 확인 불가','Cache size unavailable');}};
  cacheToggle.onchange=()=>void run(async()=>{if(cacheToggle.checked){if(!confirm(tr('원격 소설 본문을 이 기기에 평문으로 보관할까요? 최대 64 MiB, 4개 작품 및 전송 재개용 원본 최대 32 MiB. 연결 인증은 계속 필요합니다.','Store remote novel text in plaintext on this device? Up to 64 MiB and 4 books plus one raw download checkpoint up to 32 MiB. Remote authentication is still required.'))){cacheToggle.checked=false;return;}enableTextCache();}else{disableTextCache();await Promise.all([textCache.clear(),textCheckpoint.clear()]);}await cacheRefresh();});
- section.append(cacheLabel,button('원격 본문 캐시 비우기','Clear remote text cache',()=>void run(async()=>{disableTextCache();cacheToggle.checked=false;await Promise.all([textCache.clear(),textCheckpoint.clear()]);await cacheRefresh();})),cacheStatus);
+ const cacheControls=document.createElement('section');cacheControls.className='local-import-section standalone-cache-controls';cacheControls.append(cacheLabel,button('원격 본문 캐시 비우기','Clear remote text cache',()=>void run(async()=>{disableTextCache();cacheToggle.checked=false;await Promise.all([textCache.clear(),textCheckpoint.clear()]);await cacheRefresh();})),cacheStatus);section.append(cacheControls);
  const capacity=document.createElement('p'),count=document.createElement('p'),paging=document.createElement('div');count.setAttribute('role','status');paging.className='standalone-source-paging';
  const previous=button('이전','Previous',()=>{offset-=SOURCE_PAGE_SIZE;render();}),next=button('다음','Next',()=>{offset+=SOURCE_PAGE_SIZE;render();});paging.append(previous,next);paging.hidden=true;
  section.append(button('저장소 영속성 요청','Request persistent storage',()=>run(async()=>{const r=await requestLocalPersistence();status.textContent=r.granted?tr('영속성 허용됨','Persistence granted'):tr('영속성 미허용 또는 미지원','Persistence unavailable or declined');})),capacity,search,button('목록 새로고침','Refresh list',()=>void app.standaloneRefreshSources()),count,list,paging,status);

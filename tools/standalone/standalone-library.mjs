@@ -1,6 +1,6 @@
 import {syncLibraryShelfChromeRuntime} from './scripts/rebuild/features/library-shelf-runtime.mjs';
 import {watchBackupJobs,dismissBackupJob} from './backup-jobs.mjs';
-import {button} from './source-ui.mjs';
+import {button,managementDialog} from './source-ui.mjs';
 import {deferTools} from './shelf-tools.mjs';
 import {installRemoteLibrary} from './remote-library-ui.mjs';
 import {installUnifiedSearch,installRecentRemote} from './unified-search.mjs';
@@ -17,7 +17,7 @@ export function installStandaloneLibrary(app){
   const toggle=document.createElement('header');toggle.className='standalone-workspace-head';
   const hint=document.createElement('span');hint.className='standalone-workspace-job';hint.hidden=true;
   const panel=document.createElement('section');panel.className='standalone-tools';
-  const title=document.createElement('h2');title.id='standalone-workspace-title';labelText(title,'서재 메뉴');
+  const title=document.createElement('h2');managementDialog(drawer,title,'standalone-workspace-title');labelText(title,'서재 메뉴');
   const status=document.createElement('span');status.setAttribute('role','status');
   const importNote=document.createElement('p');labelText(importNote,'가져온 파일은 이 기기에 저장됩니다.','Imported files stay on this device.');
   const offline=document.createElement('span');offline.className='standalone-workspace-offline';offline.setAttribute('role','status');const offlineState=document.createElement('span'),updateState=document.createElement('span');offline.append(offlineState,updateState);
@@ -52,19 +52,19 @@ export function installStandaloneLibrary(app){
   window.addEventListener('pagehide',event=>{if(!event.persisted)adultObserver.disconnect();});
   const backup=document.createElement('details');backup.className='standalone-tool-group standalone-backup-group';backup.dataset.standaloneBackup='idle';const heading=document.createElement('summary');labelText(heading,'백업 및 기기 동기화','Backups & device sync');
   const backupStatus=document.createElement('p');backupStatus.setAttribute('role','status');backupStatus.hidden=true;backup.append(heading,backupStatus);
-  const navigation=document.createElement('div');navigation.className='standalone-backup-nav';navigation.setAttribute('role','group');labelAttr(navigation,'aria-label','백업 및 기기 동기화','Backups & device sync');
+  const navigation=document.createElement('div');navigation.className='standalone-backup-nav local-import-nav';navigation.setAttribute('role','group');labelAttr(navigation,'aria-label','백업 및 기기 동기화','Backups & device sync');
   const purposeButtons=new Map();let purpose='backup',destination='local',groups=[];
-  const destinations=document.createElement('div');destinations.className='standalone-backup-destinations';destinations.setAttribute('role','group');labelAttr(destinations,'aria-label','백업 및 기기 동기화','Backups & device sync');
+  const destinations=document.createElement('div');destinations.className='standalone-backup-destinations local-import-nav';destinations.setAttribute('role','group');labelAttr(destinations,'aria-label','백업 및 기기 동기화','Backups & device sync');
   const destinationButtons=new Map();
   for(const [key,ko,en] of [['local','로컬 백업','Local backups'],['remote','원격 백업','Remote backups']]){const b=button(ko,en,()=>choose(purpose,key));b.dataset.backupDestination=key;destinationButtons.set(key,b);destinations.append(b);}
   const help=document.createElement('p');help.className='standalone-backup-help';
   const ordinary=button('일반 서재 백업 및 복원','Ordinary library backup & restore',()=>app.standaloneOpenLocalBackup?.(ordinary));ordinary.dataset.standaloneOrdinaryBackup='true';
-  const jobs=document.createElement('section');jobs.className='standalone-job-monitor';jobs.dataset.standaloneJobs='true';jobs.hidden=true;
+  const jobs=document.createElement('section');jobs.className='standalone-job-monitor local-import-section';jobs.dataset.standaloneJobs='true';jobs.hidden=true;
   const jobTitle=document.createElement('strong');labelText(jobTitle,'작업 관리','Job management');
   const jobName=document.createElement('span');jobName.setAttribute('role','status');
   const jobProgress=document.createElement('progress');jobProgress.hidden=true;labelAttr(jobProgress,'aria-label','백업 진행률','Backup progress');
   const jobCancel=button('현재 작업 취소','Cancel current job',()=>{const job=jobState.job;if(job&&!job.signal?.aborted)job.cancel?.();renderJob();});
-  const jobOpen=button('작업 화면 열기','Open job controls',()=>{const entry=jobState.job||jobState.sync||jobState.last,owner=entry?.owner;if(!owner)return;backup.open=true;const group=owner.closest('.standalone-backup-subgroup')?.dataset.backupGroup;choose(group==='sync'?'sync':entry.purpose==='restore'?'restore':'backup',group==='remote'?'remote':'local');owner.open=true;owner.querySelector('summary')?.focus();});
+  const jobOpen=button('작업 화면 열기','Open job controls',()=>{const entry=jobState.job||jobState.sync||jobState.last,owner=entry?.owner;if(!owner)return;showWorkspaceSection('backup');labelText(title,'백업 및 기기 동기화','Backups & device sync');const group=owner.closest('.standalone-backup-subgroup')?.dataset.backupGroup;choose(group==='sync'?'sync':entry.purpose==='restore'?'restore':'backup',group==='remote'?'remote':'local');owner.open=true;owner.querySelector('summary')?.focus();});
   const syncStop=button('동기화 중단','Stop sync',()=>jobState.sync?.stop?.());
   const dismiss=button('작업 상태 닫기','Dismiss job status',dismissBackupJob);
   jobCancel.dataset.backupJobCancel='true';jobOpen.dataset.backupJobOpen='true';dismiss.dataset.backupJobDismiss='true';
@@ -111,17 +111,25 @@ export function installStandaloneLibrary(app){
   const nativeList=document.getElementById('novel-list'),searchWrap=document.querySelector('.library-search-wrap'),nativeSearch=searchWrap?.querySelector('#search');
   const pins=document.createElement('div');pins.className='standalone-smart-pins';pins.dataset.standaloneSmartPins='true';pins.hidden=true;pins.setAttribute('role','group');labelAttr(pins,'aria-label','스마트 서재');header.append(pins);app.standaloneSmartPinHost=pins;
   mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
+  function showWorkspaceSection(key){
+    const selected=sections[key==='jobs'?'backup':key];
+    // Keep existing mounted controls and operation ownership, but do not show
+    // unrelated collapsed tool cards above the selected task.
+    libraries.hidden=selected===backup;
+    for(const section of Object.values(sections))if(section){section.hidden=section!==selected;section.open=section===selected;}
+    return selected;
+  }
   function openWorkspace(key,trigger,initialPurpose='backup'){
     returnFocus=trigger||document.getElementById('library-toolbar-menu-btn');
     if(!drawer.open)drawer.showModal();
     const labels={sources:'연결 서재 및 저장 공간',recent:'최근 독서 및 이어 읽기',backup:'백업 및 기기 동기화',jobs:'작업 관리'};
     labelText(title,labels[key]||'서재 메뉴');
-    if(key==='jobs'){backup.open=true;choose('jobs');jobs.scrollIntoView({block:'nearest'});jobOpen.hidden?dismissWorkspace.focus():jobOpen.focus();return;}
-    const selected=sections[key];
-    for(const section of Object.values(sections))if(section)section.open=section===selected;
+    const selected=showWorkspaceSection(key);
+    if(key==='jobs'){choose('jobs');jobs.scrollIntoView({block:'nearest'});jobOpen.hidden?dismissWorkspace.focus():jobOpen.focus();return;}
     if(selected){if(key==='backup')choose(initialPurpose,'local');selected.scrollIntoView({block:'nearest'});selected.querySelector('summary')?.focus({preventScroll:true});}
     else dismissWorkspace.focus({preventScroll:true});
   }
+  app.standaloneOpenSources=trigger=>openWorkspace('sources',trigger);
   drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
   function menuActions(event){
     const {list,close,trigger}=event.detail;
