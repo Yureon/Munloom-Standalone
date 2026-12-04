@@ -441,3 +441,6 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 .standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button:disabled{opacity:.5}
 .standalone-provisional-layout-controls select{min-height:44px;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--bg3,var(--bg))}
 .standalone-preview-nav button{flex:0 1 auto;max-width:100%}
+.standalone-remote-library .standalone-remote-connection-info{padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:.875rem;overflow-wrap:anywhere}
+.standalone-remote-library [data-remote-connection-list] .standalone-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.standalone-remote-library [data-remote-connection-list] .standalone-source-row>span{overflow-wrap:anywhere;min-width:0}

@@ -1,0 +1,100 @@
+{
+  "source": {
+    "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Use an administrator-qualified dedicated HTTPS Gateway and Gateway credentials. A snapshot first stores the full file on the server; if it expires or fails, reconnect or use full download.",
+    "스냅샷 부분 읽기 (실험적)": "Snapshot range reading (experimental)"
+  },
+  "locales": {
+    "ar": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "استخدم Gateway مخصصًا عبر HTTPS تحقّق منه المسؤول وبيانات اعتماد Gateway. تُخزَّن نسخة الملف كاملة على الخادم أولًا؛ عند انتهاء صلاحيتها أو حدوث خطأ، أعد الاتصال أو نزّل الملف كاملًا.",
+      "스냅샷 부분 읽기 (실험적)": "قراءة جزئية من لقطة (تجريبية)"
+    },
+    "cs": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Použijte vyhrazenou HTTPS Gateway ověřenou správcem a přihlašovací údaje Gateway. Snímek nejprve uloží celý soubor na server; po vypršení platnosti nebo chybě se znovu připojte nebo stáhněte celý soubor.",
+      "스냅샷 부분 읽기 (실험적)": "Částečné čtení snímku (experimentální)"
+    },
+    "de": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Verwenden Sie eine vom Administrator geprüfte dedizierte HTTPS Gateway und die Gateway Zugangsdaten. Ein Snapshot speichert zunächst die gesamte Datei auf dem Server. Bei Ablauf oder Fehler erneut verbinden oder vollständig herunterladen.",
+      "스냅샷 부분 읽기 (실험적)": "Snapshot-Teilbereich lesen (experimentell)"
+    },
+    "el": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Χρησιμοποιήστε αποκλειστική HTTPS Gateway ελεγμένη από διαχειριστή και τα διαπιστευτήρια Gateway. Το στιγμιότυπο αποθηκεύει πρώτα ολόκληρο το αρχείο στον διακομιστή· σε λήξη ή σφάλμα, συνδεθείτε ξανά ή κατεβάστε ολόκληρο το αρχείο.",
+      "스냅샷 부분 읽기 (실험적)": "Μερική ανάγνωση στιγμιοτύπου (πειραματική)"
+    },
+    "es": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Usa una Gateway HTTPS dedicada validada por el administrador y las credenciales de Gateway. La instantánea guarda primero el archivo completo en el servidor; si caduca o falla, vuelve a conectar o descarga el archivo completo.",
+      "스냅샷 부분 읽기 (실험적)": "Lectura parcial de instantánea (experimental)"
+    },
+    "fr": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Utilisez une Gateway HTTPS dédiée validée par un administrateur et les identifiants de Gateway. Un instantané stocke d’abord le fichier entier sur le serveur ; en cas d’expiration ou d’erreur, reconnectez-vous ou téléchargez le fichier entier.",
+      "스냅샷 부분 읽기 (실험적)": "Lecture partielle par instantané (expérimentale)"
+    },
+    "hi": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "प्रशासक द्वारा सत्यापित समर्पित HTTPS Gateway और Gateway क्रेडेंशियल का उपयोग करें। स्नैपशॉट पहले पूरी फ़ाइल सर्वर पर रखता है; अवधि समाप्त होने या त्रुटि पर फिर कनेक्ट करें या पूरी फ़ाइल डाउनलोड करें।",
+      "스냅샷 부분 읽기 (실험적)": "स्नैपशॉट से आंशिक पठन (प्रायोगिक)"
+    },
+    "id": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Gunakan HTTPS Gateway khusus yang diverifikasi administrator dan kredensial Gateway. Snapshot menyimpan seluruh berkas di server terlebih dahulu; jika kedaluwarsa atau gagal, sambungkan kembali atau unduh seluruh berkas.",
+      "스냅샷 부분 읽기 (실험적)": "Baca sebagian snapshot (eksperimental)"
+    },
+    "it": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Usa una Gateway HTTPS dedicata verificata dall’amministratore e le credenziali Gateway. Lo snapshot salva prima l’intero file sul server; se scade o si verifica un errore, riconnettiti o scarica l’intero file.",
+      "스냅샷 부분 읽기 (실험적)": "Lettura parziale da snapshot (sperimentale)"
+    },
+    "ja": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "管理者が検証した専用 HTTPS Gateway と Gateway の認証情報を使用してください。スナップショットは最初にファイル全体をサーバーに保存します。期限切れやエラー時は再接続するか、全体をダウンロードしてください。",
+      "스냅샷 부분 읽기 (실험적)": "スナップショット部分読み込み（試験的）"
+    },
+    "ms": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Gunakan HTTPS Gateway khusus yang disahkan pentadbir dan bukti kelayakan Gateway. Syot kilat menyimpan keseluruhan fail pada pelayan dahulu; jika tamat tempoh atau gagal, sambung semula atau muat turun fail penuh.",
+      "스냅샷 부분 읽기 (실험적)": "Bacaan separa syot kilat (eksperimen)"
+    },
+    "nl": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Gebruik een door de beheerder gevalideerde, speciale HTTPS Gateway en Gateway-inloggegevens. Een momentopname slaat eerst het hele bestand op de server op; verbind opnieuw of download het volledige bestand bij verloop of fouten.",
+      "스냅샷 부분 읽기 (실험적)": "Gedeeltelijk lezen via momentopname (experimenteel)"
+    },
+    "pl": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Użyj dedykowanej bramy HTTPS Gateway zweryfikowanej przez administratora i danych logowania Gateway. Migawka najpierw zapisuje cały plik na serwerze; po wygaśnięciu lub błędzie połącz się ponownie albo pobierz cały plik.",
+      "스냅샷 부분 읽기 (실험적)": "Częściowy odczyt migawki (eksperymentalny)"
+    },
+    "pt-br": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Use uma Gateway HTTPS dedicada validada pelo administrador e as credenciais da Gateway. O instantâneo armazena primeiro o arquivo inteiro no servidor; se expirar ou falhar, reconecte ou baixe o arquivo inteiro.",
+      "스냅샷 부분 읽기 (실험적)": "Leitura parcial por instantâneo (experimental)"
+    },
+    "ro": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Folosește o Gateway HTTPS dedicată verificată de administrator și datele de autentificare Gateway. Instantaneul salvează mai întâi întregul fișier pe server; dacă expiră sau eșuează, reconectează-te ori descarcă întregul fișier.",
+      "스냅샷 부분 읽기 (실험적)": "Citire parțială din instantaneu (experimentală)"
+    },
+    "ru": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Используйте выделенный HTTPS Gateway, проверенный администратором, и учётные данные Gateway. Снимок сначала сохраняет весь файл на сервере; при истечении срока или ошибке подключитесь снова либо загрузите файл целиком.",
+      "스냅샷 부분 읽기 (실험적)": "Частичное чтение снимка (экспериментально)"
+    },
+    "sv": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Använd en dedikerad HTTPS Gateway som administratören har verifierat och Gateway-inloggningsuppgifterna. En ögonblicksbild lagrar först hela filen på servern; återanslut eller ladda ned hela filen vid utgång eller fel.",
+      "스냅샷 부분 읽기 (실험적)": "Delvis läsning från ögonblicksbild (experimentell)"
+    },
+    "th": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "ใช้ HTTPS Gateway เฉพาะที่ผู้ดูแลตรวจสอบแล้วและข้อมูลรับรอง Gateway สแนปช็อตจะเก็บไฟล์ทั้งไฟล์บนเซิร์ฟเวอร์ก่อน หากหมดอายุหรือเกิดข้อผิดพลาด ให้เชื่อมต่อใหม่หรือดาวน์โหลดไฟล์ทั้งหมด",
+      "스냅샷 부분 읽기 (실험적)": "อ่านบางส่วนจากสแนปช็อต (ทดลอง)"
+    },
+    "tr": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Yönetici tarafından doğrulanmış özel bir HTTPS Gateway ve Gateway kimlik bilgilerini kullanın. Anlık görüntü önce dosyanın tamamını sunucuda saklar; süresi dolarsa veya hata oluşursa yeniden bağlanın ya da tüm dosyayı indirin.",
+      "스냅샷 부분 읽기 (실험적)": "Anlık görüntüden kısmi okuma (deneysel)"
+    },
+    "uk": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Використовуйте виділений HTTPS Gateway, перевірений адміністратором, та облікові дані Gateway. Знімок спочатку зберігає весь файл на сервері; після завершення строку дії або помилки підключіться знову чи завантажте весь файл.",
+      "스냅샷 부분 읽기 (실험적)": "Часткове читання знімка (експериментальне)"
+    },
+    "vi": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "Dùng HTTPS Gateway chuyên dụng đã được quản trị viên xác minh và thông tin xác thực Gateway. Bản chụp lưu toàn bộ tệp trên máy chủ trước; nếu hết hạn hoặc lỗi, hãy kết nối lại hoặc tải toàn bộ tệp.",
+      "스냅샷 부분 읽기 (실험적)": "Đọc từng phần từ bản chụp (thử nghiệm)"
+    },
+    "zh-cn": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "请使用管理员验证的专用 HTTPS Gateway 和 Gateway 凭据。快照先将整个文件存储在服务器上；如果过期或失败，请重新连接或下载完整文件。",
+      "스냅샷 부분 읽기 (실험적)": "快照部分读取（实验性）"
+    },
+    "zh-tw": {
+      "관리자가 검증한 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 스냅샷은 먼저 전체 파일을 서버에 저장하며, 만료 또는 오류 시 다시 연결하거나 전체 다운로드를 이용하세요.": "請使用管理員驗證的專用 HTTPS Gateway 和 Gateway 憑證。快照先將完整檔案儲存在伺服器上；若過期或失敗，請重新連線或下載完整檔案。",
+      "스냅샷 부분 읽기 (실험적)": "快照部分讀取（實驗性）"
+    }
+  }
+}

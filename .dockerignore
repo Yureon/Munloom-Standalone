@@ -69,4 +69,5 @@ extensions/metadata-login-helper/
 
 # Optional Gateway administrator secrets
 tools/gateway/secrets/
+tools/gateway/snapshots/
 tools/gateway/.env

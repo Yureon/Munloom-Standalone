@@ -14,7 +14,7 @@ export async function remoteToken(kind,url,revision,size,scope=''){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 }
 function waitRetry(ms,signal){return new Promise((resolve,reject)=>{if(signal.aborted)return reject(signal.reason);const abort=()=>{clearTimeout(timer);reject(signal.reason);},timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},ms);signal.addEventListener('abort',abort,{once:true});});}
-export function createRangeReader({name,size,etag,token,request,onClose=()=>{},retryDelay=waitRetry}){
+export function createRangeReader({name,size,etag,token,request,onClose=()=>{},retryDelay=waitRetry,cacheEnabled=true}){
  if(!isRangeSource(name)||!HEX.test(token)||!Number.isSafeInteger(size)||size<=0||!/^"[\x21\x23-\x7e]{1,256}"$/.test(etag))throw Error('Invalid remote range source');
  let closed=false,cacheBytes=0,active=0;const cache=new Map(),life=new AbortController(),waiting=[];
  function close(){if(closed)return;closed=true;life.abort();cache.clear();cacheBytes=0;onClose();}
@@ -55,7 +55,7 @@ export function createRangeReader({name,size,etag,token,request,onClose=()=>{},r
     try{result=await readBoundedBlob(response,end-start,controller.signal);}catch(e){controller.signal.throwIfAborted();if(e instanceof TypeError){if(attempt>=2)throw e;await retryDelay(250*2**attempt,controller.signal);continue;}close();throw e;}
     controller.signal.throwIfAborted();if(result.size!==end-start){close();throw Error('Remote range length mismatch');}break;
    }
-   if(result.size<=CACHE_MAX){while(cache.size&&(cache.size>=64||cacheBytes+result.size>CACHE_MAX)){const first=cache.keys().next().value;cacheBytes-=cache.get(first).size;cache.delete(first);}if(cache.has(key))cacheBytes-=cache.get(key).size;cache.set(key,result);cacheBytes+=result.size;}
+   if(cacheEnabled&&result.size<=CACHE_MAX){while(cache.size&&(cache.size>=64||cacheBytes+result.size>CACHE_MAX)){const first=cache.keys().next().value;cacheBytes-=cache.get(first).size;cache.delete(first);}if(cache.has(key))cacheBytes-=cache.get(key).size;cache.set(key,result);cacheBytes+=result.size;}
    return result;
   }finally{active--;pump();clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
  }
