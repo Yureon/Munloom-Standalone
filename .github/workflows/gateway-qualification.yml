@@ -24,6 +24,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apache2-utils openssl
           docker compose version
+      - name: Verify Gateway fixture helpers
+        run: python3 -B -m unittest discover -s tools/gateway -p "test_*.py"
       - name: Qualify disposable backend
         run: |
           python3 -B tools/gateway/live.py '${{ matrix.backend }}' --report "$RUNNER_TEMP/gateway-qualification.json"

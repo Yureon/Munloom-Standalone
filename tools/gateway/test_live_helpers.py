@@ -1,8 +1,9 @@
 """Local TLS harness checks; no Docker/backend availability assumed."""
-import shutil, ssl, tempfile, threading, unittest
+import configparser, shutil, ssl, subprocess, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from live import certs, requester
+from live import certs, requester, create_fixture_htpasswd
+from start import validate
 
 @unittest.skipUnless(shutil.which('openssl'),'openssl unavailable')
 class TLSHarness(unittest.TestCase):
@@ -24,3 +25,22 @@ class TLSHarness(unittest.TestCase):
                 self.assertEqual(get('GET',url+'/ok',{})[::2],(200,b'fixture'))
                 self.assertEqual(get('GET',url+'/redirect',{})[0],302)
             finally:server.shutdown();server.server_close();t.join()
+
+
+@unittest.skipUnless(shutil.which('htpasswd'),'htpasswd unavailable')
+class FixtureAuth(unittest.TestCase):
+    def test_real_htpasswd_file_passes_strict_validation(self):
+        env={'GATEWAY_UID':'1000','GATEWAY_GID':'1000','GATEWAY_REMOTE':'lib:share/novels','MUNLOOM_ORIGIN':'https://app.invalid'}
+        cfg=configparser.ConfigParser(interpolation=None)
+        cfg.read_dict({'lib':{'type':'smb','host':'nas.invalid','user':'reader','pass':'fixture'}})
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'htpasswd'; password='test-fixture-only-password'
+            create_fixture_htpasswd(path,password)
+            content=path.read_text()
+            self.assertEqual(len(content.splitlines()),1)
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            validate(env,cfg,content)
+            with self.assertRaises(ValueError):validate(env,cfg,content.rstrip('\n')+'\n\n')
+            for candidate,expected in [(password,True),('wrong-password',False)]:
+                proc=subprocess.run(['htpasswd','-vi',str(path),'reader'],input=candidate+'\n',text=True,capture_output=True)
+                self.assertEqual(proc.returncode==0,expected)

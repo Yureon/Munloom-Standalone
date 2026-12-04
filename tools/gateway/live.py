@@ -17,6 +17,12 @@ RANGE_CHECKS={'Range GET preflight','Range GET wrong origin excluded','Range exa
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, text=True, **kwargs)
 
+def create_fixture_htpasswd(path,password):
+    # File mode avoids the extra empty stdout line emitted by htpasswd -n.
+    # The private fixture directory and stdin keep credentials out of argv/logs.
+    run('htpasswd','-iBc','-C','10',str(path),'reader',input=password+'\n',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    path.chmod(0o600)
+
 def certs(directory):
     def openssl(*args):run('openssl',*args,cwd=directory,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','2','-subj','/CN=Munloom CI CA','-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign','-keyout','ca.key','-out','ca.pem')
@@ -57,8 +63,7 @@ def qualify(mode,port,report):
         config=f'[library]\ntype = {kind}\nhost = upstream\nuser = fixture\npass = {obscure}\n'
         if kind=='ftp':config+=f'port = 2121\nexplicit_tls = {str(mode=="ftps").lower()}\n'
         (secret/'rclone.conf').write_text(config);(secret/'rclone.conf').chmod(0o600)
-        with (secret/'htpasswd').open('w') as out:run('htpasswd','-niB','-C','10','reader',input=password+'\n',stdout=out)
-        (secret/'htpasswd').chmod(0o600)
+        create_fixture_htpasswd(secret/'htpasswd',password)
         remote='library:books/novels' if mode=='smb' else 'library:novels'
         values={'GATEWAY_UID':str(os.getuid()),'GATEWAY_GID':str(os.getgid()),'GATEWAY_PORT':str(port),'GATEWAY_REMOTE':remote,'MUNLOOM_ORIGIN':ORIGIN,'ALLOW_PLAIN_FTP':str(int(mode=='ftp'))}
         (root/'.env').write_text(''.join(f'{k}={v}\n' for k,v in values.items()));(root/'.env').chmod(0o600)
