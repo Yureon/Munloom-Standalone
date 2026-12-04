@@ -1,12 +1,36 @@
+import {s3BucketUrl,s3KeyPath} from './s3-storage.mjs';
 // Local, opt-in connection metadata. Whitelist fields, never serialize credentials.
 const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','dav-gateway','s3','google','onedrive']);
 const key='munloom-remote-profiles-v1';
 const clean=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
+// A collection URL may be entered without a trailing slash (native DAV clients
+// commonly accept it). Normalize locally; never follow an authenticated redirect.
+export function normalizeDavCollection(value,origin){
+ if(typeof value!=='string'||value.length>2048||/[\x00-\x1f\x7f\\]/.test(value))throw Error('Invalid WebDAV collection URL');
+ let u;try{u=new URL(value.trim());}catch{throw Error('Invalid WebDAV collection URL');}
+ if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash)throw Error('Use an external HTTPS WebDAV collection URL without credentials, query or fragment');
+ if(!u.pathname.endsWith('/'))u.pathname+='/';
+ for(const part of u.pathname==='/'?[]:u.pathname.slice(1,-1).split('/')){
+  let decoded;try{decoded=decodeURIComponent(part);}catch{throw Error('Unsupported WebDAV path');}
+  if(!decoded||decoded==='.'||decoded==='..'||/[\\/\x00-\x1f\x7f]/.test(decoded))throw Error('Unsupported WebDAV path');
+ }
+ if(u.href.length>2048)throw Error('Invalid WebDAV collection URL');return u;
+}
+export function normalizeRemoteEndpoint(provider,value,origin){
+ if(!['dav-basic','dav-bearer','dav-gateway','s3'].includes(provider))throw Error('Invalid endpoint provider');
+ const url=normalizeDavCollection(value,origin);
+ if(provider==='s3')return s3BucketUrl(url.href,origin);
+ return url;
+}
+export function normalizeS3Prefix(value=''){
+ if(!clean(value,1024))throw Error('Invalid S3 prefix');if(!value)return '';
+ const prefix=value.endsWith('/')?value:value+'/';s3KeyPath(prefix.slice(0,-1));return prefix;
+}
 export function normalizeProfile(value,origin){
  if(!value||!UUID.test(value.id)||!PROVIDERS.has(value.provider)||!clean(value.label,120)||!value.label.trim()||!clean(value.scope,128))throw Error('Invalid connection profile');
  const cloud=['google','onedrive'].includes(value.provider);let endpoint='',prefix='',region='';
- if(!cloud){const u=new URL(value.endpoint);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
- if(value.provider==='s3'){if(!clean(value.prefix,1024)||value.prefix&&!value.prefix.endsWith('/')||!clean(value.region,63)||!/^[a-z0-9][a-z0-9-]*$/.test(value.region))throw Error('Invalid S3 profile');prefix=value.prefix;region=value.region;}}
+ if(!cloud){const u=normalizeRemoteEndpoint(value.provider,value.endpoint,origin);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
+ if(value.provider==='s3'){if(!clean(value.prefix,1024)||!clean(value.region,63)||!/^[a-z0-9][a-z0-9-]*$/.test(value.region))throw Error('Invalid S3 profile');prefix=normalizeS3Prefix(value.prefix);region=value.region;}}
  return {id:value.id,provider:value.provider,label:value.label.trim(),scope:value.scope,endpoint,prefix,region};
 }
 function normalizeRecent(r,profiles){if(!r||!profiles.some(p=>p.id===r.profileId)||!HEX.test(r.token)||!['range','full'].includes(r.mode)||!clean(r.name,512)||!r.name||!clean(r.key,4096)||!r.key||!Array.isArray(r.trail)||r.trail.length>32||!r.trail.every(k=>clean(k,4096)&&k)||!Number.isSafeInteger(r.at)||r.at<0)throw Error('Invalid recent remote item');

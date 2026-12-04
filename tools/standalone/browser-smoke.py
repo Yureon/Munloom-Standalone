@@ -4,6 +4,7 @@ import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, 
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 from browser_snapshot_fixture import snapshot_fixture
+from browser_device_fixture import device_fixture
 from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -91,6 +92,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # confirm optional fields stay collapsed but remain reachable.
             for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('dav-gateway',{'endpoint','user','secret'}),('s3',{'endpoint','user','secret','region'}),('google',{'googleId'}),('onedrive',{'microsoftId'})]:
                 provider.select_option(kind)
+                # Each provider owns separate DOM controls, even if the semantic role is shared.
+                active=remote_empty.evaluate('''d=>[...d.querySelectorAll('[data-remote-provider-field]:not([hidden])')].map(e=>e.dataset.remoteProviderField)''')
+                assert active and all(v.startswith(kind+':') for v in active),(kind,active)
+                assert all(remote_empty.locator(f'[data-remote-provider-field="{v}"]').count()==1 for v in active)
+                if kind in ('dav-bearer','dav-gateway','s3'):
+                    assert remote_empty.locator('[data-remote-endpoint]').input_value()=='',kind
+                assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
                 actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
                 assert {k for k,v in actual.items() if v}==expected,(kind,actual)
                 # The shared rhythm must be measurable, not only declared in CSS.
@@ -610,7 +618,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage12-profile-and-checkpoint','browser':args.browser,**stage12}),flush=True)
             # Real DOMParser and common reader, but no live provider credentials/network.
             # Real browser localStorage + saved profile UI; never fill credentials.
-            profile_id=page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const s=createProfileStore();const id=crypto.randomUUID();s.save({id,label:'Fixture NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/books/',prefix:'',region:'',password:'must-not-store'});return id;}""",base)
+            profile_id=page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const s=createProfileStore();const id=crypto.randomUUID();s.save({id,label:'Fixture NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/books',prefix:'',region:'',password:'must-not-store'});return id;}""",base)
             menu_action(page,'remote')
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             page.locator('[data-remote-profiles]').select_option(profile_id)
@@ -633,7 +641,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             remote_fixture=page.locator('.standalone-remote-library[open]')
             assert remote_fixture.locator('[data-remote-view=connection]').is_visible()
             assert remote_fixture.locator('[data-remote-view=browse]').is_hidden()
-            enter_text(remote_fixture.locator('[data-remote-endpoint]'), 'https://fixture.invalid/ui/')
+            enter_text(remote_fixture.locator('[data-remote-endpoint]'), 'https://fixture.invalid/ui')
             enter_text(remote_fixture.locator('[data-remote-secret]'), 'fixture-only-password')
             page.once('dialog',lambda dialog:dialog.accept())
             remote_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
@@ -690,6 +698,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate('document.querySelector("#stage75-gateway-fixture").remove();delete window.__stage75Calls')
             print(json.dumps({'phase':'stage75-gateway-dialog','browser':args.browser,'fixtureOnly':True,'gatewayNote':True,'rangeDisabled':True,'credentialsCleared':True}),flush=True)
             print(json.dumps({'phase':'stage80-gateway-snapshot-dialog','browser':args.browser,**snapshot_fixture(page,base)}),flush=True)
+            print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
             # then open the reconnect dialog without contacting any provider.
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})

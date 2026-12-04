@@ -1,0 +1,148 @@
+{
+  "source": {
+    "이 브라우저에서 자동 연결": "Auto-connect in this browser",
+    "저장된 인증으로 연결": "Connect with saved credentials",
+    "자동 연결 정보 삭제": "Forget auto-connect credentials",
+    "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Use only on a trusted private device. Credentials are encrypted in browser storage but scripts from the same site origin can access them. Cloud OAuth and temporary S3 tokens are not stored."
+  },
+  "locales": {
+    "ar": {
+      "이 브라우저에서 자동 연결": "الاتصال التلقائي في هذا المتصفح",
+      "저장된 인증으로 연결": "الاتصال ببيانات الاعتماد المحفوظة",
+      "자동 연결 정보 삭제": "حذف بيانات الاتصال التلقائي",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "استخدم هذا الخيار على جهاز خاص موثوق فقط. تُشفّر بيانات الاعتماد في المتصفح، لكن البرامج النصية من نفس الأصل يمكنها الوصول إليها. لا تُحفظ رموز OAuth السحابية أو رموز S3 المؤقتة."
+    },
+    "cs": {
+      "이 브라우저에서 자동 연결": "Automaticky připojit v tomto prohlížeči",
+      "저장된 인증으로 연결": "Připojit s uloženými údaji",
+      "자동 연결 정보 삭제": "Odstranit údaje pro automatické připojení",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Používejte pouze na důvěryhodném soukromém zařízení. Přihlašovací údaje jsou v prohlížeči šifrovány, ale skripty stejného původu k nim mají přístup. Cloudové tokeny OAuth ani dočasné tokeny S3 se neukládají."
+    },
+    "de": {
+      "이 브라우저에서 자동 연결": "In diesem Browser automatisch verbinden",
+      "저장된 인증으로 연결": "Mit gespeicherten Zugangsdaten verbinden",
+      "자동 연결 정보 삭제": "Zugangsdaten für automatische Verbindung löschen",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Nur auf einem vertrauenswürdigen privaten Gerät verwenden. Zugangsdaten werden im Browser verschlüsselt gespeichert, sind aber für Skripte desselben Ursprungs zugänglich. Cloud-OAuth-Token und temporäre S3-Token werden nicht gespeichert."
+    },
+    "el": {
+      "이 브라우저에서 자동 연결": "Αυτόματη σύνδεση σε αυτό το πρόγραμμα περιήγησης",
+      "저장된 인증으로 연결": "Σύνδεση με αποθηκευμένα διαπιστευτήρια",
+      "자동 연결 정보 삭제": "Διαγραφή διαπιστευτηρίων αυτόματης σύνδεσης",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Χρησιμοποιήστε μόνο σε αξιόπιστη ιδιωτική συσκευή. Τα διαπιστευτήρια αποθηκεύονται κρυπτογραφημένα στο πρόγραμμα περιήγησης, αλλά τα σενάρια της ίδιας προέλευσης έχουν πρόσβαση. Δεν αποθηκεύονται διακριτικά OAuth του cloud ή προσωρινά διακριτικά S3."
+    },
+    "es": {
+      "이 브라우저에서 자동 연결": "Conectar automáticamente en este navegador",
+      "저장된 인증으로 연결": "Conectar con credenciales guardadas",
+      "자동 연결 정보 삭제": "Eliminar credenciales de conexión automática",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Usar solo en un dispositivo privado de confianza. Las credenciales se guardan cifradas en el navegador, pero los scripts del mismo origen pueden acceder a ellas. No se guardan tokens OAuth de la nube ni tokens S3 temporales."
+    },
+    "fr": {
+      "이 브라우저에서 자동 연결": "Connexion automatique dans ce navigateur",
+      "저장된 인증으로 연결": "Connexion avec les identifiants enregistrés",
+      "자동 연결 정보 삭제": "Supprimer les identifiants de connexion automatique",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "À utiliser uniquement sur un appareil privé de confiance. Les identifiants sont chiffrés dans le navigateur, mais les scripts de même origine peuvent y accéder. Les jetons OAuth cloud et les jetons S3 temporaires ne sont pas enregistrés."
+    },
+    "hi": {
+      "이 브라우저에서 자동 연결": "इस ब्राउज़र में स्वतः कनेक्ट करें",
+      "저장된 인증으로 연결": "सहेजे गए क्रेडेंशियल से कनेक्ट करें",
+      "자동 연결 정보 삭제": "स्वतः कनेक्शन के क्रेडेंशियल हटाएँ",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "केवल विश्वसनीय निजी डिवाइस पर उपयोग करें। क्रेडेंशियल ब्राउज़र में एन्क्रिप्ट करके रखे जाते हैं, लेकिन उसी ओरिजिन की स्क्रिप्ट उन्हें पढ़ सकती हैं। क्लाउड OAuth और अस्थायी S3 टोकन सहेजे नहीं जाते।"
+    },
+    "id": {
+      "이 브라우저에서 자동 연결": "Hubungkan otomatis di peramban ini",
+      "저장된 인증으로 연결": "Hubungkan dengan kredensial tersimpan",
+      "자동 연결 정보 삭제": "Hapus kredensial koneksi otomatis",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Gunakan hanya pada perangkat pribadi tepercaya. Kredensial disimpan terenkripsi di peramban, tetapi skrip dari origin yang sama dapat mengaksesnya. Token OAuth cloud dan token S3 sementara tidak disimpan."
+    },
+    "it": {
+      "이 브라우저에서 자동 연결": "Connetti automaticamente in questo browser",
+      "저장된 인증으로 연결": "Connetti con le credenziali salvate",
+      "자동 연결 정보 삭제": "Elimina le credenziali di connessione automatica",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Usare solo su un dispositivo privato affidabile. Le credenziali sono cifrate nel browser, ma gli script della stessa origine possono accedervi. I token OAuth cloud e i token S3 temporanei non vengono salvati."
+    },
+    "ja": {
+      "이 브라우저에서 자동 연결": "このブラウザーで自動接続する",
+      "저장된 인증으로 연결": "保存済みの認証情報で接続",
+      "자동 연결 정보 삭제": "自動接続の認証情報を削除",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "信頼できる個人用端末でのみ使用してください。認証情報はブラウザー内で暗号化されますが、同じオリジンのスクリプトからアクセスできます。クラウドの OAuth トークンと一時的な S3 トークンは保存されません。"
+    },
+    "ms": {
+      "이 브라우저에서 자동 연결": "Sambung secara automatik dalam pelayar ini",
+      "저장된 인증으로 연결": "Sambung dengan kelayakan tersimpan",
+      "자동 연결 정보 삭제": "Padam kelayakan sambungan automatik",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Gunakan hanya pada peranti peribadi yang dipercayai. Kelayakan disulitkan dalam pelayar, tetapi skrip daripada asal yang sama boleh mengaksesnya. Token OAuth awan dan token S3 sementara tidak disimpan."
+    },
+    "nl": {
+      "이 브라우저에서 자동 연결": "Automatisch verbinden in deze browser",
+      "저장된 인증으로 연결": "Verbinden met opgeslagen gegevens",
+      "자동 연결 정보 삭제": "Gegevens voor automatisch verbinden wissen",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Gebruik alleen op een vertrouwd privéapparaat. Inloggegevens worden versleuteld opgeslagen in de browser, maar scripts van dezelfde oorsprong hebben toegang. Cloud-OAuth-tokens en tijdelijke S3-tokens worden niet opgeslagen."
+    },
+    "pl": {
+      "이 브라우저에서 자동 연결": "Łącz automatycznie w tej przeglądarce",
+      "저장된 인증으로 연결": "Połącz przy użyciu zapisanych danych",
+      "자동 연결 정보 삭제": "Usuń dane automatycznego połączenia",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Używaj tylko na zaufanym urządzeniu prywatnym. Dane uwierzytelniające są szyfrowane w przeglądarce, ale skrypty tego samego pochodzenia mogą uzyskać do nich dostęp. Tokeny OAuth chmury i tymczasowe tokeny S3 nie są zapisywane."
+    },
+    "pt-br": {
+      "이 브라우저에서 자동 연결": "Conectar automaticamente neste navegador",
+      "저장된 인증으로 연결": "Conectar com credenciais salvas",
+      "자동 연결 정보 삭제": "Excluir credenciais de conexão automática",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Use apenas em um dispositivo privado confiável. As credenciais são criptografadas no navegador, mas scripts da mesma origem podem acessá-las. Tokens OAuth da nuvem e tokens S3 temporários não são armazenados."
+    },
+    "ro": {
+      "이 브라우저에서 자동 연결": "Conectare automată în acest browser",
+      "저장된 인증으로 연결": "Conectare cu datele salvate",
+      "자동 연결 정보 삭제": "Șterge datele de conectare automată",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Utilizați numai pe un dispozitiv privat de încredere. Datele de autentificare sunt criptate în browser, dar scripturile de aceeași origine le pot accesa. Tokenurile OAuth cloud și tokenurile S3 temporare nu sunt salvate."
+    },
+    "ru": {
+      "이 브라우저에서 자동 연결": "Автоматическое подключение в этом браузере",
+      "저장된 인증으로 연결": "Подключиться с сохранёнными данными",
+      "자동 연결 정보 삭제": "Удалить данные автоматического подключения",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Используйте только на доверенном личном устройстве. Данные доступа хранятся в браузере в зашифрованном виде, но скрипты того же источника могут получить к ним доступ. Облачные токены OAuth и временные токены S3 не сохраняются."
+    },
+    "sv": {
+      "이 브라우저에서 자동 연결": "Anslut automatiskt i den här webbläsaren",
+      "저장된 인증으로 연결": "Anslut med sparade uppgifter",
+      "자동 연결 정보 삭제": "Ta bort uppgifter för automatisk anslutning",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Använd endast på en betrodd privat enhet. Inloggningsuppgifterna krypteras i webbläsaren, men skript från samma ursprung kan komma åt dem. OAuth-token för molnet och tillfälliga S3-token sparas inte."
+    },
+    "th": {
+      "이 브라우저에서 자동 연결": "เชื่อมต่ออัตโนมัติในเบราว์เซอร์นี้",
+      "저장된 인증으로 연결": "เชื่อมต่อด้วยข้อมูลรับรองที่บันทึกไว้",
+      "자동 연결 정보 삭제": "ลบข้อมูลรับรองการเชื่อมต่ออัตโนมัติ",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "ใช้เฉพาะบนอุปกรณ์ส่วนตัวที่เชื่อถือได้ ข้อมูลรับรองถูกเข้ารหัสในเบราว์เซอร์ แต่สคริปต์จากต้นทางเดียวกันสามารถเข้าถึงได้ ไม่บันทึกโทเค็น OAuth ของคลาวด์หรือโทเค็น S3 ชั่วคราว"
+    },
+    "tr": {
+      "이 브라우저에서 자동 연결": "Bu tarayıcıda otomatik bağlan",
+      "저장된 인증으로 연결": "Kayıtlı kimlik bilgileriyle bağlan",
+      "자동 연결 정보 삭제": "Otomatik bağlantı kimlik bilgilerini sil",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Yalnızca güvenilir özel bir cihazda kullanın. Kimlik bilgileri tarayıcıda şifrelenir, ancak aynı kaynaktaki betikler bunlara erişebilir. Bulut OAuth belirteçleri ve geçici S3 belirteçleri kaydedilmez."
+    },
+    "uk": {
+      "이 브라우저에서 자동 연결": "Автоматичне підключення в цьому браузері",
+      "저장된 인증으로 연결": "Підключитися зі збереженими даними",
+      "자동 연결 정보 삭제": "Видалити дані автоматичного підключення",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Використовуйте лише на довіреному особистому пристрої. Облікові дані зашифровані в браузері, але скрипти того самого джерела можуть отримати до них доступ. Хмарні токени OAuth і тимчасові токени S3 не зберігаються."
+    },
+    "vi": {
+      "이 브라우저에서 자동 연결": "Tự động kết nối trong trình duyệt này",
+      "저장된 인증으로 연결": "Kết nối bằng thông tin xác thực đã lưu",
+      "자동 연결 정보 삭제": "Xóa thông tin xác thực tự động kết nối",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "Chỉ dùng trên thiết bị riêng đáng tin cậy. Thông tin xác thực được mã hóa trong trình duyệt, nhưng tập lệnh cùng nguồn gốc vẫn có thể truy cập. Không lưu mã OAuth đám mây hoặc mã S3 tạm thời."
+    },
+    "zh-cn": {
+      "이 브라우저에서 자동 연결": "在此浏览器中自动连接",
+      "저장된 인증으로 연결": "使用已保存的凭据连接",
+      "자동 연결 정보 삭제": "删除自动连接凭据",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "仅在可信的个人设备上使用。凭据在浏览器中加密保存，但同源脚本仍可访问。不会保存云端 OAuth 令牌或临时 S3 令牌。"
+    },
+    "zh-tw": {
+      "이 브라우저에서 자동 연결": "在此瀏覽器中自動連線",
+      "저장된 인증으로 연결": "使用已儲存的憑證連線",
+      "자동 연결 정보 삭제": "刪除自動連線憑證",
+      "신뢰하는 전용 기기에서만 사용하세요. 인증정보는 브라우저에 암호화해 저장하지만 같은 사이트 원본의 스크립트는 읽을 수 있습니다. 클라우드 OAuth 및 임시 S3 토큰은 저장하지 않습니다.": "僅在可信任的個人裝置上使用。憑證會在瀏覽器內加密儲存，但同源指令碼仍可存取。不會儲存雲端 OAuth 權杖或暫時 S3 權杖。"
+    }
+  }
+}

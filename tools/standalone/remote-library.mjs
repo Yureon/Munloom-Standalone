@@ -1,6 +1,7 @@
+import {normalizeRemoteEndpoint,normalizeS3Prefix} from './remote-profiles.mjs';
 import {createTraversal} from './remote-traversal.mjs';
 // Read-only remote catalog. No durable credentials, writes, or background requests.
-import {s3BucketUrl,s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
+import {s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
 import {readBoundedBlob} from './remote-crypto.mjs';
 import {remoteToken,createRangeReader,isRangeSource} from './remote-range.mjs';
 import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
@@ -22,7 +23,7 @@ function xmlRoot(xml,name,ns,parseXml){
 const defaultXml=xml=>new DOMParser().parseFromString(xml,'application/xml');
 export function parseS3List(xml,prefix,parseXml=defaultXml){
  const root=xmlRoot(xml,'ListBucketResult',S3_NS,parseXml);
- if(text(root,'EncodingType',S3_NS)!=='url'||decode(text(root,'Prefix',S3_NS))!==prefix)throw Error('Unexpected S3 listing prefix or encoding');
+ if(text(root,'EncodingType',S3_NS).trim()!=='url'||decode(text(root,'Prefix',S3_NS))!==prefix)throw Error('Unexpected S3 listing prefix or encoding');
  const entries=[],seen=new Set();
  function add(key,folder,node){
   if(!key.startsWith(prefix))throw Error('S3 response escaped the requested prefix');
@@ -30,12 +31,12 @@ export function parseS3List(xml,prefix,parseXml=defaultXml){
   const name=folder?rest.slice(0,-1):rest;if(!safeSegment(name)||folder&&!rest.endsWith('/'))return;
   try{s3KeyPath(folder?key.slice(0,-1):key);}catch{return;}
   if(seen.has(key))throw Error('Duplicate S3 listing key');seen.add(key);
-  if(folder)entries.push({key,name,folder:true});else if(isDirectSource(name))entries.push({key,name,folder:false,size:sizeValue(text(node,'Size',S3_NS)),etag:text(node,'ETag',S3_NS)});
+  if(folder)entries.push({key,name,folder:true});else if(isDirectSource(name))entries.push({key,name,folder:false,size:sizeValue(text(node,'Size',S3_NS).trim()),etag:text(node,'ETag',S3_NS).trim()});
  }
  for(const node of children(root,'CommonPrefixes',S3_NS))add(decode(text(node,'Prefix',S3_NS)),true,node);
  for(const node of children(root,'Contents',S3_NS))add(decode(text(node,'Key',S3_NS)),false,node);
  if(root.children.length>410||entries.length>200)throw Error('S3 listing exceeds page limit');
- const truncated=text(root,'IsTruncated',S3_NS);if(!['true','false'].includes(truncated))throw Error('Invalid S3 pagination');
+ const truncated=text(root,'IsTruncated',S3_NS).trim();if(!['true','false'].includes(truncated))throw Error('Invalid S3 pagination');
  const next=truncated==='true'?text(root,'NextContinuationToken',S3_NS):'';
  if(truncated==='true'&&(!next||next.length>4096||/[\x00-\x1f\x7f]/.test(next)))throw Error('Missing S3 continuation token');return {entries,next};
 }
@@ -47,23 +48,27 @@ function davUrl(raw,origin,base,folder){
  url.pathname=parts.join('/');return url;
 }
 export function parseDavList(xml,collection,origin,parseXml=defaultXml){
- const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();let complete=true;
+ const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();let complete=true,scoped=0;
  const responses=children(root,'response',DAV_NS);if(responses.length>maxDavRows+1)throw Error('WebDAV folder exceeds 2000 entries; use a smaller folder');
  for(const response of responses){
-  const href=text(response,'href',DAV_NS);if(!href){complete=false;continue;}let url;
+  const href=text(response,'href',DAV_NS).trim();if(!href){complete=false;continue;}let url;
   try{url=davUrl(href,origin,base.href,false);}catch{continue;}
-  if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))continue;
-  const suffix=url.pathname.slice(base.pathname.length);if(!suffix)continue;
-  const props=children(response,'propstat',DAV_NS).filter(p=>/^HTTP\/\S+ 200(?:\s|$)/.test(text(p,'status',DAV_NS))).map(p=>child(p,'prop',DAV_NS)).filter(Boolean);
+  if(url.origin!==base.origin)continue;
+  const self=url.pathname===base.pathname||url.pathname+'/'===base.pathname;
+  if(!self&&!url.pathname.startsWith(base.pathname))continue;
+  const suffix=self?'':url.pathname.slice(base.pathname.length);scoped++;
+  if(self){const status=text(response,'status',DAV_NS).trim();if(status&&!/^HTTP\/\S+ 2\d\d(?:\s|$)/.test(status))throw Error('WebDAV collection access denied: check permissions and collection URL');}
+  const props=children(response,'propstat',DAV_NS).filter(p=>/^HTTP\/\S+ 200(?:\s|$)/.test(text(p,'status',DAV_NS).trim())).map(p=>child(p,'prop',DAV_NS)).filter(Boolean);
   const prop=name=>props.map(p=>child(p,name,DAV_NS)).find(Boolean);
-  const type=prop('resourcetype');if(!type){complete=false;continue;}
+  const type=prop('resourcetype');if(self){if(!type||!child(type,'collection',DAV_NS))throw Error('WebDAV collection resource type unavailable: check permissions and collection URL');continue;}if(!type){complete=false;continue;}
   const folder=!!child(type,'collection',DAV_NS),name=decode(folder?suffix.replace(/\/$/,''):suffix);
   if(!safeSegment(name))continue;
   if(folder&&!url.pathname.endsWith('/'))url.pathname+='/';
   if(!folder&&url.pathname.endsWith('/'))continue;
   if(seen.has(url.href))throw Error('Duplicate WebDAV listing path');seen.add(url.href);
-  if(folder)entries.push({key:url.href,name,folder:true});else if(isDirectSource(name))entries.push({key:url.href,name,folder:false,size:sizeValue(prop('getcontentlength')?.textContent),etag:prop('getetag')?.textContent||''});
+  if(folder)entries.push({key:url.href,name,folder:true});else if(isDirectSource(name))entries.push({key:url.href,name,folder:false,size:sizeValue(prop('getcontentlength')?.textContent.trim()),etag:prop('getetag')?.textContent.trim()||''});
  }
+ if(responses.length&&!scoped)throw Error('WebDAV listing paths do not match the HTTPS collection URL; check reverse proxy host and path configuration');
  return {entries,next:'',...(!complete?{complete:false}:{})};
 }
 function davHeaders({username='',password='',bearer=''}){
@@ -72,16 +77,16 @@ function davHeaders({username='',password='',bearer=''}){
 }
 export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},origin,parseXml=defaultXml,identityScope='',snapshotRange=false },fetcher){
  const s3=provider==='s3',gateway=provider==='dav-gateway';if(!s3&&!gateway&&provider!=='dav')throw Error('Unsupported remote library provider');
- const base=s3?s3BucketUrl(endpoint,origin):davUrl(endpoint,origin,undefined,true);
+ const normalized=normalizeRemoteEndpoint(s3?'s3':gateway?'dav-gateway':'dav-basic',endpoint,origin);const base=s3?normalized:davUrl(normalized.href,origin,undefined,true);
  // Root is scoped to the user-selected collection or bucket prefix.
- if(s3&&prefix){if(!prefix.endsWith('/'))throw Error('S3 prefix must end in /');s3KeyPath(prefix.slice(0,-1));}
+ if(s3)prefix=normalizeS3Prefix(prefix);
  if(!s3&&prefix)throw Error('WebDAV does not use an S3 prefix');
  if(typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid reading profile');
  if(gateway&&(!credentials.username?.trim()||!credentials.password||credentials.bearer))throw Error('Gateway Basic authentication required');
  const auth=s3?validateS3Credentials(credentials):davHeaders(credentials),rootKey=s3?prefix:base.href;
  const scope=gateway?JSON.stringify([credentials.username,identityScope]):identityScope||(!s3?credentials.username||'':'');
  let closed=false,current=rootKey,cursor='',generation=0,entries=new Set(),folders=[rootKey],range=null;
- const gatewayLife=gateway?new AbortController():null;
+ const davLife=new AbortController();
  const snapshots=gateway&&snapshotRange===true;
  const leaseEndpoint=new URL('/.munloom-snapshot/v1/leases',base.origin).href;
  let opening=false,lease=null;
@@ -89,19 +94,19 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  function releaseLease(l){if(!l||l.released)return;l.released=true;const headers=new Headers(l.auth);l.auth.delete('authorization');const own=new AbortController(),timer=setTimeout(()=>own.abort(),10000);const done=()=>{clearTimeout(timer);headers.delete('authorization');};try{void Promise.resolve(fetcher(l.url,{...options,method:'DELETE',headers,signal:own.signal,keepalive:true})).then(r=>r.body?.cancel()).catch(()=>{}).finally(done);}catch{done();}}
 
  // Keep the deadline and disconnect signal alive through body consumption.
- async function gatewayOperation(signal,ms,fn){
-  if(!gatewayLife)return fn(signal);check(signal);
-  const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:gatewayLife.signal.reason);
-  gatewayLife.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});
-  const timer=setTimeout(()=>own.abort(new DOMException('Gateway request timed out','TimeoutError')),ms);
-  try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);gatewayLife.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
+ async function davOperation(signal,ms,fn){
+  check(signal);
+  const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:davLife.signal.reason);
+  davLife.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(()=>own.abort(new DOMException('Remote storage request timed out','TimeoutError')),ms);
+  try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);davLife.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
  }
  const objectUrl=entry=>s3?base.href+s3KeyPath(entry.key):entry.key;
- function close(){if(closed)return;closed=true;gatewayLife?.abort();generation++;entries.clear();folders=[];cursor='';range?.close();range=null;releaseLease(lease);lease=null;if(s3){auth.accessKey=auth.secretKey=auth.sessionToken='';}else auth.delete('authorization');}
+ function close(){if(closed)return;closed=true;davLife?.abort();generation++;entries.clear();folders=[];cursor='';range?.close();range=null;releaseLease(lease);lease=null;if(s3){auth.accessKey=auth.secretKey=auth.sessionToken='';}else auth.delete('authorization');}
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
  async function request(url,init,signal){check(signal);const response=await fetcher(url,{...options,...init,signal});try{check(signal);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function requireStatus(response,status){if(response.status!==status){await response.body?.cancel().catch(()=>{});throw Error(`Remote library HTTP ${response.status}`);}return response;}
- function listInternal(args={},walk=null){return gatewayOperation(args.signal,30000,signal=>listCore({...args,signal},walk));}
+ function listInternal(args={},walk=null){return davOperation(args.signal,30000,signal=>listCore({...args,signal},walk));}
  async function listCore({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
   check(signal);if(range||opening)throw Error('Close remote reader before navigation');const gen=++generation;let trail=[...folders],target=current,pageCursor='';
   if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');
@@ -110,14 +115,14 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
   else if(next){if(!cursor)throw Error('No further remote page');pageCursor=cursor;}
   let result;
   if(s3){const signed=await signS3List({bucket:base.href,prefix:target,cursor:pageCursor,credentials:auth,origin,signal});const r=await requireStatus(await request(signed.url,{method:'GET',headers:signed.headers},signal),200);result=parseS3List(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,parseXml);if(result.next&&result.next===pageCursor)throw Error('Repeated S3 page token');}
-  else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';const r=await requireStatus(await request(target,{method:'PROPFIND',headers,body},signal),207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
+  else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';let response;try{response=await request(target,{method:'PROPFIND',headers,body},signal);}catch(error){if(!gateway&&!signal?.aborted&&error instanceof TypeError)throw new Error('WebDAV PROPFIND blocked: check CORS (OPTIONS, Authorization, Depth, Content-Type), HTTPS/TLS, redirects and network access',{cause:error});throw error;}const r=await requireStatus(response,207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
   check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);if(walk)for(const item of rows)if(item.folder)walk.set(item,[...trail]);
   return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1),...(result.complete===false?{complete:false}:{})};
  }
  // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
  function list(args){return listInternal(args);}
  function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
- function read(entry,{signal}={}){return gatewayOperation(signal,120000,active=>readCore(entry,{signal:active}));}
+ function read(entry,{signal}={}){return davOperation(signal,120000,active=>readCore(entry,{signal:active}));}
  async function readCore(entry,{signal}={}){
   check(signal);if(range||opening||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;
   const url=objectUrl(entry);let headers=new Headers({'If-Match':entry.etag});
@@ -128,12 +133,12 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  }
  // A Gateway snapshot is not complete until the downloaded bytes have been hashed.
  // Keep the same cancellation/deadline across transfer, hash and token creation.
- function readStable(entry,{signal}={}){return gatewayOperation(signal,120000,async active=>{
+ function readStable(entry,{signal}={}){return davOperation(signal,120000,async active=>{
   const gen=generation,file=await readCore(entry,{signal:active}),hash=await hashBlob(file,active);check(active);const token=await remoteToken('snapshot',objectUrl(entry),hash,file.size,scope);check(active);if(gen!==generation||!entries.has(entry))throw Error('Remote listing superseded');return {file,token};
  });}
  async function openRange(entry,{signal}={}){
   check(signal);if((gateway&&!snapshots)||range||opening||!entries.has(entry)||!entry.readable||!isRangeSource(entry.name))throw Error('Remote range source unavailable');
-  if(snapshots)return gatewayOperation(signal,120000,active=>openSnapshot(entry,active));
+  if(snapshots)return davOperation(signal,120000,active=>openSnapshot(entry,active));
   const gen=generation,url=objectUrl(entry),token=await remoteToken('range',url,entry.etag,entry.size,scope);check(signal);if(gen!==generation||range)throw Error('Remote listing superseded');
   range=createRangeReader({name:entry.name,size:entry.size,etag:entry.etag,token,onClose:close,request:async(start,end,signal)=>{
    let headers=new Headers({'If-Match':entry.etag,'Range':`bytes=${start}-${end-1}`});
@@ -174,7 +179,7 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  }
  async function snapshotStatus({signal}={}){
   if(!snapshots)throw Error('Gateway snapshot status unavailable');
-  return gatewayOperation(signal,30000,async active=>{
+  return davOperation(signal,30000,async active=>{
    const response=await request(new URL('/.munloom-snapshot/v1/status',base.origin).href,{method:'GET',headers:new Headers(auth)},active);
    await requireStatus(response,200);
    const data=JSON.parse(await (await readBoundedBlob(response,8192,active)).text());check(active);
