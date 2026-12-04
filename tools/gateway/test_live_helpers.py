@@ -68,3 +68,19 @@ class EdgeBoundary(unittest.TestCase):
         for gateway,edge in [({'command':['--read-only'],'ports':[{}]},{'ports':[{'host_ip':'127.0.0.1','target':8080}]}),({'command':['--read-only','--allow-origin=*']},{'ports':[{'host_ip':'127.0.0.1','target':8080}]}),({'command':['--read-only']},{'ports':[{'host_ip':'0.0.0.0','target':8080}]}),({'command':[]},{'ports':[{'host_ip':'127.0.0.1','target':8080}]})]:
             with self.subTest(gateway=gateway,edge=edge),self.assertRaises(ValueError):
                 validate_edge_boundary({'gateway':gateway,'edge':edge})
+
+class SnapshotBoundary(unittest.TestCase):
+    def test_snapshot_mount_is_private_to_edge(self):
+        from live import validate_snapshot_boundary
+        import copy
+        root=Path('/private/snapshots')
+        services={'gateway':{'volumes':[]},'edge':{'read_only':True,'environment':{'EDGE_SNAPSHOTS':'1'},'volumes':[{'type':'bind','source':str(root),'target':'/snapshots','bind':{'create_host_path':False}}]}}
+        validate_snapshot_boundary(services,root)
+        for defect in ('wrong-source','auto-create','shared','read-write-root','disabled'):
+            s=copy.deepcopy(services)
+            if defect=='wrong-source':s['edge']['volumes'][0]['source']='/tmp'
+            if defect=='auto-create':s['edge']['volumes'][0]['bind']['create_host_path']=True
+            if defect=='shared':s['gateway']['volumes']=s['edge']['volumes']
+            if defect=='read-write-root':s['edge']['read_only']=False
+            if defect=='disabled':s['edge']['environment']['EDGE_SNAPSHOTS']='0'
+            with self.subTest(defect=defect),self.assertRaises(ValueError):validate_snapshot_boundary(s,root)

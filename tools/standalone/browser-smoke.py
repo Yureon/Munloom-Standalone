@@ -3,6 +3,7 @@
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
+from browser_snapshot_fixture import snapshot_fixture
 from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -661,6 +662,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('window.__stage75Calls')==1
             page.evaluate('document.querySelector("#stage75-gateway-fixture").remove();delete window.__stage75Calls')
             print(json.dumps({'phase':'stage75-gateway-dialog','browser':args.browser,'fixtureOnly':True,'gatewayNote':True,'rangeDisabled':True,'credentialsCleared':True}),flush=True)
+            print(json.dumps({'phase':'stage80-gateway-snapshot-dialog','browser':args.browser,**snapshot_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
             # then open the reconnect dialog without contacting any provider.
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})

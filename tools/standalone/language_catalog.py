@@ -9,6 +9,7 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ '실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.':'Experimental connection. Use an administrator-qualified read-only HTTPS Gateway URL and Gateway credentials. Range reading is not yet supported.',
  '검색 목록 새로고침':'Refresh search list',
  '직접 입력':'Manual entry',
  '등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.':'Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.',
@@ -119,11 +120,19 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  gateway75=json.loads((HERE/'stage75-labels.json').read_text())
  if set(gateway75['locales'])!=set(legacy) or len(gateway75['source'])!=1 or any(set(row)!=set(gateway75['source']) for row in gateway75['locales'].values()):raise ValueError('stage75 Gateway coverage mismatch')
  if any(english.get(k)!=v for k,v in gateway75['source'].items()):raise ValueError('stage75 Gateway wording changed')
+ snapshot80=json.loads((HERE/'stage80-labels.json').read_text())
+ if set(snapshot80['locales'])!=set(legacy) or any(set(row)!=set(snapshot80['source']) for row in snapshot80['locales'].values()) or any(english.get(k)!=v for k,v in snapshot80['source'].items()):raise ValueError('stage80 snapshot labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in snapshot80['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   if ko.startswith('관리자가 검증한') and value.count('Gateway')<2:raise ValueError('stage80 Gateway identifier drift '+code)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage80 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in gateway75['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    if value.count('Gateway')<2:raise ValueError('stage75 Gateway identifier drift '+code)

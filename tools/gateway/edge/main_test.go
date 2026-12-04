@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const origin = "https://app.invalid"
@@ -152,5 +155,129 @@ func TestAbsoluteTargetAndUnavailable(t *testing.T) {
 	w = req(newHandler(origin, u), "GET", origin, nil, "")
 	if w.Code != 502 || w.Header().Get("Cache-Control") != "private, no-store" {
 		t.Fatal("upstream error not handled")
+	}
+}
+
+func TestRetryBeforeResponse(t *testing.T) {
+	for _, method := range []string{"GET", "HEAD", "PROPFIND"} {
+		t.Run(method, func(t *testing.T) {
+			var calls atomic.Int32
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != method || r.Header.Get("Authorization") != "Basic dTpw" || r.Header.Get("If-Match") != `"rev"` || r.URL.EscapedPath() != path {
+					t.Error("request changed on retry")
+				}
+				if method == "PROPFIND" {
+					b, _ := io.ReadAll(r.Body)
+					if string(b) != "<propfind/>" || r.Header.Get("Depth") != "1" {
+						t.Error("DAV body changed")
+					}
+				}
+				if calls.Add(1) == 1 {
+					w.WriteHeader(503)
+					w.Write([]byte("transient"))
+					return
+				}
+				w.Header().Set("ETag", `"rev"`)
+				if method == "PROPFIND" {
+					w.WriteHeader(207)
+				}
+				w.Write([]byte("fresh"))
+			}))
+			defer s.Close()
+			u, _ := url.Parse(s.URL)
+			body := ""
+			if method == "PROPFIND" {
+				body = "<propfind/>"
+			}
+			w := req(newHandler(origin, u), method, origin, map[string]string{"Authorization": "Basic dTpw", "If-Match": `"rev"`, "Depth": "1"}, body)
+			expected := 200
+			if method == "PROPFIND" {
+				expected = 207
+			}
+			if calls.Load() != 2 || w.Code != expected || w.Header().Get("ETag") != `"rev"` || (method != "HEAD" && w.Body.String() != "fresh") {
+				t.Fatalf("retry failed: %d %d %s", calls.Load(), w.Code, w.Body)
+			}
+		})
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestRetryPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		method     string
+		status     int
+		retryAfter string
+		want       int
+	}{
+		{"GET", 401, "", 1}, {"GET", 403, "", 1}, {"GET", 404, "", 1}, {"GET", 412, "", 1}, {"GET", 416, "", 1}, {"GET", 429, "", 1}, {"GET", 503, "5", 1}, {"OPTIONS", 503, "", 1}, {"GET", 503, "", 2}, {"HEAD", 500, "", 2}, {"GET", 200, "", 1},
+	} {
+		t.Run(fmt.Sprintf("%s-%d-%s", tc.method, tc.status, tc.retryAfter), func(t *testing.T) {
+			n := 0
+			transport := retryTransport{base: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				n++
+				h := http.Header{}
+				if tc.retryAfter != "" {
+					h.Set("Retry-After", tc.retryAfter)
+				}
+				return &http.Response{StatusCode: tc.status, Header: h, Body: io.NopCloser(strings.NewReader(""))}, nil
+			})}
+			r := httptest.NewRequest(tc.method, "/", nil)
+			resp, err := transport.RoundTrip(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if n != tc.want || resp.StatusCode != tc.status {
+				t.Fatalf("attempts=%d status=%d", n, resp.StatusCode)
+			}
+		})
+	}
+}
+
+func TestRetryTransportErrorAndCancellation(t *testing.T) {
+	n := 0
+	transport := retryTransport{base: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		n++
+		if n == 1 {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+	})}
+	resp, err := transport.RoundTrip(httptest.NewRequest("GET", "/", nil))
+	if err != nil || n != 2 {
+		t.Fatalf("transport recovery %d %v", n, err)
+	}
+	resp.Body.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	n = 0
+	transport = retryTransport{delay: time.Second, base: roundTripFunc(func(r *http.Request) (*http.Response, error) { n++; cancel(); return nil, io.ErrUnexpectedEOF })}
+	_, err = transport.RoundTrip(httptest.NewRequest("GET", "/", nil).WithContext(ctx))
+	if err == nil || n != 1 {
+		t.Fatal("cancelled request retried")
+	}
+}
+
+func TestNoReplayUnknownOrOversizedDAVBody(t *testing.T) {
+	for _, size := range []int64{-1, replayLimit + 1} {
+		n := 0
+		r := httptest.NewRequest("PROPFIND", "/", strings.NewReader("body"))
+		r.ContentLength = size
+		if err := prepareReplay(r); err != nil || r.GetBody != nil {
+			t.Fatal("unexpected replay preparation")
+		}
+		transport := retryTransport{base: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			n++
+			r.Body.Close()
+			return &http.Response{StatusCode: 503, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(""))}, nil
+		})}
+		resp, err := transport.RoundTrip(r)
+		if err != nil || n != 1 {
+			t.Fatal("non-replayable DAV body retried")
+		}
+		resp.Body.Close()
 	}
 }
