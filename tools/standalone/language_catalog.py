@@ -142,6 +142,8 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(fields84['locales'])!=set(legacy) or any(set(row)!=set(fields84['source']) for row in fields84['locales'].values()) or any(english.get(k)!=v for k,v in fields84['source'].items()):raise ValueError('stage84 provider labels mismatch')
  device85=json.loads((HERE/'stage85-labels.json').read_text())
  if set(device85['locales'])!=set(legacy) or any(set(row)!=set(device85['source']) for row in device85['locales'].values()) or any(english.get(k)!=v for k,v in device85['source'].items()):raise ValueError('stage85 device labels mismatch')
+ recovery90=json.loads((HERE/'stage90-labels.json').read_text())
+ if set(recovery90['locales'])!=set(legacy) or any(set(row)!=set(recovery90['source']) for row in recovery90['locales'].values()) or any(english.get(k)!=v for k,v in recovery90['source'].items()):raise ValueError('stage90 recovery labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -228,6 +230,11 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    if not isinstance(value,str) or not value.strip() or value in (ko,english[ko]) or any(token not in value for token in TECHNICAL.findall(english[ko])):raise ValueError('invalid device label '+code+': '+ko)
    prior=extra.get(ko) or common.get(ko)
    if prior and prior!=english[ko]:raise ValueError('stage85 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in recovery90['locales'][code].items():
+   if not isinstance(value,str) or not value.strip() or value in (ko,english[ko]):raise ValueError('invalid recovery label '+code+': '+ko)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage90 would replace existing translation '+code+': '+ko)
    extra[ko]=value
   # Existing exact source translation is authoritative unless it is an explicit Standalone overlay.
   translated={k for k in english if (extra.get(k) or common.get(k)) and (extra.get(k) or common.get(k))!=english[k]}

@@ -42,7 +42,7 @@ export function createProfileStore({storage=localStorage,origin=location.origin,
  const storageKey=key+':'+base;
  function load(){const raw=storage.getItem(storageKey);if(!raw)return {profiles:[],recent:[]};if(raw.length>2*1024**2)throw Error('Profile storage too large');const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.profiles)||!Array.isArray(v.recent)||v.profiles.length>64||v.recent.length>100)throw Error('Invalid profile storage');const retired=new Set(v.profiles.filter(p=>p?.provider==='dav-gateway').map(p=>p.id));const profiles=v.profiles.filter(p=>p?.provider!=='dav-gateway').map(p=>normalizeProfile(p,origin));if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Duplicate connection profile');return {profiles,recent:v.recent.filter(r=>!retired.has(r?.profileId)).map(r=>normalizeRecent(r,profiles))};}
  function write(v){const raw=JSON.stringify({schema:1,...v});if(raw.length>2*1024**2)throw Error('Profile storage limit');storage.setItem(storageKey,raw);if(typeof window!=='undefined')try{window.dispatchEvent?.(new Event('munloom-profile-change'));}catch{}}
- return {load,mergeTransfer(value){
+ return {load,purgeRetired(){const raw=storage.getItem(storageKey);if(!raw||raw.length>2*1024**2)return false;const old=JSON.parse(raw);if(!Array.isArray(old?.profiles)||!old.profiles.some(p=>p?.provider==='dav-gateway'))return false;const current=load();if(storage.getItem(storageKey)!==raw)return false;write(current);return true;},mergeTransfer(value){
   const incoming=profileTransfer(value,origin),v=load(),byId=new Map(v.profiles.map(p=>[p.id,p]));let added=0;
   for(const p of incoming.profiles){const old=byId.get(p.id);if(old){const identity=r=>JSON.stringify({...r,label:''});if(identity(old)!==identity(p))throw Error('Connection ID conflict; existing profiles unchanged');}else{byId.set(p.id,p);added++;}}
   if(byId.size>64)throw Error('Maximum 64 profiles');const key=r=>JSON.stringify([r.profileId,r.key,r.mode]);const recent=new Map(v.recent.map(r=>[key(r),r]));let addedRecent=0;
@@ -65,6 +65,18 @@ export async function locateRecent(session,initial,recent,{signal,maxPages=64}={
  throw Error('Invalid recent route');
 }
 
+// Restore a folder route using only fresh capabilities issued by this connection.
+export async function restoreRemoteFolder(session,initial,trail,{signal,maxPages=64}={}){
+ if(!Array.isArray(trail)||trail.length>32)throw Error('Invalid recovery folder route');
+ let view=initial,pages=1;
+ for(const key of trail){
+  if(typeof key!=='string'||!key||key.length>4096)throw Error('Invalid recovery folder key');
+  let match;
+  for(;;){signal?.throwIfAborted();match=view.entries.find(e=>e.folder&&e.key===key);if(match)break;if(!view.hasNext||pages>=maxPages)throw Error('Recovery folder unavailable');view=await session.list({next:true,signal});pages++;}
+  if(pages>=maxPages)throw Error('Recovery folder navigation limit');view=await session.list({folder:match,signal});pages++;
+ }
+ signal?.throwIfAborted();return view;
+}
 // Portable connection metadata only. No secret, OAuth client state, or raw
 // authorization header is accepted as a field. Merge is one storage write.
 const TRANSFER_FORMAT='munloom-remote-connections/1',TRANSFER_LIMIT=2*1024**2;

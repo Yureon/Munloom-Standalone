@@ -34,7 +34,7 @@ for(const kind of kinds){
  };
  const make=()=>cloud?createCloudLibrary({provider:kind,credentials:auths[kind]},fetcher):createRemoteLibrary({provider:aws?'s3':'dav',endpoint:endpoint.slice(0,-1),prefix:aws?'novels':'',credentials:auths[kind],origin,parseXml:()=>({documentElement:aws?s3Tree:davTree})},fetcher);
  let session=make(),view=await session.list();assert.equal(view.entries.length,1,kind);assert.equal(view.entries[0].name,'story.txt');assert.equal(await (await session.readStable(view.entries[0])).file.text(),'test');
- mode='401';await assert.rejects(session.list(),/HTTP 401/);mode='ok';view=await session.list();
+ mode='401';await assert.rejects(session.list(),/HTTP 401/);mode='ok';if(cloud){assert(session.authorizationExpired());await assert.rejects(session.list(),/HTTP 401/);session.close();session=make();}view=await session.list();
  mode='hang';let ready=new Promise(r=>started=r),request=session.readStable(view.entries[0]);await ready;session.close();await assert.rejects(request);assert(pendingSignal.aborted,kind+' read close');
  session=make();ready=new Promise(r=>started=r);request=session.list();await ready;session.close();await assert.rejects(request);assert(pendingSignal.aborted,kind+' list close');
  session=make();ready=new Promise(r=>started=r);const user=new AbortController();request=session.list({signal:user.signal});await ready;user.abort();await assert.rejects(request);assert(pendingSignal.aborted,kind+' caller abort');session.close();

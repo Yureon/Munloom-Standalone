@@ -41,18 +41,18 @@ export function checkpointTemporaryReader(app){
  if(!app?.state?.current||app.state.standaloneDirectBootPending||app.state.standaloneExitPending||typeof app.reader?.flushStandaloneProgress!=='function')return false;
  try{void Promise.resolve(app.reader.flushStandaloneProgress()).catch(()=>{});return true;}catch{return false;}
 }
-export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false,expectedHash=''}={}){
+export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false,expectedHash='',onRecover=null}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
  if(file.size>sourceLimit(file.name))throw Error('Direct file size limit');
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
  if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');
- let closing=false,movingPreview=false,readerReady=false;
+ let closing=false,movingPreview=false,readerReady=false,reopenAfterClose=false,unsubscribeFailure;
  // Seal the reader before hiding/removing its frame. Hiding it can trigger
  // resize, visibility and cleanup handlers with meaningless coordinates.
  const seal=()=>{try{const state=frame.contentWindow?.TxtReaderRebuild?.state;if(state)state.standaloneExitPending=true;}catch{}frame.inert=true;};
- const finish=async()=>{
+ const finish=async(recover=false)=>{
   if(closing||movingPreview)return;closing=true;close.disabled=true;let timer,reader;
   try{
    reader=frame.contentWindow?.TxtReaderRebuild;
@@ -63,7 +63,7 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
    }
   }catch(e){if(!confirm(tr('독서 위치 저장을 확인하지 못했습니다. 그래도 닫을까요?','Reading position was not confirmed saved. Close anyway?'))){if(reader?.state)delete reader.state.standaloneExitPending;closing=false;close.disabled=false;return;}}
   finally{clearTimeout(timer);}
-  seal();dialog.close();
+  reopenAfterClose=recover===true;seal();dialog.close();
  };
  const close=button('임시 읽기 종료','Close temporary reader',()=>void finish());close.className='standalone-reader-fallback';
  // Only show the outer action when the actual reader cannot own navigation.
@@ -249,12 +249,19 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  const exit=(caller,requested)=>{if(lookup(caller,requested)){void finish();return true;}return !revoked&&dialog.open&&backPreviewReader?.(caller,requested)===true;};
  Object.defineProperty(window,'__munloomTemporaryReaderReady',{value:ready,configurable:true});
  Object.defineProperty(window,'__munloomTemporaryExit',{value:exit,configurable:true});
+ // Keep the current reader and saved position intact until the user chooses
+ // recovery. Do not silently swap in another remote revision or account.
+ let recoveryButton=null;
+ if(file.kind==='remote-range'&&typeof onRecover==='function'&&typeof file.subscribeFailure==='function'){
+  recoveryButton=button('원격 연결 복구 및 이어읽기','Reconnect and resume reading',()=>void finish(true));recoveryButton.className='standalone-remote-reader-recover';recoveryButton.hidden=true;
+  unsubscribeFailure=file.subscribeFailure(()=>{if(!revoked&&!closing&&dialog.open){recoveryButton.hidden=false;}});
+ }
  const checkpoint=()=>{try{if(rememberPosition&&dialog.open&&!closing&&!frame.inert)checkpointTemporaryReader(frame.contentWindow?.TxtReaderRebuild);}catch{}};
- const visibility=()=>{if(document.hidden)checkpoint();};document.addEventListener('visibilitychange',visibility);
+ const visibility=()=>{if(document.hidden)checkpoint();else if(!closing&&!revoked&&dialog.open){try{frame.contentWindow?.TxtReaderRebuild?.hardwareInput?.refresh();}catch{}if(recoveryButton&&file.closed)recoveryButton.hidden=false;}};document.addEventListener('visibilitychange',visibility);window.addEventListener('pageshow',visibility);window.addEventListener('online',visibility);window.addEventListener('offline',checkpoint);
  const leave=()=>{checkpoint();seal();revoked=true;releaseOnce();if(dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
- dialog.addEventListener('close',()=>{seal();window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(window.__munloomTemporaryReaderReady===ready)delete window.__munloomTemporaryReaderReady;if(window.__munloomTemporaryExit===exit)delete window.__munloomTemporaryExit;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();},{once:true});
+ dialog.addEventListener('close',()=>{seal();window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pageshow',visibility);window.removeEventListener('online',visibility);window.removeEventListener('offline',checkpoint);unsubscribeFailure?.();if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(window.__munloomTemporaryReaderReady===ready)delete window.__munloomTemporaryReaderReady;if(window.__munloomTemporaryExit===exit)delete window.__munloomTemporaryExit;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();if(reopenAfterClose&&typeof onRecover==='function')queueMicrotask(onRecover);},{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
- dialog.append(close,frame);syncExit();if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
+ dialog.append(close,frame);if(recoveryButton)dialog.append(recoveryButton);syncExit();if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
 export async function openSaved(record,{beforeOpen=()=>true}={}){
  if(record.kind==='linked'){

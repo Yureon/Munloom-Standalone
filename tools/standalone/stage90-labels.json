@@ -1,0 +1,100 @@
+{
+  "source": {
+    "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Authorization expired. Connect the same account again.",
+    "원격 연결 복구 및 이어읽기": "Reconnect and resume reading"
+  },
+  "locales": {
+    "ar": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "انتهت صلاحية التفويض. أعد الاتصال بالحساب نفسه.",
+      "원격 연결 복구 및 이어읽기": "إعادة الاتصال ومتابعة القراءة"
+    },
+    "cs": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Platnost autorizace vypršela. Znovu připojte stejný účet.",
+      "원격 연결 복구 및 이어읽기": "Znovu připojit a pokračovat ve čtení"
+    },
+    "de": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Die Autorisierung ist abgelaufen. Verbinden Sie dasselbe Konto erneut.",
+      "원격 연결 복구 및 이어읽기": "Erneut verbinden und weiterlesen"
+    },
+    "el": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Η εξουσιοδότηση έληξε. Συνδέστε ξανά τον ίδιο λογαριασμό.",
+      "원격 연결 복구 및 이어읽기": "Επανασύνδεση και συνέχιση ανάγνωσης"
+    },
+    "es": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "La autorización ha caducado. Vuelva a conectar la misma cuenta.",
+      "원격 연결 복구 및 이어읽기": "Reconectar y seguir leyendo"
+    },
+    "fr": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "L’autorisation a expiré. Reconnectez le même compte.",
+      "원격 연결 복구 및 이어읽기": "Reconnecter et reprendre la lecture"
+    },
+    "hi": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "प्राधिकरण की अवधि समाप्त हो गई है। उसी खाते से फिर जुड़ें।",
+      "원격 연결 복구 및 이어읽기": "फिर जुड़ें और पढ़ना जारी रखें"
+    },
+    "id": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Otorisasi kedaluwarsa. Hubungkan kembali akun yang sama.",
+      "원격 연결 복구 및 이어읽기": "Hubungkan kembali dan lanjutkan membaca"
+    },
+    "it": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "L’autorizzazione è scaduta. Ricollegare lo stesso account.",
+      "원격 연결 복구 및 이어읽기": "Ricollegati e riprendi la lettura"
+    },
+    "ja": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "認証の有効期限が切れました。同じアカウントで再接続してください。",
+      "원격 연결 복구 및 이어읽기": "再接続して続きを読む"
+    },
+    "ms": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Kebenaran telah tamat tempoh. Sambung semula akaun yang sama.",
+      "원격 연결 복구 및 이어읽기": "Sambung semula dan teruskan membaca"
+    },
+    "nl": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "De autorisatie is verlopen. Verbind hetzelfde account opnieuw.",
+      "원격 연결 복구 및 이어읽기": "Opnieuw verbinden en verder lezen"
+    },
+    "pl": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Autoryzacja wygasła. Połącz ponownie to samo konto.",
+      "원격 연결 복구 및 이어읽기": "Połącz ponownie i kontynuuj czytanie"
+    },
+    "pt-br": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "A autorização expirou. Conecte novamente a mesma conta.",
+      "원격 연결 복구 및 이어읽기": "Reconectar e continuar a leitura"
+    },
+    "ro": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Autorizarea a expirat. Reconectați același cont.",
+      "원격 연결 복구 및 이어읽기": "Reconectare și reluarea lecturii"
+    },
+    "ru": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Срок авторизации истёк. Подключите ту же учётную запись снова.",
+      "원격 연결 복구 및 이어읽기": "Подключиться заново и продолжить чтение"
+    },
+    "sv": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Auktoriseringen har gått ut. Anslut samma konto igen.",
+      "원격 연결 복구 및 이어읽기": "Återanslut och fortsätt läsa"
+    },
+    "th": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "การอนุญาตหมดอายุแล้ว โปรดเชื่อมต่อบัญชีเดิมอีกครั้ง",
+      "원격 연결 복구 및 이어읽기": "เชื่อมต่อใหม่และอ่านต่อ"
+    },
+    "tr": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Yetkilendirmenin süresi doldu. Aynı hesabı yeniden bağlayın.",
+      "원격 연결 복구 및 이어읽기": "Yeniden bağlan ve okumaya devam et"
+    },
+    "uk": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Термін авторизації минув. Повторно підключіть той самий обліковий запис.",
+      "원격 연결 복구 및 이어읽기": "Підключитися знову та продовжити читання"
+    },
+    "vi": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "Ủy quyền đã hết hạn. Hãy kết nối lại cùng một tài khoản.",
+      "원격 연결 복구 및 이어읽기": "Kết nối lại và đọc tiếp"
+    },
+    "zh-cn": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "授权已过期。请重新连接同一账号。",
+      "원격 연결 복구 및 이어읽기": "重新连接并继续阅读"
+    },
+    "zh-tw": {
+      "인증이 만료되었습니다. 같은 계정으로 다시 연결하세요.": "授權已過期。請重新連接同一帳號。",
+      "원격 연결 복구 및 이어읽기": "重新連接並繼續閱讀"
+    }
+  }
+}

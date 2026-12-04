@@ -16,7 +16,8 @@ export async function remoteToken(kind,url,revision,size,scope=''){
 function waitRetry(ms,signal){return new Promise((resolve,reject)=>{if(signal.aborted)return reject(signal.reason);const abort=()=>{clearTimeout(timer);reject(signal.reason);},timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve();},ms);signal.addEventListener('abort',abort,{once:true});});}
 export function createRangeReader({name,size,etag,token,request,onClose=()=>{},retryDelay=waitRetry,cacheEnabled=true}){
  if(!isRangeSource(name)||!HEX.test(token)||!Number.isSafeInteger(size)||size<=0||!/^"[\x21\x23-\x7e]{1,256}"$/.test(etag))throw Error('Invalid remote range source');
- let closed=false,cacheBytes=0,active=0;const cache=new Map(),life=new AbortController(),waiting=[];
+ let closed=false,cacheBytes=0,active=0;const cache=new Map(),life=new AbortController(),waiting=[],failureListeners=new Set();
+ function subscribeFailure(listener){if(typeof listener!=='function')throw Error('Invalid failure listener');failureListeners.add(listener);return ()=>failureListeners.delete(listener);}
  function close(){if(closed)return;closed=true;life.abort();cache.clear();cacheBytes=0;onClose();}
  // Queue bursts from measurement and foreground illustration requests instead
  // of failing the third request. Slots are reserved before waking a waiter.
@@ -36,7 +37,7 @@ export function createRangeReader({name,size,etag,token,request,onClose=()=>{},r
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>size||end-start>RANGE_MAX)throw Error('Invalid or oversized remote range');
   if(end===start)return new Blob();const key=`${start}:${end}`,cached=cache.get(key);if(cached){cache.delete(key);cache.set(key,cached);return cached;}
   const waitingSlot=acquire(signal);if(waitingSlot)await waitingSlot;
-  const controller=new AbortController(),abort=()=>controller.abort();life.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,60000);
+  const controller=new AbortController(),abort=()=>controller.abort();life.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});let timedOut=false;const timer=setTimeout(()=>{timedOut=true;abort();},60000);
   try{
    if(closed)throw Error('Remote range source closed');signal?.throwIfAborted();
    let result;
@@ -57,7 +58,7 @@ export function createRangeReader({name,size,etag,token,request,onClose=()=>{},r
    }
    if(cacheEnabled&&result.size<=CACHE_MAX){while(cache.size&&(cache.size>=64||cacheBytes+result.size>CACHE_MAX)){const first=cache.keys().next().value;cacheBytes-=cache.get(first).size;cache.delete(first);}if(cache.has(key))cacheBytes-=cache.get(key).size;cache.set(key,result);cacheBytes+=result.size;}
    return result;
-  }finally{active--;pump();clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
+  }catch(error){if(!signal?.aborted&&(!controller.signal.aborted||closed||timedOut)){for(const listener of failureListeners)try{listener();}catch{}}throw error;}finally{active--;pump();clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
  }
- return Object.freeze({kind:'remote-range',name,size,token,readRange,close,get closed(){return closed;}});
+ return Object.freeze({kind:'remote-range',name,size,token,readRange,close,subscribeFailure,get closed(){return closed;}});
 }
