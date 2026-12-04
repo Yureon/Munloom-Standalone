@@ -2,7 +2,7 @@
 import configparser, shutil, ssl, subprocess, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from live import certs, requester, create_fixture_htpasswd
+from live import certs, requester, create_fixture_htpasswd, validate_compose_tmpfs
 from start import validate
 
 @unittest.skipUnless(shutil.which('openssl'),'openssl unavailable')
@@ -44,3 +44,17 @@ class FixtureAuth(unittest.TestCase):
             for candidate,expected in [(password,True),('wrong-password',False)]:
                 proc=subprocess.run(['htpasswd','-vi',str(path),'reader'],input=candidate+'\n',text=True,capture_output=True)
                 self.assertEqual(proc.returncode==0,expected)
+
+
+class ComposeTmpfs(unittest.TestCase):
+    def test_single_mount_with_security_options(self):
+        validate_compose_tmpfs({'tmpfs':['/tmp:rw,noexec,nosuid,nodev,size=32m']})
+        validate_compose_tmpfs({'tmpfs':['/tmp:nodev,rw,nosuid,noexec,size=32m']})
+
+    def test_reject_split_mounts_and_insecure_options(self):
+        for mounts in (None, ['/tmp:rw','noexec','nosuid','nodev','size=32m'],
+                       ['/tmp:rw,nosuid,nodev,size=32m'],
+                       ['/tmp:rw,noexec,nosuid,nodev,size=64m'],
+                       ['/tmp:rw,noexec,nosuid,nodev,size=32m','/other']):
+            with self.subTest(mounts=mounts), self.assertRaises(ValueError):
+                validate_compose_tmpfs({'tmpfs':mounts})

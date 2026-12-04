@@ -7,7 +7,8 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     read_only: true
-    tmpfs: [/tmp:rw,noexec,nosuid,nodev,size=32m]
+    tmpfs:
+      - '/tmp:rw,noexec,nosuid,nodev,size=32m'
     ports:
       - '127.0.0.1:${GATEWAY_PORT:-18081}:8080'
     volumes:

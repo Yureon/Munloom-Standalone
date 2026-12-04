@@ -17,6 +17,15 @@ RANGE_CHECKS={'Range GET preflight','Range GET wrong origin excluded','Range exa
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, text=True, **kwargs)
 
+def validate_compose_tmpfs(service):
+    # Compose's normalized JSON must retain a single absolute mount with all flags.
+    mounts=service.get('tmpfs')
+    if not isinstance(mounts,list) or len(mounts)!=1 or not isinstance(mounts[0],str):
+        raise ValueError('Gateway requires exactly one /tmp tmpfs mount')
+    target,sep,options=mounts[0].partition(':')
+    if target!='/tmp' or not sep or sorted(options.split(','))!=sorted(['rw','noexec','nosuid','nodev','size=32m']):
+        raise ValueError('Gateway tmpfs security options mismatch')
+
 def create_fixture_htpasswd(path,password):
     # File mode avoids the extra empty stdout line emitted by htpasswd -n.
     # The private fixture directory and stdin keep credentials out of argv/logs.
@@ -70,7 +79,9 @@ def qualify(mode,port,report):
         cfg=configparser.ConfigParser(interpolation=None);cfg.read_string(config);validate(read_env(root/'.env'),cfg,(secret/'htpasswd').read_text())
         shutil.copy2(HERE/'compose.yaml',root/'compose.yaml')
         base=['docker','compose','--env-file',str(root/'.env'),'-p',project,'-f',str(root/'compose.yaml')]
-        command=json.loads(run(*base,'config','--format','json',capture_output=True,env=env).stdout)['services']['gateway']['command']
+        service=json.loads(run(*base,'config','--format','json',capture_output=True,env=env).stdout)['services']['gateway']
+        validate_compose_tmpfs(service)
+        command=service['command']
         # Test the production service definition, only adding fixture TLS and a private upstream.
         command+=['--cert=/config/rclone/cert.pem','--key=/config/rclone/key.pem','--ca-cert=/config/rclone/ca.pem']
         override={'services':{'gateway':{'command':command,'depends_on':['upstream']},'upstream':{'build':{'context':str(HERE/'fixtures')},'command':[mode],'volumes':[f'{root}/data:/fixtures:ro',f'{tls}:/tls:ro']}}}
