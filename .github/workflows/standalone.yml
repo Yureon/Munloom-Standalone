@@ -11,9 +11,9 @@ on:
         type: string
         default: ''
   push:
-    paths: ['public/**', 'tools/standalone/**', 'tools/gateway/**', '.github/workflows/standalone.yml']
+    paths: ['public/**', 'tools/standalone/**', '.github/workflows/standalone.yml']
   pull_request:
-    paths: ['public/**', 'tools/standalone/**', 'tools/gateway/**', '.github/workflows/standalone.yml']
+    paths: ['public/**', 'tools/standalone/**', '.github/workflows/standalone.yml']
 permissions:
   contents: read
 concurrency:
@@ -45,6 +45,7 @@ jobs:
           node tools/standalone/stage83-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage84-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-qa"
@@ -108,12 +109,6 @@ jobs:
           node tools/standalone/stage71-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage72-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage73-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          python3 -B -m unittest discover -s tools/gateway -p "test_*.py"
-          node tools/standalone/stage75-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage76-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage77-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage80-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage81-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage74-smoke.mjs "$RUNNER_TEMP/standalone-qa"
       - name: Install browser QA
         run: |
@@ -147,6 +142,8 @@ jobs:
       - name: Build for target deployment path
         env:
           REQUESTED_BASE: ${{ inputs.base }}
+          MUNLOOM_GOOGLE_CLIENT_ID: ${{ vars.MUNLOOM_GOOGLE_CLIENT_ID }}
+          MUNLOOM_MICROSOFT_CLIENT_ID: ${{ vars.MUNLOOM_MICROSOFT_CLIENT_ID }}
         run: |
           repo="${GITHUB_REPOSITORY##*/}"
           base="${REQUESTED_BASE:-/$repo/}"
@@ -160,6 +157,7 @@ jobs:
           node tools/standalone/stage83-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage84-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-site"
@@ -223,12 +221,6 @@ jobs:
           node tools/standalone/stage71-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage72-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage73-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          python3 -B -m unittest discover -s tools/gateway -p "test_*.py"
-          node tools/standalone/stage75-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage76-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage77-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage80-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage81-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage74-smoke.mjs "$RUNNER_TEMP/standalone-site"
           (cd "$RUNNER_TEMP/standalone-site" && zip -q -r "$RUNNER_TEMP/munloom-standalone.zip" .)
           (cd "$RUNNER_TEMP" && sha256sum munloom-standalone.zip > munloom-standalone-SHA256SUMS.txt)

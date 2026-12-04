@@ -1,6 +1,6 @@
 import {s3BucketUrl,s3KeyPath} from './s3-storage.mjs';
 // Local, opt-in connection metadata. Whitelist fields, never serialize credentials.
-const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','dav-gateway','s3','google','onedrive']);
+const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','s3','google','onedrive']);
 const key='munloom-remote-profiles-v1';
 const clean=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
 // A collection URL may be entered without a trailing slash (native DAV clients
@@ -17,7 +17,7 @@ export function normalizeDavCollection(value,origin){
  if(u.href.length>2048)throw Error('Invalid WebDAV collection URL');return u;
 }
 export function normalizeRemoteEndpoint(provider,value,origin){
- if(!['dav-basic','dav-bearer','dav-gateway','s3'].includes(provider))throw Error('Invalid endpoint provider');
+ if(!['dav-basic','dav-bearer','s3'].includes(provider))throw Error('Invalid endpoint provider');
  const url=normalizeDavCollection(value,origin);
  if(provider==='s3')return s3BucketUrl(url.href,origin);
  return url;
@@ -40,7 +40,7 @@ function normalizeRecent(r,profiles){if(!r||!profiles.some(p=>p.id===r.profileId
  return {profileId:r.profileId,token:r.token,mode:r.mode,name:r.name,key:r.key,trail:[...r.trail],at:r.at};}
 export function createProfileStore({storage=localStorage,origin=location.origin,base=new URL('.',location.href).pathname}={}){
  const storageKey=key+':'+base;
- function load(){const raw=storage.getItem(storageKey);if(!raw)return {profiles:[],recent:[]};if(raw.length>2*1024**2)throw Error('Profile storage too large');const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.profiles)||!Array.isArray(v.recent)||v.profiles.length>64||v.recent.length>100)throw Error('Invalid profile storage');const profiles=v.profiles.map(p=>normalizeProfile(p,origin));if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Duplicate connection profile');return {profiles,recent:v.recent.map(r=>normalizeRecent(r,profiles))};}
+ function load(){const raw=storage.getItem(storageKey);if(!raw)return {profiles:[],recent:[]};if(raw.length>2*1024**2)throw Error('Profile storage too large');const v=JSON.parse(raw);if(v.schema!==1||!Array.isArray(v.profiles)||!Array.isArray(v.recent)||v.profiles.length>64||v.recent.length>100)throw Error('Invalid profile storage');const retired=new Set(v.profiles.filter(p=>p?.provider==='dav-gateway').map(p=>p.id));const profiles=v.profiles.filter(p=>p?.provider!=='dav-gateway').map(p=>normalizeProfile(p,origin));if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw Error('Duplicate connection profile');return {profiles,recent:v.recent.filter(r=>!retired.has(r?.profileId)).map(r=>normalizeRecent(r,profiles))};}
  function write(v){const raw=JSON.stringify({schema:1,...v});if(raw.length>2*1024**2)throw Error('Profile storage limit');storage.setItem(storageKey,raw);if(typeof window!=='undefined')try{window.dispatchEvent?.(new Event('munloom-profile-change'));}catch{}}
  return {load,mergeTransfer(value){
   const incoming=profileTransfer(value,origin),v=load(),byId=new Map(v.profiles.map(p=>[p.id,p]));let added=0;

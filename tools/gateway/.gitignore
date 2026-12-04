@@ -1,7 +1,0 @@
-.env
-secrets/
-__pycache__/
-
-snapshots/
-
-.setup-*/

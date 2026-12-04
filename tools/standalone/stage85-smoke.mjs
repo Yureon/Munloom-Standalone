@@ -7,7 +7,7 @@ const origin='https://app.invalid',base='/app/',id='85858585-8585-4585-8585-8585
 const p={id,label:'fixture',provider:'dav-basic',endpoint:'https://192.168.0.100:5006/books/',scope:'reader',prefix:'',region:''},c={username:'reader',password:'test-only-secret'};
 const rows=new Map(),backend={get:async k=>rows.get(k),put:async(k,v)=>rows.set(k,structuredClone(v)),remove:async k=>rows.delete(k)};
 const make=(opts={})=>createDeviceCredentials({origin,base,backend,...opts});let d=make();assert.equal(await d.peek(),null);assert.equal(await d.load(p),null);
-for(const [provider,credentials] of [['dav-basic',c],['dav-bearer',{bearer:'test-only-token'}],['dav-gateway',c],['s3',{region:'us-east-1',accessKey:'reader',secretKey:'test-only-secret',sessionToken:''}]]){
+for(const [provider,credentials] of [['dav-basic',c],['dav-bearer',{bearer:'test-only-token'}],['s3',{region:'us-east-1',accessKey:'reader',secretKey:'test-only-secret',sessionToken:''}]]){
  const profile={...p,provider,region:provider==='s3'?'us-east-1':''};assert(supportsDeviceCredential(provider));await d.save(profile,credentials);assert.equal(await d.peek(),id);assert.deepEqual(await make().load(profile),credentials);
  const record=[...rows.values()][0];assert.equal(record.key.extractable,false);assert(!JSON.stringify(record).includes('test-only'));await assert.rejects(crypto.subtle.exportKey('raw',record.key));
  assert.equal(await d.load({...profile,endpoint:'https://elsewhere.invalid/books/'}),null);assert.equal(await d.load({...profile,scope:'other'}),null);assert.equal(await d.load({...profile,id:'85858585-8585-4585-8585-858585858586'}),null);

@@ -6,8 +6,8 @@ const root=path.resolve(process.argv[2]),load=n=>import(pathToFileURL(path.join(
 const {normalizeRemoteEndpoint,normalizeS3Prefix,normalizeProfile}=await load('remote-profiles.mjs');
 const {createRemoteLibrary}=await load('remote-library.mjs'),{createCloudLibrary}=await load('cloud-library.mjs');
 const origin='https://app.invalid',endpoint='https://storage.invalid/books/',id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const kinds=['dav-basic','dav-bearer','dav-gateway','s3','google','onedrive'];
-for(const kind of kinds.slice(0,4)){
+const kinds=['dav-basic','dav-bearer','s3','google','onedrive'];
+for(const kind of kinds.slice(0,3)){
  assert.equal(normalizeRemoteEndpoint(kind,endpoint.slice(0,-1),origin).href,endpoint);
  for(const value of ['http://storage.invalid/books','https://app.invalid/books','https://u:p@storage.invalid/books','https://storage.invalid/books?q=secret','https://storage.invalid/books#secret','https://storage.invalid/a%2Fb','https://storage.invalid/a//b'])assert.throws(()=>normalizeRemoteEndpoint(kind,value,origin));
  const p=normalizeProfile({id,provider:kind,label:'fixture',scope:'reader',endpoint:endpoint.slice(0,-1),prefix:'novels',region:'us-east-1',secret:'must not persist'},origin);assert.equal(p.endpoint,endpoint);assert.equal(p.prefix,kind==='s3'?'novels/':'');assert(!JSON.stringify(p).includes('must not persist'));
@@ -17,7 +17,7 @@ const d=(ns,name,...kids)=>({localName:name,namespaceURI:ns,children:kids.filter
 const dav=(n,...k)=>d('DAV:',n,...k),s3=(n,...k)=>d('http://s3.amazonaws.com/doc/2006-03-01/',n,...k);
 const davTree=dav('multistatus',dav('response',dav('href','/books/'),dav('propstat',dav('status','HTTP/1.1 200 OK'),dav('prop',dav('resourcetype',dav('collection'))))),dav('response',dav('href','/books/story.txt'),dav('propstat',dav('status','HTTP/1.1 200 OK'),dav('prop',dav('resourcetype'),dav('getcontentlength','4'),dav('getetag','"v1"')))));
 const s3Tree=s3('ListBucketResult',s3('EncodingType',' url '),s3('Prefix','novels%2F'),s3('IsTruncated',' false '),s3('Contents',s3('Key','novels%2Fstory.txt'),s3('Size',' 4 '),s3('ETag',' "v1" ')));
-const auths={'dav-basic':{username:'reader',password:'secret'},'dav-bearer':{bearer:'fixture-token'},'dav-gateway':{username:'reader',password:'secret'},s3:{region:'us-east-1',accessKey:'reader',secretKey:'secret'},google:{bearer:'fixture-token'},onedrive:{bearer:'fixture-token'}};
+const auths={'dav-basic':{username:'reader',password:'secret'},'dav-bearer':{bearer:'fixture-token'},s3:{region:'us-east-1',accessKey:'reader',secretKey:'secret'},google:{bearer:'fixture-token'},onedrive:{bearer:'fixture-token'}};
 for(const kind of kinds){
  const cloud=['google','onedrive'].includes(kind),aws=kind==='s3',google=kind==='google';let pendingSignal,mode='ok',started;
  const meta=google?{id:'book',name:'story.txt',mimeType:'text/plain',parents:['root-id'],size:'4',version:'1'}:{id:'book',name:'story.txt',size:4,eTag:'"v1"',file:{},parentReference:{id:'root-id',driveId:'drive-id'},'@microsoft.graph.downloadUrl':'https://fixture.1drv.com/download?token=ephemeral'};
@@ -32,7 +32,7 @@ for(const kind of kinds){
   if(!aws&&init.method==='PROPFIND'){assert.equal(u.href,endpoint);assert.equal(h.get('depth'),'1');return new Response('fixture',{status:207});}
   assert.equal(h.get('if-match'),'"v1"');return new Response('test',{headers:{etag:'"v1"'}});
  };
- const make=()=>cloud?createCloudLibrary({provider:kind,credentials:auths[kind]},fetcher):createRemoteLibrary({provider:aws?'s3':kind==='dav-gateway'?kind:'dav',endpoint:endpoint.slice(0,-1),prefix:aws?'novels':'',credentials:auths[kind],origin,parseXml:()=>({documentElement:aws?s3Tree:davTree})},fetcher);
+ const make=()=>cloud?createCloudLibrary({provider:kind,credentials:auths[kind]},fetcher):createRemoteLibrary({provider:aws?'s3':'dav',endpoint:endpoint.slice(0,-1),prefix:aws?'novels':'',credentials:auths[kind],origin,parseXml:()=>({documentElement:aws?s3Tree:davTree})},fetcher);
  let session=make(),view=await session.list();assert.equal(view.entries.length,1,kind);assert.equal(view.entries[0].name,'story.txt');assert.equal(await (await session.readStable(view.entries[0])).file.text(),'test');
  mode='401';await assert.rejects(session.list(),/HTTP 401/);mode='ok';view=await session.list();
  mode='hang';let ready=new Promise(r=>started=r),request=session.readStable(view.entries[0]);await ready;session.close();await assert.rejects(request);assert(pendingSignal.aborted,kind+' read close');

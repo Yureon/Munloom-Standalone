@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent static target; never modifies public/ or the server build receipt."""
-import argparse, hashlib, json, re, shutil, tempfile
+import argparse, hashlib, json, re, shutil, tempfile, os
 from language_catalog import locale_overlays
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
@@ -629,6 +629,10 @@ async function startLocalReader(){""")
         for shortcut in manifest['shortcuts']:
             shortcut['url']=base+'local-library.html'
             for i in shortcut['icons']:i['src']=base+i['src'].lstrip('/')
+        google_id=os.environ.get('MUNLOOM_GOOGLE_CLIENT_ID','').strip(); microsoft_id=os.environ.get('MUNLOOM_MICROSOFT_CLIENT_ID','').strip()
+        if google_id and not re.fullmatch(r'[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com',google_id): raise ValueError('Invalid deployment Google OAuth client ID')
+        if microsoft_id and not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}',microsoft_id): raise ValueError('Invalid deployment Microsoft SPA client ID')
+        write('oauth-config.mjs',(HERE/'oauth-config.mjs').read_text().replace('__GOOGLE_ID__',json.dumps(google_id)).replace('__MICROSOFT_ID__',json.dumps(microsoft_id)))
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
         for name in ('standalone-library.mjs','shelf-entry.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','remote-device.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-filters.mjs','unified-window.mjs','unified-navigation.mjs','smart-shelf-state.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','unified-actions.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())

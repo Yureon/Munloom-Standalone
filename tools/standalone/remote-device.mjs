@@ -1,7 +1,7 @@
 import {validateS3Credentials} from './s3-storage.mjs';
 import {normalizeProfile} from './remote-profiles.mjs';
 const DB='munloom-remote-device-v1',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
-const supported=new Set(['dav-basic','dav-bearer','dav-gateway','s3']);
+const supported=new Set(['dav-basic','dav-bearer','s3']);
 export const supportsDeviceCredential=kind=>supported.has(kind);
 export function profileBinding(p,origin,base){const n=normalizeProfile(p,origin);return JSON.stringify([origin,base,n.id,n.provider,n.endpoint,n.prefix,n.region,n.scope]);}
 function credentialsFor(p,c){
@@ -9,7 +9,7 @@ function credentialsFor(p,c){
  const field=(v,max)=>{if(typeof v!=='string'||v.length>max||/[\x00-\x1f\x7f]/.test(v))throw Error('Invalid device credential');return v;};
  if(p.provider==='s3'){if(c.sessionToken)throw Error('Temporary S3 session credentials cannot be remembered');const accessKey=field(c.accessKey,1024),secretKey=field(c.secretKey,4096);if(!accessKey||!secretKey||c.region!==p.region)throw Error('Invalid S3 credential');return validateS3Credentials({region:p.region,accessKey,secretKey,sessionToken:''});}
  if(p.provider==='dav-bearer'){const bearer=field(c.bearer,4096);if(!/^[A-Za-z0-9._~+/-]+=*$/.test(bearer))throw Error('Invalid bearer credential');return {bearer};}
- const username=field(c.username??'',1024),password=field(c.password??'',4096);if(username.includes(':')||p.provider==='dav-gateway'&&(!username.trim()||!password))throw Error('Invalid Basic credential');return {username,password};
+ const username=field(c.username??'',1024),password=field(c.password??'',4096);if(username.includes(':'))throw Error('Invalid Basic credential');return {username,password};
 }
 // One record per deployment path. CryptoKey is non-extractable but an active
 // same-origin script can still decrypt; this is NOT an OS credential vault.

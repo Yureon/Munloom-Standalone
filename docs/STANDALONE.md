@@ -47,7 +47,7 @@ Configure equivalent CORS on R2/MinIO. Require atomic `If-None-Match: *` for new
 
 ### Read-only remote library (WebDAV / S3-compatible)
 
-Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the provider-specific external HTTPS collection, Gateway or bucket root URL. A missing final slash is normalized locally for remote library connections, including an optional S3 starting prefix. Low-level backup object URL validation is unchanged. Explicit consent is required before the first network request. Examples:
+Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the provider-specific external HTTPS collection or bucket root URL. A missing final slash is normalized locally for remote library connections, including an optional S3 starting prefix. Low-level backup object URL validation is unchanged. Explicit consent is required before the first network request. Examples:
 
 - WebDAV: `https://nas.example.net/dav/novels/` (use a dedicated read-only account).
 - AWS: `https://my-bucket.s3.us-east-1.amazonaws.com/`, region `us-east-1`, prefix `novels/`.
@@ -92,9 +92,9 @@ Save a connection profile with a nonempty, distinct reading namespace for each a
 
 ### Microsoft OneDrive authorization (optional development preview)
 
-Microsoft's SPA authorization-code flow with PKCE S256 is available in the remote-library dialog for OneDrive only. Register your own Microsoft Entra application supporting the intended accounts and configure the **Single-page application** redirect URI shown in the dialog (exact deployment path, e.g. `https://example.github.io/Munloom/microsoft-oauth-return.html`). Grant delegated Microsoft Graph `Files.Read`. Enter the public application/client ID (not a client secret), choose **Connect Microsoft account**, and complete consent in the popup. The code is exchanged against the fixed Microsoft token endpoint with PKCE; callback origin, popup window and state must match. The callback clears its URL query before returning. The access token is held in the current dialog and is passed to the read-only connection when you press **Connect**. No client secret, refresh token request, automatic renewal or token persistence. Use a fresh sign-in on expiry. Popup blocking, opener isolation, enterprise consent policies, or mobile PWA window handling may prevent this flow; manual token entry remains available. The returned token is read-only and cannot be assumed to work for cloud backup uploads. Node tests cover the protocol parameters and a mocked token response; the browser test covers the local return page and real IndexedDB, not live Microsoft login.
+Microsoft's SPA authorization-code flow with PKCE S256 is available in the remote-library dialog for OneDrive only. Register your own Microsoft Entra application supporting the intended accounts and configure the **Single-page application** redirect URI for the deployment (exact deployment path, e.g. `https://example.github.io/Munloom/microsoft-oauth-return.html`). Grant delegated Microsoft Graph `Files.Read`. The publisher configures the public application/client ID (not a client secret); users choose **Connect Microsoft account**, and complete consent in the popup. The code is exchanged against the fixed Microsoft token endpoint with PKCE; callback origin, popup window and state must match. The callback clears its URL query before returning. The access token is held in the current dialog and is passed to the read-only connection automatically on successful consent. No client secret, refresh token request, automatic renewal or token persistence. Use a fresh sign-in on expiry. Popup blocking, opener isolation, enterprise consent policies, or mobile PWA window handling may prevent this flow; manual token entry remains available. The returned token is read-only and cannot be assumed to work for cloud backup uploads. Node tests cover the protocol parameters and a mocked token response; the browser test covers the local return page and real IndexedDB, not live Microsoft login.
 
-Google's browser-only authorization generally uses Google Identity Services. Its external script and provider setup require separate CSP and security review; this release does not load it or relax the existing script policy. Google manual token entry remains available. No provider application is registered by this project.
+Google's browser-only authorization generally uses Google Identity Services. Its external script and provider setup require separate CSP and security review; the dedicated authorization page loads GIS with a scoped CSP. Google manual token entry remains available. The publisher must register the provider applications once.
 
 ### Google Drive / OneDrive (manual preview)
 
@@ -179,9 +179,9 @@ Standalone fixed text, buttons and selected accessible attributes use the common
 
 ### Stage 20 — Google Drive interactive authorization (preview)
 
-The remote-library dialog offers an optional Google Web OAuth client ID and Connect Google account. In Google Cloud enable the Drive API, configure the consent screen and a Web application OAuth client, and add the exact hosting origin (scheme, hostname and port, without repository path) to Authorized JavaScript origins. Use an authorized test account if the consent screen is in testing mode. Do not enter a client secret. Google Drive browsing requests only `https://www.googleapis.com/auth/drive.readonly`, a restricted scope granting read/download access to accessible Drive files. Public distribution may require Google's OAuth verification; no shared project client ID is bundled.
+The remote-library dialog uses the deployment Google Web OAuth client ID and Connect Google account. In Google Cloud enable the Drive API, configure the consent screen and a Web application OAuth client, and add the exact hosting origin (scheme, hostname and port, without repository path) to Authorized JavaScript origins. Use an authorized test account if the consent screen is in testing mode. Do not enter a client secret. Google Drive browsing requests only `https://www.googleapis.com/auth/drive.readonly`, a restricted scope granting read/download access to accessible Drive files. Public distribution may require Google's OAuth verification; no shared project client ID is bundled.
 
-The user confirms the request and opens a dedicated authorization window, which loads Google's hosted GIS SDK. Press Connect Google account there to start Google's popup token model; return to the remote library and press Connect. The token is checked for exact read-only scope, Bearer format and expiry; it stays in dialog/session memory, not the password input, URL, localStorage, IndexedDB, exported connections or backups. A fresh login is needed when the token expires; a manual token can still be entered. Closing or changing the provider/profile clears the pending grant. A disconnected or expired session must reconnect. Google sign-in requires network access and may be blocked by popup/COOP settings or installed-PWA browser behavior. If the static host sets COOP, use `same-origin-allow-popups` for the authorization flow as appropriate, not `same-origin`. The GIS script is an explicit third-party trust dependency and executes on the same origin as local app storage; the dedicated page limits CSP changes to the authorization page, but is not a separate storage/security origin. No GIS script is loaded on ordinary shelf or reader pages. The cloud backup panel continues to require a separately issued write-capable token; no write scope is requested by this feature.
+The user confirms the request and opens a dedicated authorization window, which loads Google's hosted GIS SDK. Press Connect Google account there to start Google's popup token model; return to the remote library and automatically list the drive. The token is checked for exact read-only scope, Bearer format and expiry; it stays in dialog/session memory, not the password input, URL, localStorage, IndexedDB, exported connections or backups. A fresh login is needed when the token expires; a manual token can still be entered. Closing or changing the provider/profile clears the pending grant. A disconnected or expired session must reconnect. Google sign-in requires network access and may be blocked by popup/COOP settings or installed-PWA browser behavior. If the static host sets COOP, use `same-origin-allow-popups` for the authorization flow as appropriate, not `same-origin`. The GIS script is an explicit third-party trust dependency and executes on the same origin as local app storage; the dedicated page limits CSP changes to the authorization page, but is not a separate storage/security origin. No GIS script is loaded on ordinary shelf or reader pages. The cloud backup panel continues to require a separately issued write-capable token; no write scope is requested by this feature.
 
 Official reference: https://developers.google.com/identity/oauth2/web/guides/use-token-model ; https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid ; https://developers.google.com/workspace/drive/api/guides/api-specific-auth . The direct legacy implicit endpoint is intentionally not used. The GIS token model itself is not a server-side code exchange/PKCE or refresh-token flow. Source tests and a browser fixture with a fake GIS callback are provided; real Google account consent, CORS and installed iOS PWA are not qualified.
 
@@ -1175,61 +1175,6 @@ are unchanged. Preview controls use common theme tokens and 44px touch targets;
 the canonical reader iframe dimensions and provisional leaf geometry are not
 changed by the new CSS. Full cross-browser application validation remains needed.
 
-### Development backlog — SMB and FTP/FTPS
-
-- P0: optional self-hosted HTTPS-to-SMB/FTP gateway (no mandatory gateway for
-  existing Standalone users). Ordinary browser PWAs cannot open raw SMB/FTP TCP
-  sessions. Chromium Direct Sockets is restricted to Isolated Web Apps, not
-  the standard iPad/Safari/GitHub Pages deployment.
-- P0: SMB2/SMB3 read-only shares; account/domain support, share-root containment,
-  path encoding, directory pagination and bounded reads. No SMB1 default.
-- P0: FTP and explicit/implicit FTPS; prefer TLS with certificate verification.
-  Plain FTP only with explicit opt-in on a trusted network. SFTP is a separate
-  SSH-based protocol and is a later optional adapter, not an FTP alias.
-- P0: evaluate a read-only rclone WebDAV gateway first, using administrator-
-  configured allowlisted storage roots, authenticated HTTPS, exact CORS origin,
-  no arbitrary target forwarding, no credentials in browser profiles or logs.
-  Preserve existing WebDAV provider and static deployment. Validate actual
-  PROPFIND/GET, revision identity, ETag, Range/If-Match, cancellation and failure
-  handling before enabling partial reads; full-download fallback only when safe.
-- P1: integrate the proven gateway into the existing remote profile UI, indexing,
-  recent works and reading-position identity; test Samba/FTP/FTPS fixtures,
-  authentication failure, path traversal and iPad WebKit. Do not advertise SMB
-  or FTP as functional providers until actual end-to-end tests pass.
-
-Design references: https://developer.chrome.com/docs/iwa/direct-sockets ;
-https://rclone.org/smb/ ; https://rclone.org/ftp/ ;
-https://rclone.org/commands/rclone_serve_webdav/ . This is a planned feature,
-not a new protocol implementation in Stage 74.
-
-### Stage 75 — experimental optional Gateway
-
-The optional `tools/gateway/` service uses a fixed, administrator-selected
-SMB or FTP(S) remote/root, read-only rclone WebDAV, separate Basic credentials,
-loopback binding and an exact HTTPS app origin. The existing remote browser
-has an experimental Gateway choice; it maps to the DAV transport, existing
-item action panel, profile/metadata-index/transfer model and full-download
-snapshot identity. Gateway credentials are required, never stored in profiles,
-and the snapshot identity incorporates the Gateway username as well as the
-reading scope. Existing DAV and S3 range behavior is unchanged. Gateway range
-operations are rejected by the transport and hidden by the existing capability
-UI; imported Gateway recent entries cannot specify range mode. No new reader,
-service worker policy, server route or required service has been introduced.
-
-The Gateway administrator must qualify a disposable, immutable root using
-`tools/gateway/probe.py` and the deployment instructions in that directory.
-A quoted rclone ETag can be metadata-derived; do not treat that as proof of
-content revision stability. Actual SMB/FTP/FTPS and three-browser qualification,
-mutation denial and mutable-root revision tests are outstanding. This is an
-experimental candidate, not a functional provider certification. Do not use
-ordinary DAV to bypass the Gateway range guard.
-
-### Stage 76 — Gateway qualification and session cancellation
-
-- Added a separate live Gateway Actions workflow with disposable Samba, FTP and explicit FTPS fixtures. See `tools/gateway/README.md` for the local command and interpretation of core vs diagnostic results. Static Pages and existing server runtime are independent of the optional Gateway.
-- Gateway listings and full downloads now bind both caller cancellation and session close to the underlying network request, including body consumption (30 s listing / 120 s download). Failed reads may be retried explicitly; revision and size checks are unchanged.
-- Range remains disabled for `dav-gateway` regardless of fixture diagnostic results. A same-size/same-mtime replacement and actual revision stability need backend qualification before any future range design.
-
 ### Stage 83 — direct WebDAV connection troubleshooting
 
 A native client (such as RaiDrive) and a browser are not equivalent: the browser must pass CORS preflight. Direct Basic/Bearer DAV collection URLs now receive a missing final slash locally, including saved profiles. Redirects remain prohibited. HTTP, credentials in URLs, queries, fragments, encoded separators and unrelated-origin response links remain rejected. A 207 response whose paths are all outside the selected collection now reports a reverse-proxy/path mismatch rather than an empty shelf. Whitespace around XML status, size and ETag values is tolerated. The root resource, when present, must identify an accessible collection. Direct DAV listing and full download now share cancellation/deadline handling (30s listing, 120s full download).
@@ -1244,19 +1189,24 @@ curl -sS -D - -o /dev/null -X OPTIONS \
   'https://nas.example.net/dav/novels/'
 ```
 
-Expect a 2xx response with the configured `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` including `PROPFIND`, and `Access-Control-Allow-Headers` explicitly including `Authorization`, `Content-Type`, `Depth`. OPTIONS must not redirect or demand credentials. Actual responses (including errors) also need the matching origin header. Reading requires GET and `If-Match`; range reads additionally require `Range` and exposed `ETag`, `Content-Range`, `Content-Encoding` when present, and `Retry-After` when used. A readable file still requires a strong ETag, bounded size and enforced conditional reads. Do not globally disable CORS, TLS validation, or authentication. Digest/NTLM/cookie-only authentication is not implemented by this direct adapter. Browser errors may conflate network, TLS, CORS, and redirect failures. Check DevTools Network/Console; never share Authorization headers or passwords. If the DAV endpoint cannot support browser CORS, configure a dedicated read-only reverse proxy with the appropriate exact-origin policy, or use the existing SMB/FTP(S) Gateway if the same files are available via those protocols. The bundled Gateway does not accept a WebDAV upstream in this stage.
+Expect a 2xx response with the configured `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` including `PROPFIND`, and `Access-Control-Allow-Headers` explicitly including `Authorization`, `Content-Type`, `Depth`. OPTIONS must not redirect or demand credentials. Actual responses (including errors) also need the matching origin header. Reading requires GET and `If-Match`; range reads additionally require `Range` and exposed `ETag`, `Content-Range`, `Content-Encoding` when present, and `Retry-After` when used. A readable file still requires a strong ETag, bounded size and enforced conditional reads. Do not globally disable CORS, TLS validation, or authentication. Digest/NTLM/cookie-only authentication is not implemented by this direct adapter. Browser errors may conflate network, TLS, CORS, and redirect failures. Check DevTools Network/Console; never share Authorization headers or passwords. If the DAV endpoint cannot support browser CORS, configure a dedicated read-only reverse proxy with the appropriate exact-origin policy, or use a browser-compatible storage provider.
 
 ### Remote library connection checks (Stage 84)
 
-Each of the six connection choices owns dedicated form controls. Only the current provider is submitted; credentials are cleared on provider/profile change. Google Drive and OneDrive use their own OAuth client ID and sign-in button, with a manually issued access token under Advanced settings. S3 prefix, temporary session token and Gateway snapshot opt-in remain advanced options. Saved connection profile schema and reading identity remain unchanged.
+Each of the five connection choices owns dedicated form controls. Only the current provider is submitted; credentials are cleared on provider/profile change. Google Drive and OneDrive use a publisher-configured OAuth client ID and sign-in button, with a manually issued access token under Advanced settings. S3 prefix, temporary session token remain advanced options. Saved connection profile schema and reading identity remain unchanged.
 
 | Connection | Verify before connecting |
 |---|---|
 | WebDAV Basic / anonymous | Final HTTPS collection URL, valid TLS, Basic credentials if needed, PROPFIND Depth 1 and OPTIONS CORS |
 | WebDAV Bearer | Same collection and CORS requirements; token must be valid for the target resource |
-| SMB / FTP(S) Gateway | Final HTTPS Gateway URL (not smb:// or ftp://), Gateway Basic credentials, read-only upstream and Gateway CORS |
 | S3 / R2 / MinIO | Bucket URL rather than a console URL, correct region (R2: auto), bucket list and object read permissions, required SigV4 headers and CORS |
 | Google Drive | Drive API, Web OAuth client, exact authorized JS origin and read-only consent; manual tokens need read scope |
 | OneDrive | SPA registration, exact redirect URI, delegated Files.Read permission, account drive availability, allowed preauthenticated download host |
 
 The browser cannot distinguish all TLS, CORS, redirect and network failures from an opaque fetch error. No insecure TLS override, automatic cross-origin redirect or credential-forwarding fallback is provided. Strong exposed ETag and valid size are still required for DAV/S3 file reads. Cloud connections remain full-download only. Directory and metadata requests have a 30-second connection-owned deadline; full reads have a 120-second deadline. Closing a connection or cancelling a request aborts pending list/download operations, including S3 and both cloud adapters. Existing range-reader timeout policy is unchanged. Actual provider credentials, NAS, cloud service interoperability and browser CI are required to qualify a deployment.
+
+### Stage 86 — static-only cloud sign-in
+
+SMB/FTP/FTPS and the Gateway runtime are retired. Existing Gateway profiles and their recent paths are excluded from the active profile list (not converted to DAV). Reading records are retained. Historical translation keys are retained for compatibility. Direct WebDAV requires browser-compatible CORS; no central relay is provided.
+
+Publisher setup (once per deployment): enable Google Drive API, configure consent and a Web OAuth client with authorized JavaScript origin `https://yureon.github.io`; configure an Entra SPA application with personal Microsoft accounts enabled, delegated `Files.Read`, and exact redirect `https://yureon.github.io/Munloom-Standalone/microsoft-oauth-return.html`. Set repository Actions variables `MUNLOOM_GOOGLE_CLIENT_ID` and `MUNLOOM_MICROSOFT_CLIENT_ID` to the public client IDs. No client secret. For other static builds use environment variables of the same names. Empty IDs disable usable interactive sign-in and produce a publisher-configuration error; manual token entry remains advanced. Google restricted Drive scope may require verification for public distribution. Users sign in and grant read-only access; the listing opens automatically. No cloud token persistence or automatic refresh.

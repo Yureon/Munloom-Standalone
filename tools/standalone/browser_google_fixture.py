@@ -61,11 +61,18 @@ def prepare_google_fixture_site(source, target):
         raise ValueError('Original bootstrap mismatch')
     shutil.copytree(source, target)
     (target / loader).write_text(original.replace('script.src=GOOGLE_GIS;', "script.src=new URL('./" + SDK_NAME + "',import.meta.url).href;"), encoding='utf-8')
+    if 'oauth-config.mjs' in files:
+        (target/'oauth-config.mjs').write_text("export function cloudClientId(kind){if(kind==='google')return '123456-fixture.apps.googleusercontent.com';throw Error('Unexpected fixture provider');}\n")
     (target / SDK_NAME).write_text(GOOGLE_FIXTURE_SCRIPT, encoding='utf-8')
-    (target / 'standalone-bootstrap.js').write_text(bootstrap(paths + [SDK_NAME]), encoding='utf-8')
+    fixture_bootstrap=bootstrap(paths + [SDK_NAME])
+    if 'oauth-config.mjs' in files:
+        fixture_bootstrap=fixture_bootstrap.replace('const nativeFetch = window.fetch.bind(window);',"""const realFetch = window.fetch.bind(window);
+  const nativeFetch = (input, init) => {const u=new URL(input,location.href);if(u.origin!=='https://www.googleapis.com')return realFetch(input,init);if(new Headers(init?.headers).get('Authorization')!=='Bearer fixture-google-token')throw Error('Missing fixture authorization');if(u.pathname==='/drive/v3/files/root')return Promise.resolve(Response.json({id:'root-id',mimeType:'application/vnd.google-apps.folder'}));if(u.pathname==='/drive/v3/files')return Promise.resolve(Response.json({files:[{id:'book',name:'Fixture.txt',mimeType:'text/plain',size:'4',version:'1',parents:['root-id']}]}));throw Error('Unexpected fixture Drive request');};""")
+    (target / 'standalone-bootstrap.js').write_text(fixture_bootstrap, encoding='utf-8')
     updated = dict(files)
     for name in (loader, SDK_NAME, 'standalone-bootstrap.js'):
         updated[name] = digest((target / name).read_bytes())
+    if 'oauth-config.mjs' in files:updated['oauth-config.mjs']=digest((target/'oauth-config.mjs').read_bytes())
     updated = dict(sorted(updated.items()))
     revision = revision_for(updated)
     (target / 'standalone-assets.json').write_text(json.dumps(dict(manifest, revision=revision, files=updated), indent=2), encoding='utf-8')
