@@ -16,7 +16,13 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
  const google=provider==='google';if(!google&&provider!=='onedrive')throw Error('Invalid cloud provider');let token=credentials.bearer;
  if(!validCloudToken(token)||typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid cloud access token or profile');
  let closed=false,root='',drive='',trail=[],names=[],current='',cursor='',rows=new Set(),generation=0;
+ const life=new AbortController();
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
+ async function operation(signal,ms,fn){
+  check(signal);const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:life.signal.reason);
+  life.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(()=>own.abort(new DOMException('Cloud storage request timed out','TimeoutError')),ms);
+  try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
+ }
  async function request(url,signal,auth=true){check(signal);const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200)throw Error(`Cloud library HTTP ${response.status}`);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function json(url,signal){return JSON.parse(await (await readBoundedBlob(await request(url,signal),4*1024**2,signal)).text());}
  function query(url,values){const u=new URL(url);for(const [k,v] of Object.entries(values))u.searchParams.set(k,v);return u.href;}
@@ -30,7 +36,8 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   const size=typeof r.size==='string'&&/^\d{1,12}$/.test(r.size)?Number(r.size):r.size,revision=google?r.version:r.eTag;
   return {key:r.id,name:r.name,folder:false,size:Number.isSafeInteger(size)?size:null,revision,readable:Number.isSafeInteger(size)&&size>0&&size<=sourceLimit(r.name)&&typeof revision==='string'&&revision.length<=512&&!!revision&&(google?/^\d+$/.test(revision):/^"[\x21\x23-\x7e]{1,510}"$/.test(revision)),parent};
  }
- async function listInternal({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
+ function listInternal(args={},walk=null){return operation(args.signal,30000,signal=>listCore({...args,signal},walk));}
+ async function listCore({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
   check(signal);const gen=++generation;await init(signal);if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');let target=current,stack=[...trail],labels=[...names],page='';
   if(reset){stack=[];labels=[];target=root;}else if(folder){const prior=walk?.get(folder);if(!(walk?prior:rows.has(folder))||!folder.folder)throw Error('Unknown cloud folder');if(prior){stack=[...prior.stack];labels=[...prior.labels];}target=folder.key;stack.push(target);labels.push(folder.name);}else if(up){stack.pop();labels.pop();target=stack.at(-1)||root;}else if(next){if(!cursor)throw Error('No further cloud page');page=cursor;}
   const endpoint=google?GOOGLE:itemUrl(target)+'/children';let url;
@@ -45,7 +52,8 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
  // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
  function list(args){return listInternal(args);}
  function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
- async function readStable(item,{signal}={}){
+ function readStable(item,{signal}={}){return operation(signal,120000,active=>readCore(item,{signal:active}));}
+ async function readCore(item,{signal}={}){
   check(signal);if(!rows.has(item)||item.folder||!item.readable)throw Error('Cloud file unavailable');const gen=generation,url=itemUrl(item.key),fields=google?gFields:mFields+',@microsoft.graph.downloadUrl';
   const metadata=()=>json(query(url,google?{fields}:{'$select':fields}),signal);
   const verify=r=>{const e=entry(r,item.parent);if(!e||e.folder||!e.readable||e.key!==item.key||e.name!==item.name||e.size!==item.size||e.revision!==item.revision)throw Error('Cloud file changed; refresh the listing');};
@@ -55,5 +63,5 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   const stable=await remoteToken('snapshot',url,hash,file.size,JSON.stringify([identityScope,root,drive]));check(signal);if(gen!==generation)throw Error('Cloud listing superseded');return {file,token:stable};
  }
  async function changes(signal){check(signal);await init(signal);return createCloudChanges({provider,root,drive,json,signal});}
- return Object.freeze({list,beginTraversal,async captureChangeMarker(signal){return (await changes(signal)).capture();},async checkChangeMarker(marker,signal){return (await changes(signal)).check(marker);},readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){closed=true;generation++;token='';rows.clear();trail=[];cursor='';}});
+ return Object.freeze({list,beginTraversal,async captureChangeMarker(signal){return operation(signal,30000,async active=>(await changes(active)).capture());},async checkChangeMarker(marker,signal){return operation(signal,30000,async active=>(await changes(active)).check(marker));},readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){if(closed)return;closed=true;life.abort();generation++;token='';rows.clear();trail=[];cursor='';}});
 }

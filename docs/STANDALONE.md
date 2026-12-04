@@ -47,7 +47,7 @@ Configure equivalent CORS on R2/MinIO. Require atomic `If-None-Match: *` for new
 
 ### Read-only remote library (WebDAV / S3-compatible)
 
-Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the external HTTPS collection/bucket root URL ending in `/` (direct WebDAV also accepts a missing final slash and normalizes it locally); an S3 starting prefix, if specified, must also end in `/`. Explicit consent is required before the first network request. Examples:
+Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the provider-specific external HTTPS collection, Gateway or bucket root URL. A missing final slash is normalized locally for remote library connections, including an optional S3 starting prefix. Low-level backup object URL validation is unchanged. Explicit consent is required before the first network request. Examples:
 
 - WebDAV: `https://nas.example.net/dav/novels/` (use a dedicated read-only account).
 - AWS: `https://my-bucket.s3.us-east-1.amazonaws.com/`, region `us-east-1`, prefix `novels/`.
@@ -1245,3 +1245,18 @@ curl -sS -D - -o /dev/null -X OPTIONS \
 ```
 
 Expect a 2xx response with the configured `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` including `PROPFIND`, and `Access-Control-Allow-Headers` explicitly including `Authorization`, `Content-Type`, `Depth`. OPTIONS must not redirect or demand credentials. Actual responses (including errors) also need the matching origin header. Reading requires GET and `If-Match`; range reads additionally require `Range` and exposed `ETag`, `Content-Range`, `Content-Encoding` when present, and `Retry-After` when used. A readable file still requires a strong ETag, bounded size and enforced conditional reads. Do not globally disable CORS, TLS validation, or authentication. Digest/NTLM/cookie-only authentication is not implemented by this direct adapter. Browser errors may conflate network, TLS, CORS, and redirect failures. Check DevTools Network/Console; never share Authorization headers or passwords. If the DAV endpoint cannot support browser CORS, configure a dedicated read-only reverse proxy with the appropriate exact-origin policy, or use the existing SMB/FTP(S) Gateway if the same files are available via those protocols. The bundled Gateway does not accept a WebDAV upstream in this stage.
+
+### Remote library connection checks (Stage 84)
+
+Each of the six connection choices owns dedicated form controls. Only the current provider is submitted; credentials are cleared on provider/profile change. Google Drive and OneDrive use their own OAuth client ID and sign-in button, with a manually issued access token under Advanced settings. S3 prefix, temporary session token and Gateway snapshot opt-in remain advanced options. Saved connection profile schema and reading identity remain unchanged.
+
+| Connection | Verify before connecting |
+|---|---|
+| WebDAV Basic / anonymous | Final HTTPS collection URL, valid TLS, Basic credentials if needed, PROPFIND Depth 1 and OPTIONS CORS |
+| WebDAV Bearer | Same collection and CORS requirements; token must be valid for the target resource |
+| SMB / FTP(S) Gateway | Final HTTPS Gateway URL (not smb:// or ftp://), Gateway Basic credentials, read-only upstream and Gateway CORS |
+| S3 / R2 / MinIO | Bucket URL rather than a console URL, correct region (R2: auto), bucket list and object read permissions, required SigV4 headers and CORS |
+| Google Drive | Drive API, Web OAuth client, exact authorized JS origin and read-only consent; manual tokens need read scope |
+| OneDrive | SPA registration, exact redirect URI, delegated Files.Read permission, account drive availability, allowed preauthenticated download host |
+
+The browser cannot distinguish all TLS, CORS, redirect and network failures from an opaque fetch error. No insecure TLS override, automatic cross-origin redirect or credential-forwarding fallback is provided. Strong exposed ETag and valid size are still required for DAV/S3 file reads. Cloud connections remain full-download only. Directory and metadata requests have a 30-second connection-owned deadline; full reads have a 120-second deadline. Closing a connection or cancelling a request aborts pending list/download operations, including S3 and both cloud adapters. Existing range-reader timeout policy is unchanged. Actual provider credentials, NAS, cloud service interoperability and browser CI are required to qualify a deployment.

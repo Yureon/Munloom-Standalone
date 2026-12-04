@@ -91,6 +91,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # confirm optional fields stay collapsed but remain reachable.
             for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('dav-gateway',{'endpoint','user','secret'}),('s3',{'endpoint','user','secret','region'}),('google',{'googleId'}),('onedrive',{'microsoftId'})]:
                 provider.select_option(kind)
+                # Each provider owns separate DOM controls, even if the semantic role is shared.
+                active=remote_empty.evaluate('''d=>[...d.querySelectorAll('[data-remote-provider-field]:not([hidden])')].map(e=>e.dataset.remoteProviderField)''')
+                assert active and all(v.startswith(kind+':') for v in active),(kind,active)
+                assert all(remote_empty.locator(f'[data-remote-provider-field="{v}"]').count()==1 for v in active)
+                if kind in ('dav-bearer','dav-gateway','s3'):
+                    assert remote_empty.locator('[data-remote-endpoint]').input_value()=='',kind
+                assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
                 actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
                 assert {k for k,v in actual.items() if v}==expected,(kind,actual)
                 # The shared rhythm must be measurable, not only declared in CSS.

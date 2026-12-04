@@ -1,7 +1,7 @@
-import {normalizeDavCollection} from './remote-profiles.mjs';
+import {normalizeRemoteEndpoint,normalizeS3Prefix} from './remote-profiles.mjs';
 import {createTraversal} from './remote-traversal.mjs';
 // Read-only remote catalog. No durable credentials, writes, or background requests.
-import {s3BucketUrl,s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
+import {s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
 import {readBoundedBlob} from './remote-crypto.mjs';
 import {remoteToken,createRangeReader,isRangeSource} from './remote-range.mjs';
 import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
@@ -23,7 +23,7 @@ function xmlRoot(xml,name,ns,parseXml){
 const defaultXml=xml=>new DOMParser().parseFromString(xml,'application/xml');
 export function parseS3List(xml,prefix,parseXml=defaultXml){
  const root=xmlRoot(xml,'ListBucketResult',S3_NS,parseXml);
- if(text(root,'EncodingType',S3_NS)!=='url'||decode(text(root,'Prefix',S3_NS))!==prefix)throw Error('Unexpected S3 listing prefix or encoding');
+ if(text(root,'EncodingType',S3_NS).trim()!=='url'||decode(text(root,'Prefix',S3_NS))!==prefix)throw Error('Unexpected S3 listing prefix or encoding');
  const entries=[],seen=new Set();
  function add(key,folder,node){
   if(!key.startsWith(prefix))throw Error('S3 response escaped the requested prefix');
@@ -31,12 +31,12 @@ export function parseS3List(xml,prefix,parseXml=defaultXml){
   const name=folder?rest.slice(0,-1):rest;if(!safeSegment(name)||folder&&!rest.endsWith('/'))return;
   try{s3KeyPath(folder?key.slice(0,-1):key);}catch{return;}
   if(seen.has(key))throw Error('Duplicate S3 listing key');seen.add(key);
-  if(folder)entries.push({key,name,folder:true});else if(isDirectSource(name))entries.push({key,name,folder:false,size:sizeValue(text(node,'Size',S3_NS)),etag:text(node,'ETag',S3_NS)});
+  if(folder)entries.push({key,name,folder:true});else if(isDirectSource(name))entries.push({key,name,folder:false,size:sizeValue(text(node,'Size',S3_NS).trim()),etag:text(node,'ETag',S3_NS).trim()});
  }
  for(const node of children(root,'CommonPrefixes',S3_NS))add(decode(text(node,'Prefix',S3_NS)),true,node);
  for(const node of children(root,'Contents',S3_NS))add(decode(text(node,'Key',S3_NS)),false,node);
  if(root.children.length>410||entries.length>200)throw Error('S3 listing exceeds page limit');
- const truncated=text(root,'IsTruncated',S3_NS);if(!['true','false'].includes(truncated))throw Error('Invalid S3 pagination');
+ const truncated=text(root,'IsTruncated',S3_NS).trim();if(!['true','false'].includes(truncated))throw Error('Invalid S3 pagination');
  const next=truncated==='true'?text(root,'NextContinuationToken',S3_NS):'';
  if(truncated==='true'&&(!next||next.length>4096||/[\x00-\x1f\x7f]/.test(next)))throw Error('Missing S3 continuation token');return {entries,next};
 }
@@ -77,16 +77,16 @@ function davHeaders({username='',password='',bearer=''}){
 }
 export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},origin,parseXml=defaultXml,identityScope='',snapshotRange=false },fetcher){
  const s3=provider==='s3',gateway=provider==='dav-gateway';if(!s3&&!gateway&&provider!=='dav')throw Error('Unsupported remote library provider');
- const base=s3?s3BucketUrl(endpoint,origin):davUrl(gateway?endpoint:normalizeDavCollection(endpoint,origin).href,origin,undefined,true);
+ const normalized=normalizeRemoteEndpoint(s3?'s3':gateway?'dav-gateway':'dav-basic',endpoint,origin);const base=s3?normalized:davUrl(normalized.href,origin,undefined,true);
  // Root is scoped to the user-selected collection or bucket prefix.
- if(s3&&prefix){if(!prefix.endsWith('/'))throw Error('S3 prefix must end in /');s3KeyPath(prefix.slice(0,-1));}
+ if(s3)prefix=normalizeS3Prefix(prefix);
  if(!s3&&prefix)throw Error('WebDAV does not use an S3 prefix');
  if(typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid reading profile');
  if(gateway&&(!credentials.username?.trim()||!credentials.password||credentials.bearer))throw Error('Gateway Basic authentication required');
  const auth=s3?validateS3Credentials(credentials):davHeaders(credentials),rootKey=s3?prefix:base.href;
  const scope=gateway?JSON.stringify([credentials.username,identityScope]):identityScope||(!s3?credentials.username||'':'');
  let closed=false,current=rootKey,cursor='',generation=0,entries=new Set(),folders=[rootKey],range=null;
- const davLife=!s3?new AbortController():null;
+ const davLife=new AbortController();
  const snapshots=gateway&&snapshotRange===true;
  const leaseEndpoint=new URL('/.munloom-snapshot/v1/leases',base.origin).href;
  let opening=false,lease=null;
@@ -95,7 +95,7 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
 
  // Keep the deadline and disconnect signal alive through body consumption.
  async function davOperation(signal,ms,fn){
-  if(!davLife)return fn(signal);check(signal);
+  check(signal);
   const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:davLife.signal.reason);
   davLife.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});
   const timer=setTimeout(()=>own.abort(new DOMException('Remote storage request timed out','TimeoutError')),ms);

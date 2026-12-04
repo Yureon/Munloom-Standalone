@@ -14,7 +14,8 @@ assert.equal(normalizeDavCollection('https://nas.invalid/한 글',origin).href,'
 const profile={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',provider:'dav-basic',label:'NAS',scope:'reader',endpoint:endpoint.slice(0,-1)};
 assert.equal(normalizeProfile(profile,origin).endpoint,endpoint);
 assert.equal(normalizeProfile({...profile,provider:'dav-bearer'},origin).endpoint,endpoint);
-for(const provider of ['s3','dav-gateway'])assert.throws(()=>normalizeProfile({...profile,provider},origin));
+assert.equal(normalizeProfile({...profile,provider:'dav-gateway'},origin).endpoint,endpoint);
+assert.equal(normalizeProfile({...profile,provider:'s3',prefix:'',region:'us-east-1'},origin).endpoint,endpoint);
 for(const url of ['http://nas.invalid/books','https://app.invalid/books','https://user:pw@nas.invalid/books','https://nas.invalid/books?q=x','https://nas.invalid/books#x','https://nas.invalid/a%2Fb','https://nas.invalid/a%5Cb','https://nas.invalid/a//b','https://nas.invalid/a%zz'])assert.throws(()=>normalizeDavCollection(url,origin));
 const tree=root(row('/books',true),row(' /books/한%20글.txt '),row('/books/sub',true),row('https://other.invalid/books/foreign.txt'));
 const parsed=parseDavList('fixture',endpoint,origin,parse(tree));assert.deepEqual(parsed.entries.map(x=>x.name),['한 글.txt','sub']);assert.equal(parsed.entries[0].size,4);assert.equal(parsed.entries[0].etag,'"v1"');assert.equal(parsed.entries[1].key,endpoint+'sub/');
