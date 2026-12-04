@@ -634,6 +634,33 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('window.__stage34Closed')==1
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
             print(json.dumps({'phase':'stage34-remote-dialog','browser':args.browser,'fixtureOnly':True,'credentialsCleared':True}),flush=True)
+            # Stage 75: production DAV adapter and real UI; mock HTTP transport only.
+            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary}=await import(base+'remote-library.mjs');const host=document.createElement('div');host.id='stage75-gateway-fixture';document.body.append(host);window.__stage75Calls=0;installRemoteLibrary(host,{}, {createSession:async config=>{if(config.provider!=='dav-gateway'||config.endpoint!=='https://fixture.invalid/gateway/'||config.credentials?.username!=='reader'||config.credentials?.password!=='gateway-fixture-password')throw Error('wrong gateway connection input');return createRemoteLibrary({...config,origin:location.origin},async (url,init)=>{if(init.method!=='PROPFIND'||new URL(url).pathname!=='/gateway/'||!init.headers.has('authorization'))throw Error('unexpected gateway request');window.__stage75Calls++;return new Response('<D:multistatus xmlns:D="DAV:"><D:response><D:href>/gateway/Fixture.txt</D:href><D:propstat><D:prop><D:resourcetype/><D:getcontentlength>20</D:getcontentlength><D:getetag>"fixture"</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>',{status:207});});}});}""",base)
+            page.locator('#stage75-gateway-fixture button').click()
+            gateway_fixture=page.locator('.standalone-remote-library[open]')
+            gateway_provider=gateway_fixture.locator('select:has(option[value=dav-gateway])')
+            gateway_provider.select_option('dav-gateway')
+            assert gateway_fixture.locator('[data-remote-gateway-note]').is_visible()
+            gateway_provider.select_option('dav-basic')
+            assert gateway_fixture.locator('[data-remote-gateway-note]').is_hidden()
+            gateway_provider.select_option('dav-gateway')
+            enter_text(gateway_fixture.locator('[data-remote-endpoint]'),'https://fixture.invalid/gateway/')
+            enter_text(gateway_fixture.locator('[data-remote-user]'),'reader')
+            enter_text(gateway_fixture.locator('[data-remote-secret]'),'gateway-fixture-password')
+            page.once('dialog',lambda dialog:dialog.accept())
+            gateway_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
+            wait_condition(page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
+            assert gateway_fixture.locator('[data-remote-secret]').input_value()==''
+            gateway_fixture.locator('[data-remote-entry-menu]').click()
+            assert gateway_fixture.locator('[data-unified-action=open]').is_visible()
+            assert gateway_fixture.locator('[data-unified-action=range]').count()==0
+            page.keyboard.press('Escape')
+            gateway_fixture.get_by_role('button',name=re.compile(r'^(연결 해제|Disconnect)$')).click()
+            gateway_fixture.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            gateway_fixture.wait_for(state='detached',timeout=10000)
+            assert page.evaluate('window.__stage75Calls')==1
+            page.evaluate('document.querySelector("#stage75-gateway-fixture").remove();delete window.__stage75Calls')
+            print(json.dumps({'phase':'stage75-gateway-dialog','browser':args.browser,'fixtureOnly':True,'gatewayNote':True,'rangeDisabled':True,'credentialsCleared':True}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
             # then open the reconnect dialog without contacting any provider.
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})

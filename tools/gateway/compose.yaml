@@ -1,0 +1,37 @@
+# Independent optional service; no dependency from Munloom or its static app.
+services:
+  gateway:
+    image: rclone/rclone:1.75.2
+    restart: unless-stopped
+    user: '${GATEWAY_UID:?Set GATEWAY_UID}:${GATEWAY_GID:?Set GATEWAY_GID}'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp:rw,noexec,nosuid,nodev,size=32m]
+    ports:
+      - '127.0.0.1:${GATEWAY_PORT:-18081}:8080'
+    volumes:
+      - './secrets:/config/rclone:ro'
+    command:
+      - serve
+      - webdav
+      - '${GATEWAY_REMOTE:?Set a configured remote and restricted root}'
+      - --config=/config/rclone/rclone.conf
+      - --htpasswd=/config/rclone/htpasswd
+      - --addr=:8080
+      - --read-only
+      - --disable-zip
+      - --disable-dir-list
+      - --etag-hash=auto
+      - --allow-origin=${MUNLOOM_ORIGIN:?Set exact HTTPS origin}
+      - '--response-header=Access-Control-Expose-Headers: Content-Range, Accept-Ranges, ETag, Last-Modified, Content-Encoding'
+      - '--response-header=Cache-Control: private, no-store'
+      - --vfs-cache-mode=off
+      - --dir-cache-time=0s
+      - --poll-interval=0
+      - --buffer-size=4MiB
+      - --log-level=NOTICE
+      - --server-read-timeout=30s
+      - --server-write-timeout=10m
+    mem_limit: 256m
+    pids_limit: 128

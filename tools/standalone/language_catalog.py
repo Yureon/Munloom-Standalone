@@ -116,11 +116,20 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  smart69=json.loads((HERE/'stage69-labels.json').read_text())
  if set(smart69['locales'])!=set(legacy) or any(set(row)!=set(smart69['source']) for row in smart69['locales'].values()):raise ValueError('stage69 smart shelf consent coverage mismatch')
  if any(english.get(k)!=v for k,v in smart69['source'].items()):raise ValueError('stage69 smart shelf consent wording changed')
+ gateway75=json.loads((HERE/'stage75-labels.json').read_text())
+ if set(gateway75['locales'])!=set(legacy) or len(gateway75['source'])!=1 or any(set(row)!=set(gateway75['source']) for row in gateway75['locales'].values()):raise ValueError('stage75 Gateway coverage mismatch')
+ if any(english.get(k)!=v for k,v in gateway75['source'].items()):raise ValueError('stage75 Gateway wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in gateway75['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   if value.count('Gateway')<2:raise ValueError('stage75 Gateway identifier drift '+code)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage75 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in smart69['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)

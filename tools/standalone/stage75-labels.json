@@ -1,0 +1,76 @@
+{
+  "source": {
+    "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Experimental connection. Use an administrator-qualified read-only HTTPS Gateway URL and Gateway credentials. Range reading is not yet supported."
+  },
+  "locales": {
+    "ar": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "اتصال تجريبي. استخدم عنوان URL لبوابة Gateway للقراءة فقط عبر HTTPS تحقّق منها المسؤول، وبيانات اعتماد Gateway. القراءة الجزئية غير مدعومة بعد."
+    },
+    "cs": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Experimentální připojení. Použijte URL HTTPS Gateway pouze pro čtení ověřenou správcem a přihlašovací údaje Gateway. Částečné čtení zatím není podporováno."
+    },
+    "de": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Experimentelle Verbindung. Verwenden Sie eine vom Administrator geprüfte schreibgeschützte HTTPS Gateway URL und die Gateway Zugangsdaten. Teilweises Lesen wird noch nicht unterstützt."
+    },
+    "el": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Πειραματική σύνδεση. Χρησιμοποιήστε ένα URL HTTPS Gateway μόνο για ανάγνωση, ελεγμένο από διαχειριστή, και τα διαπιστευτήρια Gateway. Η μερική ανάγνωση δεν υποστηρίζεται ακόμη."
+    },
+    "es": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Conexión experimental. Usa una URL de Gateway HTTPS de solo lectura validada por el administrador y las credenciales de Gateway. La lectura parcial aún no es compatible."
+    },
+    "fr": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Connexion expérimentale. Utilisez une URL de Gateway HTTPS en lecture seule validée par un administrateur et les identifiants de Gateway. La lecture partielle n’est pas encore prise en charge."
+    },
+    "hi": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "प्रायोगिक कनेक्शन। व्यवस्थापक द्वारा सत्यापित केवल-पढ़ने योग्य HTTPS Gateway URL और Gateway क्रेडेंशियल का उपयोग करें। आंशिक पठन अभी समर्थित नहीं है।"
+    },
+    "id": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Koneksi eksperimental. Gunakan URL HTTPS Gateway hanya baca yang telah diverifikasi administrator serta kredensial Gateway. Pembacaan sebagian belum didukung."
+    },
+    "it": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Connessione sperimentale. Usa un URL HTTPS Gateway di sola lettura verificato dall’amministratore e le credenziali Gateway. La lettura parziale non è ancora supportata."
+    },
+    "ja": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "実験的な接続です。管理者が検証した読み取り専用の HTTPS Gateway URL と Gateway の認証情報を使用してください。部分読み込みはまだ対応していません。"
+    },
+    "ms": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Sambungan eksperimen. Gunakan URL HTTPS Gateway baca sahaja yang disahkan pentadbir serta kelayakan Gateway. Bacaan separa belum disokong."
+    },
+    "nl": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Experimentele verbinding. Gebruik een door de beheerder gevalideerde alleen-lezen HTTPS Gateway URL en Gateway inloggegevens. Gedeeltelijk lezen wordt nog niet ondersteund."
+    },
+    "pl": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Połączenie eksperymentalne. Użyj zweryfikowanego przez administratora adresu URL HTTPS Gateway tylko do odczytu oraz danych logowania Gateway. Odczyt częściowy nie jest jeszcze obsługiwany."
+    },
+    "pt-br": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Conexão experimental. Use uma URL de Gateway HTTPS somente leitura validada pelo administrador e as credenciais do Gateway. A leitura parcial ainda não é compatível."
+    },
+    "ro": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Conexiune experimentală. Folosește un URL HTTPS Gateway doar pentru citire, validat de administrator, și acreditările Gateway. Citirea parțială nu este încă acceptată."
+    },
+    "ru": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Экспериментальное подключение. Используйте проверенный администратором URL HTTPS Gateway только для чтения и учётные данные Gateway. Частичное чтение пока не поддерживается."
+    },
+    "sv": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Experimentell anslutning. Använd en administratörsverifierad skrivskyddad HTTPS Gateway URL och Gateway inloggningsuppgifter. Partiell läsning stöds ännu inte."
+    },
+    "th": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "การเชื่อมต่อแบบทดลอง ใช้ URL ของ HTTPS Gateway แบบอ่านอย่างเดียวที่ผู้ดูแลระบบตรวจสอบแล้ว และข้อมูลรับรอง Gateway ยังไม่รองรับการอ่านบางส่วน"
+    },
+    "tr": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Deneysel bağlantı. Yönetici tarafından doğrulanmış salt okunur HTTPS Gateway URL adresini ve Gateway kimlik bilgilerini kullanın. Kısmi okuma henüz desteklenmiyor."
+    },
+    "uk": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Експериментальне підключення. Використовуйте перевірену адміністратором URL HTTPS Gateway лише для читання та облікові дані Gateway. Часткове читання поки не підтримується."
+    },
+    "vi": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "Kết nối thử nghiệm. Sử dụng URL HTTPS Gateway chỉ đọc đã được quản trị viên xác minh và thông tin xác thực Gateway. Chưa hỗ trợ đọc từng phần."
+    },
+    "zh-cn": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "实验性连接。请使用经管理员验证的只读 HTTPS Gateway URL 和 Gateway 凭据。暂不支持分段读取。"
+    },
+    "zh-tw": {
+      "실험적 연결입니다. 관리자가 검증한 읽기 전용 HTTPS Gateway 주소와 Gateway 계정을 사용하세요. 부분 읽기는 아직 지원하지 않습니다.": "實驗性連線。請使用經管理員驗證的唯讀 HTTPS Gateway URL 和 Gateway 憑證。暫不支援分段讀取。"
+    }
+  }
+}

@@ -1201,3 +1201,31 @@ Design references: https://developer.chrome.com/docs/iwa/direct-sockets ;
 https://rclone.org/smb/ ; https://rclone.org/ftp/ ;
 https://rclone.org/commands/rclone_serve_webdav/ . This is a planned feature,
 not a new protocol implementation in Stage 74.
+
+### Stage 75 — experimental optional Gateway
+
+The optional `tools/gateway/` service uses a fixed, administrator-selected
+SMB or FTP(S) remote/root, read-only rclone WebDAV, separate Basic credentials,
+loopback binding and an exact HTTPS app origin. The existing remote browser
+has an experimental Gateway choice; it maps to the DAV transport, existing
+item action panel, profile/metadata-index/transfer model and full-download
+snapshot identity. Gateway credentials are required, never stored in profiles,
+and the snapshot identity incorporates the Gateway username as well as the
+reading scope. Existing DAV and S3 range behavior is unchanged. Gateway range
+operations are rejected by the transport and hidden by the existing capability
+UI; imported Gateway recent entries cannot specify range mode. No new reader,
+service worker policy, server route or required service has been introduced.
+
+The Gateway administrator must qualify a disposable, immutable root using
+`tools/gateway/probe.py` and the deployment instructions in that directory.
+A quoted rclone ETag can be metadata-derived; do not treat that as proof of
+content revision stability. Actual SMB/FTP/FTPS and three-browser qualification,
+mutation denial and mutable-root revision tests are outstanding. This is an
+experimental candidate, not a functional provider certification. Do not use
+ordinary DAV to bypass the Gateway range guard.
+
+### Stage 76 — Gateway qualification and session cancellation
+
+- Added a separate live Gateway Actions workflow with disposable Samba, FTP and explicit FTPS fixtures. See `tools/gateway/README.md` for the local command and interpretation of core vs diagnostic results. Static Pages and existing server runtime are independent of the optional Gateway.
+- Gateway listings and full downloads now bind both caller cancellation and session close to the underlying network request, including body consumption (30 s listing / 120 s download). Failed reads may be retried explicitly; revision and size checks are unchanged.
+- Range remains disabled for `dav-gateway` regardless of fixture diagnostic results. A same-size/same-mtime replacement and actual revision stability need backend qualification before any future range design.

@@ -66,3 +66,7 @@ extensions/metadata-login-helper/
 /docker-compose.override.yaml
 /compose.override.yml
 /compose.override.yaml
+
+# Optional Gateway administrator secrets
+tools/gateway/secrets/
+tools/gateway/.env

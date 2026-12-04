@@ -71,21 +71,32 @@ function davHeaders({username='',password='',bearer=''}){
  const h=new Headers();if(bearer)h.set('Authorization','Bearer '+bearer);else if(username||password)h.set('Authorization','Basic '+btoa(Array.from(new TextEncoder().encode(username+':'+password),v=>String.fromCharCode(v)).join('')));return h;
 }
 export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},origin,parseXml=defaultXml,identityScope='' },fetcher){
- const s3=provider==='s3';if(!s3&&provider!=='dav')throw Error('Unsupported remote library provider');
+ const s3=provider==='s3',gateway=provider==='dav-gateway';if(!s3&&!gateway&&provider!=='dav')throw Error('Unsupported remote library provider');
  const base=s3?s3BucketUrl(endpoint,origin):davUrl(endpoint,origin,undefined,true);
  // Root is scoped to the user-selected collection or bucket prefix.
  if(s3&&prefix){if(!prefix.endsWith('/'))throw Error('S3 prefix must end in /');s3KeyPath(prefix.slice(0,-1));}
  if(!s3&&prefix)throw Error('WebDAV does not use an S3 prefix');
  if(typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid reading profile');
+ if(gateway&&(!credentials.username?.trim()||!credentials.password||credentials.bearer))throw Error('Gateway Basic authentication required');
  const auth=s3?validateS3Credentials(credentials):davHeaders(credentials),rootKey=s3?prefix:base.href;
- const scope=identityScope||(!s3?credentials.username||'':'');
+ const scope=gateway?JSON.stringify([credentials.username,identityScope]):identityScope||(!s3?credentials.username||'':'');
  let closed=false,current=rootKey,cursor='',generation=0,entries=new Set(),folders=[rootKey],range=null;
+ const gatewayLife=gateway?new AbortController():null;
+ // Keep the deadline and disconnect signal alive through body consumption.
+ async function gatewayOperation(signal,ms,fn){
+  if(!gatewayLife)return fn(signal);check(signal);
+  const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:gatewayLife.signal.reason);
+  gatewayLife.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(()=>own.abort(new DOMException('Gateway request timed out','TimeoutError')),ms);
+  try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);gatewayLife.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
+ }
  const objectUrl=entry=>s3?base.href+s3KeyPath(entry.key):entry.key;
- function close(){if(closed)return;closed=true;generation++;entries.clear();folders=[];cursor='';range?.close();range=null;if(s3){auth.accessKey=auth.secretKey=auth.sessionToken='';}else auth.delete('authorization');}
+ function close(){if(closed)return;closed=true;gatewayLife?.abort();generation++;entries.clear();folders=[];cursor='';range?.close();range=null;if(s3){auth.accessKey=auth.secretKey=auth.sessionToken='';}else auth.delete('authorization');}
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
  async function request(url,init,signal){check(signal);const response=await fetcher(url,{...options,...init,signal});try{check(signal);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function requireStatus(response,status){if(response.status!==status){await response.body?.cancel().catch(()=>{});throw Error(`Remote library HTTP ${response.status}`);}return response;}
- async function listInternal({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
+ function listInternal(args={},walk=null){return gatewayOperation(args.signal,30000,signal=>listCore({...args,signal},walk));}
+ async function listCore({folder=null,next=false,up=false,root:reset=false,signal}={},walk=null){
   check(signal);if(range)throw Error('Close remote reader before navigation');const gen=++generation;let trail=[...folders],target=current,pageCursor='';
   if([!!folder,!!next,!!up,!!reset].filter(Boolean).length>1)throw Error('Invalid navigation');
   if(reset){trail=[rootKey];target=rootKey;}else if(folder){const prior=walk?.get(folder);if(!(walk?prior:entries.has(folder))||!folder.folder)throw Error('Unknown remote folder');if(prior)trail=[...prior];target=folder.key;trail.push(target);}
@@ -100,7 +111,8 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
  function list(args){return listInternal(args);}
  function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
- async function read(entry,{signal}={}){
+ function read(entry,{signal}={}){return gatewayOperation(signal,120000,active=>readCore(entry,{signal:active}));}
+ async function readCore(entry,{signal}={}){
   check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;
   const url=objectUrl(entry);let headers=new Headers({'If-Match':entry.etag});
   if(s3)headers=await signS3({url,method:'GET',headers,credentials:auth,origin,signal});else for(const [k,v] of auth)headers.set(k,v);
@@ -112,7 +124,7 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
   const gen=generation,file=await read(entry,{signal}),hash=await hashBlob(file,signal),token=await remoteToken('snapshot',objectUrl(entry),hash,file.size,scope);check(signal);if(gen!==generation||!entries.has(entry))throw Error('Remote listing superseded');return {file,token};
  }
  async function openRange(entry,{signal}={}){
-  check(signal);if(range||!entries.has(entry)||!entry.readable||!isRangeSource(entry.name))throw Error('Remote range source unavailable');
+  check(signal);if(gateway||range||!entries.has(entry)||!entry.readable||!isRangeSource(entry.name))throw Error('Remote range source unavailable');
   const gen=generation,url=objectUrl(entry),token=await remoteToken('range',url,entry.etag,entry.size,scope);check(signal);if(gen!==generation||range)throw Error('Remote listing superseded');
   range=createRangeReader({name:entry.name,size:entry.size,etag:entry.etag,token,onClose:close,request:async(start,end,signal)=>{
    let headers=new Headers({'If-Match':entry.etag,'Range':`bytes=${start}-${end-1}`});
@@ -120,5 +132,5 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
    return request(url,{method:'GET',headers},signal);
   }});return range;
  }
- return Object.freeze({list,beginTraversal,read,readStable,openRange,close,supportsRange:true});
+ return Object.freeze({list,beginTraversal,read,readStable,openRange,close,supportsRange:!gateway});
 }

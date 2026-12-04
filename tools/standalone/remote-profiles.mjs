@@ -1,5 +1,5 @@
 // Local, opt-in connection metadata. Whitelist fields, never serialize credentials.
-const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','s3','google','onedrive']);
+const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','dav-gateway','s3','google','onedrive']);
 const key='munloom-remote-profiles-v1';
 const clean=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
 export function normalizeProfile(value,origin){
@@ -12,7 +12,7 @@ export function normalizeProfile(value,origin){
 function normalizeRecent(r,profiles){if(!r||!profiles.some(p=>p.id===r.profileId)||!HEX.test(r.token)||!['range','full'].includes(r.mode)||!clean(r.name,512)||!r.name||!clean(r.key,4096)||!r.key||!Array.isArray(r.trail)||r.trail.length>32||!r.trail.every(k=>clean(k,4096)&&k)||!Number.isSafeInteger(r.at)||r.at<0)throw Error('Invalid recent remote item');
  // DAV keys contain a path, never credentials or query; cloud IDs and S3 keys
  // are opaque names and are never used directly as a network URL by reopen.
- const p=profiles.find(p=>p.id===r.profileId);if(p.provider.startsWith('dav-'))for(const k of [...r.trail,r.key]){const u=new URL(k);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.origin!==new URL(p.endpoint).origin||!u.pathname.startsWith(new URL(p.endpoint).pathname))throw Error('Invalid recent path');}
+ const p=profiles.find(p=>p.id===r.profileId);if(p.provider==='dav-gateway'&&r.mode==='range')throw Error('Gateway range reading not qualified');if(p.provider.startsWith('dav-'))for(const k of [...r.trail,r.key]){const u=new URL(k);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.origin!==new URL(p.endpoint).origin||!u.pathname.startsWith(new URL(p.endpoint).pathname))throw Error('Invalid recent path');}
  return {profileId:r.profileId,token:r.token,mode:r.mode,name:r.name,key:r.key,trail:[...r.trail],at:r.at};}
 export function createProfileStore({storage=localStorage,origin=location.origin,base=new URL('.',location.href).pathname}={}){
  const storageKey=key+':'+base;
