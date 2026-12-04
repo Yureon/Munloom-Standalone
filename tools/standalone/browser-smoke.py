@@ -610,7 +610,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage12-profile-and-checkpoint','browser':args.browser,**stage12}),flush=True)
             # Real DOMParser and common reader, but no live provider credentials/network.
             # Real browser localStorage + saved profile UI; never fill credentials.
-            profile_id=page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const s=createProfileStore();const id=crypto.randomUUID();s.save({id,label:'Fixture NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/books/',prefix:'',region:'',password:'must-not-store'});return id;}""",base)
+            profile_id=page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');const s=createProfileStore();const id=crypto.randomUUID();s.save({id,label:'Fixture NAS',provider:'dav-basic',scope:'fixture',endpoint:'https://fixture.invalid/books',prefix:'',region:'',password:'must-not-store'});return id;}""",base)
             menu_action(page,'remote')
             page.locator('.standalone-remote-library[open]').wait_for(timeout=10000)
             page.locator('[data-remote-profiles]').select_option(profile_id)
@@ -633,7 +633,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             remote_fixture=page.locator('.standalone-remote-library[open]')
             assert remote_fixture.locator('[data-remote-view=connection]').is_visible()
             assert remote_fixture.locator('[data-remote-view=browse]').is_hidden()
-            enter_text(remote_fixture.locator('[data-remote-endpoint]'), 'https://fixture.invalid/ui/')
+            enter_text(remote_fixture.locator('[data-remote-endpoint]'), 'https://fixture.invalid/ui')
             enter_text(remote_fixture.locator('[data-remote-secret]'), 'fixture-only-password')
             page.once('dialog',lambda dialog:dialog.accept())
             remote_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()

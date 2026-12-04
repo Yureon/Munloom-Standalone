@@ -2,10 +2,23 @@
 const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','dav-gateway','s3','google','onedrive']);
 const key='munloom-remote-profiles-v1';
 const clean=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
+// A collection URL may be entered without a trailing slash (native DAV clients
+// commonly accept it). Normalize locally; never follow an authenticated redirect.
+export function normalizeDavCollection(value,origin){
+ if(typeof value!=='string'||value.length>2048||/[\x00-\x1f\x7f\\]/.test(value))throw Error('Invalid WebDAV collection URL');
+ let u;try{u=new URL(value.trim());}catch{throw Error('Invalid WebDAV collection URL');}
+ if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash)throw Error('Use an external HTTPS WebDAV collection URL without credentials, query or fragment');
+ if(!u.pathname.endsWith('/'))u.pathname+='/';
+ for(const part of u.pathname==='/'?[]:u.pathname.slice(1,-1).split('/')){
+  let decoded;try{decoded=decodeURIComponent(part);}catch{throw Error('Unsupported WebDAV path');}
+  if(!decoded||decoded==='.'||decoded==='..'||/[\\/\x00-\x1f\x7f]/.test(decoded))throw Error('Unsupported WebDAV path');
+ }
+ if(u.href.length>2048)throw Error('Invalid WebDAV collection URL');return u;
+}
 export function normalizeProfile(value,origin){
  if(!value||!UUID.test(value.id)||!PROVIDERS.has(value.provider)||!clean(value.label,120)||!value.label.trim()||!clean(value.scope,128))throw Error('Invalid connection profile');
  const cloud=['google','onedrive'].includes(value.provider);let endpoint='',prefix='',region='';
- if(!cloud){const u=new URL(value.endpoint);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
+ if(!cloud){const u=['dav-basic','dav-bearer'].includes(value.provider)?normalizeDavCollection(value.endpoint,origin):new URL(value.endpoint);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
  if(value.provider==='s3'){if(!clean(value.prefix,1024)||value.prefix&&!value.prefix.endsWith('/')||!clean(value.region,63)||!/^[a-z0-9][a-z0-9-]*$/.test(value.region))throw Error('Invalid S3 profile');prefix=value.prefix;region=value.region;}}
  return {id:value.id,provider:value.provider,label:value.label.trim(),scope:value.scope,endpoint,prefix,region};
 }

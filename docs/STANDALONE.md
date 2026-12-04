@@ -47,7 +47,7 @@ Configure equivalent CORS on R2/MinIO. Require atomic `If-None-Match: *` for new
 
 ### Read-only remote library (WebDAV / S3-compatible)
 
-Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the external HTTPS collection/bucket root URL ending in `/`; an S3 starting prefix, if specified, must also end in `/`. Explicit consent is required before the first network request. Examples:
+Select **Browse remote library** in the Standalone shelf. Choose WebDAV Basic (or anonymous), WebDAV Bearer, or S3 SigV4. Enter the external HTTPS collection/bucket root URL ending in `/` (direct WebDAV also accepts a missing final slash and normalizes it locally); an S3 starting prefix, if specified, must also end in `/`. Explicit consent is required before the first network request. Examples:
 
 - WebDAV: `https://nas.example.net/dav/novels/` (use a dedicated read-only account).
 - AWS: `https://my-bucket.s3.us-east-1.amazonaws.com/`, region `us-east-1`, prefix `novels/`.
@@ -1229,3 +1229,19 @@ ordinary DAV to bypass the Gateway range guard.
 - Added a separate live Gateway Actions workflow with disposable Samba, FTP and explicit FTPS fixtures. See `tools/gateway/README.md` for the local command and interpretation of core vs diagnostic results. Static Pages and existing server runtime are independent of the optional Gateway.
 - Gateway listings and full downloads now bind both caller cancellation and session close to the underlying network request, including body consumption (30 s listing / 120 s download). Failed reads may be retried explicitly; revision and size checks are unchanged.
 - Range remains disabled for `dav-gateway` regardless of fixture diagnostic results. A same-size/same-mtime replacement and actual revision stability need backend qualification before any future range design.
+
+### Stage 83 — direct WebDAV connection troubleshooting
+
+A native client (such as RaiDrive) and a browser are not equivalent: the browser must pass CORS preflight. Direct Basic/Bearer DAV collection URLs now receive a missing final slash locally, including saved profiles. Redirects remain prohibited. HTTP, credentials in URLs, queries, fragments, encoded separators and unrelated-origin response links remain rejected. A 207 response whose paths are all outside the selected collection now reports a reverse-proxy/path mismatch rather than an empty shelf. Whitespace around XML status, size and ETag values is tolerated. The root resource, when present, must identify an accessible collection. Direct DAV listing and full download now share cancellation/deadline handling (30s listing, 120s full download).
+
+Check the exact PWA origin (scheme, host, port, no repository path) and final HTTPS collection URL. The following unauthenticated preflight does not send a password or modify storage:
+
+```sh
+curl -sS -D - -o /dev/null -X OPTIONS \
+  -H 'Origin: https://your-account.github.io' \
+  -H 'Access-Control-Request-Method: PROPFIND' \
+  -H 'Access-Control-Request-Headers: authorization,content-type,depth' \
+  'https://nas.example.net/dav/novels/'
+```
+
+Expect a 2xx response with the configured `Access-Control-Allow-Origin`, `Access-Control-Allow-Methods` including `PROPFIND`, and `Access-Control-Allow-Headers` explicitly including `Authorization`, `Content-Type`, `Depth`. OPTIONS must not redirect or demand credentials. Actual responses (including errors) also need the matching origin header. Reading requires GET and `If-Match`; range reads additionally require `Range` and exposed `ETag`, `Content-Range`, `Content-Encoding` when present, and `Retry-After` when used. A readable file still requires a strong ETag, bounded size and enforced conditional reads. Do not globally disable CORS, TLS validation, or authentication. Digest/NTLM/cookie-only authentication is not implemented by this direct adapter. Browser errors may conflate network, TLS, CORS, and redirect failures. Check DevTools Network/Console; never share Authorization headers or passwords. If the DAV endpoint cannot support browser CORS, configure a dedicated read-only reverse proxy with the appropriate exact-origin policy, or use the existing SMB/FTP(S) Gateway if the same files are available via those protocols. The bundled Gateway does not accept a WebDAV upstream in this stage.
