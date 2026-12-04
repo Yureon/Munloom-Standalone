@@ -8,7 +8,7 @@ import {s3BucketUrl} from './s3-storage.mjs';
 import {remoteOptions} from './remote-options.mjs';
 import {splitCheckpoint} from './split-checkpoint.mjs';
 import {CLOUD_SPLIT_DIRECTORY} from './cloud-split.mjs';
-import {button,tr,labelText,labelAttr,downloadFile} from './source-ui.mjs';
+import {button,tr,labelText,labelAttr,downloadFile,managementField} from './source-ui.mjs';
 const HEX=/^[a-f0-9]{64}$/;
 const objectName=/^[a-f0-9]{64}(?:\.munloom-set|\.[0-9]{4}\.munloom-part)$/;
 export function resumeDestination(target,credentials,ask){
@@ -127,10 +127,10 @@ export function installRemoteSplit(panel,{cloud=false,app}={}){
  const note=document.createElement('p');labelText(note,'먼저 로컬 분할 백업을 저장하세요. 동일한 모든 파일을 다시 선택하면 검증된 원격 조각을 건너뜁니다. 기존 원격 폴더와 조건부 파일 생성(If-None-Match)이 필요합니다. 암호화 암호를 입력하지 않으면 평문으로 전송됩니다.','Save a local split backup first. Reselect the complete identical set to skip verified remote parts. Requires an existing remote directory and conditional file creation (If-None-Match). Without a passphrase, uploads are plaintext.');
  if(cloud)labelText(note,'기존 폴더의 실제 ID와 쓰기 가능한 OAuth 토큰을 입력하세요. 동일 세트 재선택으로 재개합니다. Google Drive에서 중복 파일명이 발견되면 중단합니다. 암호가 없으면 평문으로 전송됩니다.','Enter an existing folder ID and a writable OAuth token. Reselect an identical set to resume. Duplicate Google Drive names stop the operation. Without a passphrase, uploads are plaintext.');
  const form=document.createElement('form');form.onsubmit=e=>e.preventDefault();
- function field(type,ko,en){const el=document.createElement('input');el.type=type;el.autocomplete='off';labelAttr(el,'aria-label',ko,en);labelAttr(el,'placeholder',ko,en);form.append(el);return el;}
+ function field(type,ko,en){const el=document.createElement('input');el.type=type;el.autocomplete='off';labelAttr(el,'aria-label',ko,en);labelAttr(el,'placeholder',ko,en);if(type==='file'||type==='number'){form.append(el);return el;}return managementField(form,el,ko,en);}
  let directory,options;
  if(cloud){
-  const provider=document.createElement('select');labelAttr(provider,'aria-label','클라우드 저장소','Cloud storage');for(const [v,n] of [['google','Google Drive'],['onedrive','OneDrive']]){const option=document.createElement('option');option.value=v;option.textContent=n;provider.append(option);}form.append(provider);
+  const provider=document.createElement('select');labelAttr(provider,'aria-label','클라우드 저장소','Cloud storage');for(const [v,n] of [['google','Google Drive'],['onedrive','OneDrive']]){const option=document.createElement('option');option.value=v;option.textContent=n;provider.append(option);}managementField(form,provider,'클라우드 저장소','Cloud storage');
   directory=field('text','클라우드 백업 폴더 ID','Cloud backup folder ID');directory.maxLength=512;
   const token=field('password','OAuth 액세스 토큰','OAuth access token'),phrase=field('password','백업 암호화 암호 (선택, 12자 이상)','Backup encryption passphrase (optional, 12+ characters)');token.autocomplete=phrase.autocomplete='new-password';
   options={read(){return {credentials:{provider:provider.value,folderId:directory.value.trim(),token:token.value},passphrase:phrase.value};},clear(){token.value=phrase.value='';},disable(v){for(const el of [provider,token,phrase])el.disabled=v;}};provider.onchange=()=>options.clear();

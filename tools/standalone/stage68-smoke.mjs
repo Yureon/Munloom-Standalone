@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';import fs from 'node:fs';import {pathToFileURL} from 'node:url';
+const root=path.resolve(process.argv[2]),load=n=>import(pathToFileURL(path.join(root,n)).href);
+const html=fs.readFileSync(path.join(root,'local-library.html'),'utf8'),reader=fs.readFileSync(path.join(root,'local-reader.html'),'utf8');const links=text=>[...text.matchAll(/<link\b[^>]*>/g)].map(m=>m[0]).filter(tag=>tag.includes('rel=\"stylesheet\"'));assert(links(html).at(-1).includes('/standalone.css'));assert(links(reader)[0].includes('/standalone.css'));assert(html.indexOf('Content-Security-Policy')<html.indexOf('<script'));
+const {planUnifiedFolderTree}=await load('unified-navigation.mjs');
+const {buildUnifiedFolders}=await load('unified-filters.mjs');
+const {buildUnifiedIndex,searchUnifiedIndex}=await load('unified-search.mjs');
+const k=(...parts)=>JSON.stringify(parts),id=n=>'local-'+n.toString(16).padStart(64,'0');
+const books=[{id:id(1),title:'A',folderPath:'A/One'},{id:id(2),title:'B',folderPath:'B/Two'},...Array.from({length:1800},(_,i)=>({id:id(i+3),title:`Book ${i}`,folderPath:`Large/F${i}`}))];
+const index=buildUnifiedIndex(books,[]),nodes=buildUnifiedFolders(index),rootKey=k('ordinary'),a=k('ordinary','a'),b=k('ordinary','b'),large=k('ordinary','large');
+const expanded=new Set([rootKey,a,b]);let plan=planUnifiedFolderTree(nodes,expanded);assert(plan.rows.some(r=>r.node.key===k('ordinary','a','one')&&r.depth===2));assert(plan.rows.some(r=>r.node.key===k('ordinary','b','two')));expanded.delete(a);plan=planUnifiedFolderTree(nodes,expanded);assert(!plan.rows.some(r=>r.node.key===k('ordinary','a','one')));assert(plan.rows.some(r=>r.node.key===k('ordinary','b','two')));
+expanded.add(a);expanded.add(large);const seen=[];let peak=0;for(let p=0;;p++){plan=planUnifiedFolderTree(nodes,expanded,k('ordinary','large','f1799'),p);peak=Math.max(peak,plan.rows.length);seen.push(...plan.rows.map(r=>r.node.key));if(p===plan.maxPage){assert(plan.selectedPage!==null);break;}}assert.equal(new Set(seen).size,seen.length);assert.equal(seen.length,1806);assert.equal(peak,100);assert.equal(planUnifiedFolderTree(nodes,expanded,'',99999).page,plan.maxPage);assert.equal(planUnifiedFolderTree(nodes,expanded,'',-20).page,0);
+assert.equal(searchUnifiedIndex(index,'',{browse:true,directFolder:true,folder:k('ordinary','a','one')}).total,1);assert.equal(searchUnifiedIndex(index,'',{browse:true,directFolder:true,folder:a}).total,0);assert.equal(searchUnifiedIndex(index,'',{browse:true,folder:a}).total,1);
+console.log(JSON.stringify({pass:'standalone-stage68-bounded-multibranch-tree',visibleRows:seen.length,peakMounted:peak,simultaneousBranches:true,independentCollapse:true,selectedPage:true,directFolderUnchanged:true,browser:false}));

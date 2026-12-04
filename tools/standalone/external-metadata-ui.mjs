@@ -1,4 +1,4 @@
-import {button,labelText,labelOption} from './source-ui.mjs';
+import {button,labelText,labelOption,managementDialog,managementHeader} from './source-ui.mjs';
 import {getExternalMetadata,saveExternalMetadata,externalMetadataKey} from './external-metadata.mjs';
 // Existing common label keys have complete translations. Use the same form
 // conventions as the ordinary book info editor, without importing the file.
@@ -7,7 +7,7 @@ export async function showExternalBookInfo(row,{resolve,changed}={}){
  await resolve();const original=await getExternalMetadata(key);await resolve();
  if(document.querySelector('.standalone-external-info[open]'))return;
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='standalone-folder-dialog standalone-external-info';dialog.setAttribute('aria-labelledby','external-info-title');
- const title=document.createElement('h2');title.id='external-info-title';labelText(title,'작품 정보');const originalName=document.createElement('p');originalName.dataset.userContent='';originalName.textContent=row.originalTitle||row.title;
+ const title=document.createElement('h2');managementDialog(dialog,title,'external-info-title');labelText(title,'작품 정보');const originalName=document.createElement('p');originalName.dataset.userContent='';originalName.textContent=row.originalTitle||row.title;
  const device=document.createElement('p');labelText(device,'이 브라우저 전용');const form=document.createElement('form');form.className='local-metadata-editor';
  const field=(label,input)=>{const wrapper=document.createElement('label'),caption=document.createElement('span');labelText(caption,label);wrapper.append(caption,input);form.append(wrapper);return input;};
  const input=(label,value,max)=>{const el=document.createElement('input');el.type='text';el.maxLength=max;el.value=value;return field(label,el);};
@@ -19,7 +19,7 @@ export async function showExternalBookInfo(row,{resolve,changed}={}){
  const status=document.createElement('p');status.setAttribute('role','status');const actions=document.createElement('div');actions.className='local-metadata-actions';let busy=false;
  const cancel=button('취소',undefined,()=>dialog.close());const save=button('저장',undefined,()=>{});save.type='submit';save.className='primary';
  const reset=button('초기화',undefined,()=>{name.value='';author.value='';tags.value='';rating.value='unknown';file.value='';remove.checked=!!original?.hasCover;});
- actions.append(reset,cancel,save);form.append(status,actions);dialog.append(title,originalName,device,form);document.body.append(dialog);
+ actions.append(reset,cancel,save);form.append(status,actions);dialog.append(managementHeader(title),originalName,device,form);document.body.append(dialog);
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});},{once:true});
  form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;for(const el of [save,cancel,reset])el.disabled=true;labelText(status,'저장 중…');try{
   await resolve();await saveExternalMetadata(key,{title:name.value,author:author.value,tags:tags.value.split(/[,\n]/).map(v=>v.trim()).filter(Boolean),rating:rating.value},{expectedRevision:original?.revision??null,cover:remove.checked?undefined:file.files?.[0],removeCover:remove.checked});

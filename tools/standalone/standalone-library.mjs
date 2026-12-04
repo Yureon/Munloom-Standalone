@@ -1,12 +1,17 @@
 import {syncLibraryShelfChromeRuntime} from './scripts/rebuild/features/library-shelf-runtime.mjs';
 import {watchBackupJobs,dismissBackupJob} from './backup-jobs.mjs';
-import {button} from './source-ui.mjs';
+import {button,managementDialog} from './source-ui.mjs';
 import {deferTools} from './shelf-tools.mjs';
 import {installRemoteLibrary} from './remote-library-ui.mjs';
 import {installUnifiedSearch,installRecentRemote} from './unified-search.mjs';
 import {installSourceUi,tr,labelText,labelAttr} from './source-ui.mjs';
 import {installFolderBrowser} from './folder-browser.mjs';
 import {mountShelfEntry} from './shelf-entry.mjs';
+// Move exactly one live registration block, not clones of file pickers.
+export function attachRegistrationBlock(group,controls,home){
+ group.hidden=!controls.querySelector('button');group.append(controls);
+ return ()=>{if(controls.parentElement===group)home.after(controls);};
+}
 // The common importer owns copied-file imports, including the TXT read shortcut.
 export function installStandaloneLibrary(app){
   const anchor=document.getElementById('library-shelf-summary');
@@ -17,7 +22,7 @@ export function installStandaloneLibrary(app){
   const toggle=document.createElement('header');toggle.className='standalone-workspace-head';
   const hint=document.createElement('span');hint.className='standalone-workspace-job';hint.hidden=true;
   const panel=document.createElement('section');panel.className='standalone-tools';
-  const title=document.createElement('h2');title.id='standalone-workspace-title';labelText(title,'서재 메뉴');
+  const title=document.createElement('h2');managementDialog(drawer,title,'standalone-workspace-title');labelText(title,'서재 메뉴');
   const status=document.createElement('span');status.setAttribute('role','status');
   const importNote=document.createElement('p');labelText(importNote,'가져온 파일은 이 기기에 저장됩니다.','Imported files stay on this device.');
   const offline=document.createElement('span');offline.className='standalone-workspace-offline';offline.setAttribute('role','status');const offlineState=document.createElement('span'),updateState=document.createElement('span');offline.append(offlineState,updateState);
@@ -37,34 +42,42 @@ export function installStandaloneLibrary(app){
   // The native import dialog owns copying/importing. Move the same temporary
   // read and connection controls into it only for the lifetime of that dialog.
   const quickHome=document.createElement('div');quickHome.hidden=true;quickHome.dataset.standaloneImportHome='true';
-  const importExtras=document.createElement('section');importExtras.className='local-import-section standalone-import-extras';
+  const importExtras=document.createElement('section');importExtras.className='standalone-import-extras';
   importExtras.dataset.standaloneImportActions='true';
-  quick.classList.add('local-import-actions');importExtras.append(quick,status);quickHome.append(importExtras);document.body.append(quickHome);
+  const importGroup=(ko,en)=>{const group=document.createElement('section');group.className='local-import-section standalone-import-group';const h=document.createElement('h3');labelText(h,ko,en);group.append(h);return group;};
+  const registration=importGroup('연결 서재 및 저장 공간','Connected library & storage');registration.dataset.standaloneImportRegistration='true';
+  const temporary=importGroup('임시 읽기','Temporary read'),browse=importGroup('탐색','Browse');
+  const temporaryActions=document.createElement('div'),browseActions=document.createElement('div');temporaryActions.className=browseActions.className='local-import-actions';temporary.append(temporaryActions);browse.append(browseActions);quick.append(temporary,browse);
+  const directNote=document.createElement('p');labelText(directNote,'TXT 최대 32 MiB, EPUB·CBZ·지원 ZIP 최대 128 MiB. 대형 파일은 일반 가져오기를 사용하세요. 통합 백업에서 원본을 보존할 수 있습니다.','Direct TXT up to 32 MiB; EPUB, CBZ and supported ZIP up to 128 MiB. Use ordinary import for larger files. Portable backup can include originals.');
+  importExtras.append(registration,quick,directNote,status);quickHome.append(importExtras);document.body.append(quickHome);
   app.standaloneAttachImportActions=(importPanel,heading)=>{
     labelText(heading,'파일·폴더 가져오기','Import files & folders');
     importPanel.querySelector('.local-import-drop')?.append(importNote);
-    status.textContent='';importPanel.append(importExtras);
-    return ()=>{importNote.remove();if(importExtras.parentElement===importPanel)quickHome.append(importExtras);};
+    const drop=importPanel.querySelector('.local-import-drop');
+    const ordinaryHeading=document.createElement('h3');labelText(ordinaryHeading,'일반 서재','Local library');drop?.prepend(ordinaryHeading);
+    status.textContent='';if(app.standaloneSourceRegistrationBusy?.())labelText(status,'처리 중…','Working…');
+    const releaseRegistration=attachRegistrationBlock(registration,registrationActions,registrationHome);importPanel.append(importExtras);
+    return ()=>{ordinaryHeading.remove();importNote.remove();if(importExtras.parentElement===importPanel){releaseRegistration();quickHome.append(importExtras);for(const b of importExtras.querySelectorAll('button'))b.disabled=false;for(const b of registrationActions.querySelectorAll('button'))b.disabled=!!app.standaloneSourceRegistrationBusy?.();}};
   };
-  const libraries=document.createElement('div');libraries.className='standalone-tool-group';installSourceUi(libraries,app,{quickActions:quick,quickStatus:status});installFolderBrowser(quick,app,{status});installRemoteLibrary(quick,app);const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);
+  const libraries=document.createElement('div');libraries.className='standalone-tool-group';const {registrationActions}=installSourceUi(libraries,app,{quickActions:temporaryActions,quickStatus:status});const registrationHome=document.createComment('source registration home');registrationActions.before(registrationHome);installFolderBrowser(browseActions,app,{status});installRemoteLibrary(browseActions,app);const unified=installUnifiedSearch(libraries,app);installRecentRemote(libraries,app);
   const adult=document.getElementById('library-adult-toggle');let adultValue=adult?.getAttribute('aria-checked');
   const adultObserver=new MutationObserver(()=>{const next=adult?.getAttribute('aria-checked');if(next===adultValue)return;adultValue=next;window.dispatchEvent(new Event('munloom-adult-display-change'));});if(adult)adultObserver.observe(adult,{attributes:true,attributeFilter:['aria-checked']});
   window.addEventListener('pagehide',event=>{if(!event.persisted)adultObserver.disconnect();});
   const backup=document.createElement('details');backup.className='standalone-tool-group standalone-backup-group';backup.dataset.standaloneBackup='idle';const heading=document.createElement('summary');labelText(heading,'백업 및 기기 동기화','Backups & device sync');
   const backupStatus=document.createElement('p');backupStatus.setAttribute('role','status');backupStatus.hidden=true;backup.append(heading,backupStatus);
-  const navigation=document.createElement('div');navigation.className='standalone-backup-nav';navigation.setAttribute('role','group');labelAttr(navigation,'aria-label','백업 및 기기 동기화','Backups & device sync');
+  const navigation=document.createElement('div');navigation.className='standalone-backup-nav local-import-nav';navigation.setAttribute('role','group');labelAttr(navigation,'aria-label','백업 및 기기 동기화','Backups & device sync');
   const purposeButtons=new Map();let purpose='backup',destination='local',groups=[];
-  const destinations=document.createElement('div');destinations.className='standalone-backup-destinations';destinations.setAttribute('role','group');labelAttr(destinations,'aria-label','백업 및 기기 동기화','Backups & device sync');
+  const destinations=document.createElement('div');destinations.className='standalone-backup-destinations local-import-nav';destinations.setAttribute('role','group');labelAttr(destinations,'aria-label','백업 및 기기 동기화','Backups & device sync');
   const destinationButtons=new Map();
   for(const [key,ko,en] of [['local','로컬 백업','Local backups'],['remote','원격 백업','Remote backups']]){const b=button(ko,en,()=>choose(purpose,key));b.dataset.backupDestination=key;destinationButtons.set(key,b);destinations.append(b);}
   const help=document.createElement('p');help.className='standalone-backup-help';
   const ordinary=button('일반 서재 백업 및 복원','Ordinary library backup & restore',()=>app.standaloneOpenLocalBackup?.(ordinary));ordinary.dataset.standaloneOrdinaryBackup='true';
-  const jobs=document.createElement('section');jobs.className='standalone-job-monitor';jobs.dataset.standaloneJobs='true';jobs.hidden=true;
+  const jobs=document.createElement('section');jobs.className='standalone-job-monitor local-import-section';jobs.dataset.standaloneJobs='true';jobs.hidden=true;
   const jobTitle=document.createElement('strong');labelText(jobTitle,'작업 관리','Job management');
   const jobName=document.createElement('span');jobName.setAttribute('role','status');
   const jobProgress=document.createElement('progress');jobProgress.hidden=true;labelAttr(jobProgress,'aria-label','백업 진행률','Backup progress');
   const jobCancel=button('현재 작업 취소','Cancel current job',()=>{const job=jobState.job;if(job&&!job.signal?.aborted)job.cancel?.();renderJob();});
-  const jobOpen=button('작업 화면 열기','Open job controls',()=>{const entry=jobState.job||jobState.sync||jobState.last,owner=entry?.owner;if(!owner)return;backup.open=true;const group=owner.closest('.standalone-backup-subgroup')?.dataset.backupGroup;choose(group==='sync'?'sync':entry.purpose==='restore'?'restore':'backup',group==='remote'?'remote':'local');owner.open=true;owner.querySelector('summary')?.focus();});
+  const jobOpen=button('작업 화면 열기','Open job controls',()=>{const entry=jobState.job||jobState.sync||jobState.last,owner=entry?.owner;if(!owner)return;showWorkspaceSection('backup');labelText(title,'백업 및 기기 동기화','Backups & device sync');const group=owner.closest('.standalone-backup-subgroup')?.dataset.backupGroup;choose(group==='sync'?'sync':entry.purpose==='restore'?'restore':'backup',group==='remote'?'remote':'local');owner.open=true;owner.querySelector('summary')?.focus();});
   const syncStop=button('동기화 중단','Stop sync',()=>jobState.sync?.stop?.());
   const dismiss=button('작업 상태 닫기','Dismiss job status',dismissBackupJob);
   jobCancel.dataset.backupJobCancel='true';jobOpen.dataset.backupJobOpen='true';dismiss.dataset.backupJobDismiss='true';
@@ -109,18 +122,34 @@ export function installStandaloneLibrary(app){
   const sections={sources:libraries.querySelector('.standalone-source-panel'),recent:libraries.querySelector('[data-standalone-recent]'),backup};
   let returnFocus=null;
   const nativeList=document.getElementById('novel-list'),searchWrap=document.querySelector('.library-search-wrap'),nativeSearch=searchWrap?.querySelector('#search');
+  const pins=document.createElement('div');pins.className='standalone-smart-pins';pins.dataset.standaloneSmartPins='true';pins.hidden=true;pins.setAttribute('role','group');labelAttr(pins,'aria-label','스마트 서재');header.append(pins);app.standaloneSmartPinHost=pins;
   mountShelfEntry({app,unified,nativeList,searchWrap,nativeSearch,bulkBar:document.getElementById('library-bulk-selection-bar'),closeWorkspace:()=>{if(drawer.open){returnFocus=null;drawer.close();}},syncChrome:syncLibraryShelfChromeRuntime});
+  function showWorkspaceSection(key){
+    const selected=sections[key==='jobs'?'backup':key];
+    // Keep existing mounted controls and operation ownership, but do not show
+    // unrelated collapsed tool cards above the selected task.
+    libraries.hidden=selected===backup;
+    for(const section of Object.values(sections))if(section){section.hidden=section!==selected;section.open=section===selected;}
+    return selected;
+  }
   function openWorkspace(key,trigger,initialPurpose='backup'){
     returnFocus=trigger||document.getElementById('library-toolbar-menu-btn');
     if(!drawer.open)drawer.showModal();
     const labels={sources:'연결 서재 및 저장 공간',recent:'최근 독서 및 이어 읽기',backup:'백업 및 기기 동기화',jobs:'작업 관리'};
     labelText(title,labels[key]||'서재 메뉴');
-    if(key==='jobs'){backup.open=true;choose('jobs');jobs.scrollIntoView({block:'nearest'});jobOpen.hidden?dismissWorkspace.focus():jobOpen.focus();return;}
-    const selected=sections[key];
-    for(const section of Object.values(sections))if(section)section.open=section===selected;
+    const selected=showWorkspaceSection(key);
+    if(key==='jobs'){choose('jobs');jobs.scrollIntoView({block:'nearest'});jobOpen.hidden?dismissWorkspace.focus():jobOpen.focus();return;}
     if(selected){if(key==='backup')choose(initialPurpose,'local');selected.scrollIntoView({block:'nearest'});selected.querySelector('summary')?.focus({preventScroll:true});}
     else dismissWorkspace.focus({preventScroll:true});
   }
+  app.standaloneOpenSources=trigger=>openWorkspace('sources',trigger);
+  // Resolve the external file/permission before closing this workspace. A
+  // successful handoff opens one new surface, not a second stacked dialog.
+  app.standaloneLeaveSourceWorkspace=()=>{
+    if(!drawer.open||!sections.sources?.open||sections.sources.hidden)return undefined;
+    const trigger=returnFocus?.isConnected?returnFocus:document.getElementById('library-toolbar-menu-btn');returnFocus=null;
+    drawer.close();sections.sources.open=false;trigger?.focus({preventScroll:true});return trigger;
+  };
   drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
   function menuActions(event){
     const {list,close,trigger}=event.detail;

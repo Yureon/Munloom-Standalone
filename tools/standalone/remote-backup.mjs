@@ -4,7 +4,7 @@ import {remoteOptions} from './remote-options.mjs';
 import {encryptedTransport} from './remote-crypto.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
-import {tr,button,downloadFile,labelText} from './source-ui.mjs';
+import {tr,button,downloadFile,labelText,managementField,labelAttr} from './source-ui.mjs';
 const magic='TXT-READER-LOCAL-BACKUP/1\n';
 export async function verifyBackup(blob,signal){
  if(blob.size>LOCAL_BACKUP_MAX_BYTES||blob.size<=magic.length+64||await blob.slice(0,magic.length).text()!==magic)throw Error('Expected a single-volume Munloom backup (max 128 MiB).');
@@ -22,7 +22,7 @@ export function installRemoteBackup(panel,app){
  const section=document.createElement('details');section.className='standalone-source-panel standalone-remote';const summary=document.createElement('summary');labelText(summary,'HTTPS 백업 전송 (선택)','HTTPS backup transfer (optional)');
  const note=document.createElement('p');labelText(note,'HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.','Enter an HTTPS storage file URL with CORS enabled. Transfer a single ordinary-library backup (up to 128 MiB). An optional passphrase encrypts the backup before transfer; linked/OPFS files are excluded. Passwords are not saved. Manual missing-data merge is available; this is not automatic sync.');
  const form=document.createElement('form');form.onsubmit=e=>e.preventDefault();
- function field(type,placeholder){const f=document.createElement('input');f.type=type;f.placeholder=placeholder;f.setAttribute('aria-label',placeholder);f.autocomplete='off';form.append(f);return f;}
+ function field(type,placeholder){const f=document.createElement('input');f.type=type;f.placeholder=placeholder;labelAttr(f,'aria-label','URL');f.autocomplete='off';return managementField(form,f,'URL');}
  const endpoint=field('url','https://storage.example/munloom-2026.txtreader-backup'),options=remoteOptions(form);
  const status=document.createElement('p');status.setAttribute('role','status');let controller;
  async function run(method,merge=false){

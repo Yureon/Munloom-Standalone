@@ -1,9 +1,5 @@
 #library-server-page-link,#library-metadata-page-link,#library-logout-btn {display:none!important}
-.standalone-tools {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;padding:.5rem;border:1px solid var(--border,#8885);border-radius:10px}
-.standalone-tools button {padding:.45rem .75rem;border-radius:8px;border:1px solid var(--border,#8885);background:var(--bg2,#8882);color:inherit;cursor:pointer}
 .standalone-tools [role=status]{font-size:.85rem;flex-basis:100%;overflow-wrap:anywhere}
-.standalone-folder-dialog {width:min(42rem,92vw);max-height:85dvh;overflow:auto;background:var(--bg,#fff);color:var(--text,#222);border:1px solid var(--border,#8885);border-radius:12px;padding:1rem}
-.standalone-folder-dialog button {padding:.5rem;border:1px solid var(--border,#8885);border-radius:6px;color:inherit;background:var(--bg2,#8882);margin:.2rem;cursor:pointer}
 .standalone-folder-list {display:grid;gap:.25rem;max-height:45dvh;overflow:auto;margin:.5rem 0}
 .standalone-folder-list button {text-align:left;overflow-wrap:anywhere}
 .standalone-source-panel {flex-basis:100%;min-width:0;padding:.5rem;border:1px solid var(--border,#8885);border-radius:8px}
@@ -16,7 +12,6 @@
 .standalone-temporary button {padding:.6rem;margin:0;flex:0 0 auto;color:inherit;background:var(--bg,#fff);border:1px solid var(--border,#8885)}
 .standalone-temporary iframe {flex:1;min-height:0;width:100%;border:0}
 .standalone-remote form {display:grid;gap:.4rem;margin:.5rem 0}
-.standalone-remote input {width:100%;box-sizing:border-box;padding:.45rem;color:inherit;background:var(--bg,#fff);border:1px solid var(--border,#8885);border-radius:5px}
 .standalone-tools {display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;padding:.75rem}
 .standalone-quick-actions {display:flex;flex-wrap:wrap;gap:.5rem}
 .standalone-quick-actions button {flex:1 1 10rem;min-height:44px;white-space:normal}
@@ -27,17 +22,15 @@
 .standalone-tools input[type=search],.standalone-remote-library select,.standalone-remote-library input:not([type=checkbox]) {max-width:100%;min-width:0;box-sizing:border-box}
 .standalone-remote-library input[type=checkbox] {width:auto}
 .standalone-remote-library label {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-@media(max-width:480px){.standalone-quick-actions button {flex-basis:100%}.standalone-folder-dialog {width:calc(100vw - 1rem);box-sizing:border-box;padding:.65rem}}
+@media(max-width:480px){.standalone-quick-actions button {flex-basis:100%}}
 .standalone-backup-group:not([open]) > :not(summary) {display:none}
 .standalone-remote input[type=checkbox] {width:auto}
 /* Shelf controls only: keep long tool forms out of the initial shelf view. */
 .standalone-backup-subgroup {display:grid;gap:.45rem;min-width:0}
 .standalone-backup-subgroup h3 {font-size:.9rem;margin:.45rem .15rem .1rem;font-weight:600}
 .standalone-source-paging:not([hidden]) {display:flex;gap:.5rem;justify-content:flex-end;margin-top:.4rem}
-.standalone-source-paging button {min-height:40px}
-.standalone-tools :is(button,summary):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+
 .standalone-quick-actions button[data-standalone-temporary] {font-weight:600}
-.standalone-tools button:disabled {opacity:.55;cursor:default}
 
 /* Compact recent remote access and source-filtered search. */
 .standalone-recent-group {border:1px solid var(--border,#8885);border-radius:8px;padding:.5rem;min-width:0}
@@ -47,7 +40,7 @@
 .standalone-quick-actions [data-standalone-general-import] {font-weight:600}
 
 .standalone-recent-list .standalone-source-row small {flex:1 1 auto;font-size:.8rem;opacity:.8;overflow-wrap:anywhere}
-.standalone-recent-list .standalone-source-row button {margin-inline-start:auto;min-height:40px}
+.standalone-recent-list .standalone-source-row button {margin-inline-start:auto}
 
 /* Hidden, inert Standalone capability controls must not be restored by shared layout CSS. */
 [data-standalone-settings] [hidden][inert] {display:none!important}
@@ -68,23 +61,22 @@
 .standalone-remote-split input,.standalone-remote-split select {min-width:0;max-width:100%;box-sizing:border-box}
 .standalone-remote-split progress {width:100%;height:.8rem;accent-color:currentColor}
 .standalone-remote-split label {font-size:.85rem}
-.standalone-remote-split button {min-height:40px}
+
 
 /* Stage 34: purpose navigation and an operation monitor outside collapsible tools. */
 .standalone-backup-group [hidden],.standalone-job-monitor[hidden],.standalone-job-monitor [hidden],.standalone-remote-library [hidden]{display:none!important}
 .standalone-backup-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:.35rem 0}
 .standalone-backup-nav button{min-height:44px;overflow-wrap:anywhere}
-.standalone-backup-nav button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
 .standalone-backup-group[data-backup-purpose=backup] [data-backup-purpose=restore],.standalone-backup-group[data-backup-purpose=restore] [data-backup-purpose=backup]{display:none!important}
 .standalone-backup-help{font-size:.85rem;margin:.3rem 0;overflow-wrap:anywhere}
 .standalone-job-monitor{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.65rem;border:1px solid var(--border,#8885);border-radius:8px;background:var(--bg,#fff);min-width:0}
-.standalone-job-monitor [role=status]{flex-basis:100%}.standalone-job-monitor progress{width:100%;height:.8rem;accent-color:currentColor}.standalone-job-monitor button{min-height:40px}
+.standalone-job-monitor [role=status]{flex-basis:100%}.standalone-job-monitor progress{width:100%;height:.8rem;accent-color:currentColor}
 .standalone-remote-library [data-remote-view]{min-width:0}.standalone-remote-library [data-remote-view] > details,.standalone-remote-search details{border:1px solid var(--border,#8885);border-radius:8px;padding:.45rem;margin:.4rem 0}
 .standalone-remote-library summary{cursor:pointer;font-weight:600;padding:.3rem;overflow-wrap:anywhere}
 .standalone-remote-nav,.standalone-remote-actions{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}
-.standalone-remote-library button{min-height:40px;max-width:100%;overflow-wrap:anywhere}.standalone-remote-library [data-remote-view=browse] .standalone-folder-list{max-height:54dvh;overscroll-behavior:contain}
+.standalone-remote-library button{max-width:100%;overflow-wrap:anywhere}.standalone-remote-library [data-remote-view=browse] .standalone-folder-list{max-height:54dvh;overscroll-behavior:contain}
 .standalone-remote-library [data-remote-view=browse] > p{overflow-wrap:anywhere;margin:.3rem 0}
-.standalone-remote-actions{position:sticky;bottom:0;background:var(--bg,#fff);padding:.3rem 0;justify-content:flex-end}
+.standalone-remote-actions{position:sticky;bottom:0;background:var(--bg2);padding:.3rem 0;justify-content:flex-end}
 @media(max-width:520px){.standalone-backup-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.standalone-remote-nav button{flex:1 1 6rem}.standalone-remote-library [data-remote-view=browse] .standalone-folder-list{max-height:48dvh}}
 
 .standalone-preview-nav {display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;font-variant-numeric:tabular-nums}
@@ -125,19 +117,17 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 
 /* Standalone management lives in the common toolbar menu. No shelf height
    is reserved for tools, including while an operation is running. */
-.standalone-workspace {position:fixed;inset:0;margin:auto;width:min(44rem,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--border,#8885);border-radius:16px;background:var(--surface,var(--bg,#fff));color:var(--text,#222);box-sizing:border-box;overflow:hidden;box-shadow:0 14px 48px #0005}
+.standalone-workspace.local-import-dialog {width:min(44rem,calc(100vw - 28px));padding:0;overflow:hidden}
 .standalone-workspace[open] {display:flex;flex-direction:column}
-.standalone-workspace::backdrop {background:#0005}
 .standalone-workspace-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .7rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--border,#8885);flex:none}
 .standalone-workspace-head h2 {font-size:1.05rem;margin:0;overflow-wrap:anywhere}
-.standalone-workspace-head button {min-height:40px;padding:.35rem .8rem;color:inherit;background:var(--bg2,#8882);border:1px solid var(--border,#8885);border-radius:8px;cursor:pointer}
 .standalone-workspace-offline,.standalone-workspace-job {grid-column:1/-1;font-size:.8rem;color:var(--text2,currentColor);overflow-wrap:anywhere}
 .standalone-workspace-job {color:var(--accent,currentColor)}
 .standalone-workspace > .standalone-tools {box-sizing:border-box;min-height:0;overflow:auto;overscroll-behavior:contain;min-width:0;margin:0;border:0;border-radius:0;align-items:start}
 .standalone-workspace:not([open]) {display:none!important}
 #library-toolbar-menu-btn:is([data-standalone-job],[data-standalone-update-ready]) {position:relative}
 #library-toolbar-menu-btn:is([data-standalone-job],[data-standalone-update-ready])::after {content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent2,currentColor)}
-@media(max-width:480px){.standalone-workspace {width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}.standalone-workspace-head {padding:.6rem .75rem}}
+@media(max-width:480px){.standalone-workspace-head {padding:12px 14px}}
 
 /* Match the common search field and lock control, not the old standalone panel. */
 .library-search-wrap:has(>.standalone-source-select){display:flex;align-items:center;gap:6px;min-width:0}
@@ -160,7 +150,7 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 .standalone-main-shelf{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px max(12px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header{position:relative!important;inset:auto!important;flex:none;}
 body[data-client-profile="library"][data-standalone-main-active] :is(#novel-list,#library-scope-tabs,#library-active-filters,#library-quick-list,#folder-bulk-actions,#library-header-lock,#search,#search-history-box){display:none!important}
-body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"heading" "view" "search" "status"!important;row-gap:6px!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"heading" "search" "view" "status"!important;row-gap:6px!important}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{max-height:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;overflow:visible!important}
 .standalone-main-query{flex:1 1 0;min-width:0;min-height:40px;padding:.55rem .75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 
@@ -186,10 +176,8 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 /* Purpose first, then storage destination. A hidden group keeps its active job. */
 .standalone-backup-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.55rem 0}
 .standalone-backup-destinations button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
-.standalone-backup-destinations button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px;font-weight:700}
 .standalone-backup-subgroup{margin-top:.65rem}
 .standalone-backup-subgroup form{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin:.6rem 0;min-width:0}
-.standalone-backup-subgroup :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:.55rem;color:inherit;background:var(--bg,#fff);border:1px solid var(--border,#8885);border-radius:6px}
 .standalone-backup-subgroup label{min-width:0;overflow-wrap:anywhere}
 .standalone-backup-subgroup :is(button,summary){min-height:44px;white-space:normal;overflow-wrap:anywhere}
 .standalone-backup-subgroup summary{padding:.45rem .2rem;box-sizing:border-box}
@@ -213,7 +201,7 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 .standalone-unified-results>.standalone-unified-empty{grid-column:1/-1}
 .standalone-unified-results>[type=button]{grid-column:1/-1;min-height:40px}
 
-.standalone-main-shelf .standalone-unified-results{width:min(1180px,100%);margin-inline:auto}
+.standalone-main-shelf .standalone-unified-results{width:100%;margin-inline:0}
 .standalone-metadata-cleanup-list{max-height:12rem;overflow:auto;overflow-wrap:anywhere}
 
 /* Stage 61: one visual language for the source-aware shelf and reader chrome.
@@ -255,7 +243,7 @@ body[data-client-profile="library"][data-standalone-main-active] .library-shelf-
 body[data-client-profile="library"][data-standalone-main-active] .library-shelf-status-row>:not(#library-display-popover,#library-reshuffle-btn){display:none!important}
 body[data-client-profile="library"][data-standalone-main-active] #library-display-popover:not([hidden]){display:block!important}
 body[data-client-profile="library"][data-standalone-main-active] #library-view-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-area:view;width:min(440px,100%);margin:0;min-width:0;box-sizing:border-box;visibility:visible!important;opacity:1!important;pointer-events:auto!important;max-height:none!important}
-.standalone-unified-navigation{width:min(1180px,100%);margin:.5rem auto;min-width:0}.standalone-unified-navigation[hidden]{display:none!important}
+.standalone-unified-navigation{width:100%;margin:.5rem 0;min-width:0}.standalone-unified-navigation[hidden]{display:none!important}
 .standalone-unified-folder-tree{display:grid;gap:4px;min-width:0}.standalone-unified-folder-tree .library-explorer-nav-item{width:100%;max-width:none;min-height:44px;min-width:0;text-align:start}
 .standalone-unified-navigation .library-explorer-folder-grid{margin:.5rem 0}.standalone-unified-navigation .library-explorer-folder-open{width:100%;min-height:58px;min-width:0}
 .standalone-unified-file-results,.standalone-unified-file-results .standalone-unified-window-page{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:6px}
@@ -264,7 +252,7 @@ body[data-client-profile="library"][data-standalone-main-active] #library-view-t
 .standalone-unified-file-results .novel-item{position:relative;min-width:0;min-height:54px;padding:8px 44px 8px 10px;margin:0;box-sizing:border-box}.standalone-unified-file-results .novel-open-btn{min-width:0;max-width:100%}
 .standalone-unified-file-results .standalone-unified-footer{padding:0 8px 5px}.standalone-unified-file-results .standalone-unified-footer button[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 
-@media(min-width:641px){body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"heading heading" "view view" "search status"!important}}
+@media(min-width:641px){body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"heading heading" "search view" "status status"!important}}
 .standalone-unified-previous{grid-column:1/-1;display:flex;justify-content:center;min-width:0}
 .standalone-unified-previous[hidden]{display:none!important}
 .standalone-unified-previous button{min-width:88px;min-height:44px;padding:6px 10px;border:1px solid var(--border,#8885);border-radius:10px;background:var(--surface,var(--bg));color:var(--text);font:700 .8rem/1.3 var(--font-ui,system-ui)}
@@ -284,3 +272,172 @@ body[data-client-profile="library"][data-standalone-main-active] #library-view-t
 body[data-standalone-main-active]:has(.standalone-main-shelf[data-unified-view]:not([data-unified-view="shelf"])) #library-display-popover :is(.library-card-layout-section,.library-density-section,section:has(#library-title-jump-visible)){display:none!important}
 .library-smart-shelf-row-actions>button[hidden]{display:none!important}
 .standalone-unified-navigation .library-explorer-folder-open{padding-inline-end:12px}
+
+/* Combined pins are independent of the native file-management tabs. */
+.standalone-smart-pins{grid-area:pins;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0;width:100%}
+.standalone-smart-pins[hidden]{display:none!important}
+.standalone-smart-pins .library-smart-shelf-tab{grid-column:auto;min-height:44px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading" "search" "view" "pins" "status"!important}
+@media(min-width:641px){body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading" "search view" "pins pins" "status status"!important}}
+.standalone-remember-shelf{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;font-size:.8rem;cursor:pointer}
+.standalone-remember-shelf input{width:auto;min-width:18px;min-height:18px;flex:none}
+
+/* Stage 68: match the native fluid workspace instead of centering an old
+   1180px dialog layout inside a full-width shelf. Own safe-area gutters. */
+body[data-client-profile="library"] .standalone-main-shelf{align-self:center;width:calc(100% - clamp(32px,2.5vw,64px));max-width:100%;box-sizing:border-box;margin-inline:auto;padding:14px max(12px,env(safe-area-inset-right,0px)) max(34px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow-x:hidden;contain:layout paint;scroll-padding:14px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 94%,var(--surface) 6%),transparent 240px)}
+body[data-client-profile="library"] .standalone-main-shelf>[data-standalone-unified]{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:0;min-width:0}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header{box-sizing:border-box;max-width:100%}
+body[data-client-profile="library"][data-standalone-main-active] #library-view-tabs{width:100%;max-width:none}
+.standalone-unified-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"controls controls" "filter status";gap:8px 12px;align-items:center;margin:0 0 12px;min-width:0}
+.standalone-unified-toolbar .standalone-unified-controls{grid-area:controls;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;margin:0}
+.standalone-unified-scope-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;min-width:0;max-width:440px;gap:5px}
+.standalone-unified-controls .standalone-unified-scope-tabs .library-scope-tab{min-height:36px;min-width:0;padding:6px 7px;border-radius:10px;font:700 11px/1.1 var(--font-ui);color:var(--text3);white-space:normal;overflow-wrap:anywhere}
+.standalone-unified-controls .standalone-unified-scope-tabs .library-scope-tab.active{border-color:color-mix(in srgb,var(--accent) 58%,var(--border));background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--accent)}
+.standalone-unified-controls [data-unified-scope][hidden]{display:none!important}
+.standalone-unified-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px 12px;flex-wrap:wrap;min-width:0}
+.standalone-unified-controls .standalone-unified-refresh{min-height:36px;border-radius:999px;font-weight:600}
+.standalone-unified-toolbar .standalone-unified-filters{grid-area:filter;margin:0;min-width:0}
+.standalone-unified-toolbar .standalone-unified-status{grid-area:status;margin:0;max-width:100%;overflow-wrap:anywhere;text-align:end;font-size:12px;justify-self:end}
+.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls" "status status" "filter filter"}
+.standalone-unified-toolbar .standalone-unified-filter-body{margin-top:8px;background:var(--surface);max-width:100%;box-sizing:border-box}
+.standalone-main-shelf .standalone-unified-policy{margin:0 0 10px;box-sizing:border-box}
+.standalone-main-shelf .standalone-unified-results{margin-top:0;min-width:0;box-sizing:border-box}
+.standalone-unified-folder-tree .standalone-tree-row{display:flex;align-items:center;gap:4px;min-width:0}
+.standalone-unified-folder-tree .standalone-tree-row .library-explorer-nav-item{flex:1;min-width:0;overflow:hidden}
+.standalone-unified-folder-tree .standalone-tree-toggle,.standalone-unified-folder-tree .standalone-tree-spacer{flex:0 0 44px;min-width:44px;min-height:44px;box-sizing:border-box}
+.standalone-unified-folder-tree .standalone-tree-toggle{border:1px solid var(--border);border-radius:9px;color:var(--text);background:var(--surface);font:inherit;cursor:pointer}
+.standalone-unified-folder-tree .standalone-tree-toggle:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+@media(min-width:641px){body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important}}
+@media(max-width:700px){body[data-client-profile="library"] .standalone-main-shelf{width:calc(100% - 14px);padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}.standalone-unified-toolbar .standalone-unified-controls{grid-template-columns:minmax(0,1fr)}.standalone-unified-scope-tabs{max-width:none}.standalone-unified-controls .standalone-unified-scope-tabs .library-scope-tab,.standalone-unified-controls .standalone-unified-refresh{min-height:44px}.standalone-unified-actions{justify-content:space-between}.standalone-unified-actions .standalone-unified-refresh{flex:0 1 auto}}
+/* Mirror native touch targets without enrolling external IDs in #novel-list. */
+@media(max-width:700px),(pointer:coarse){.standalone-main-shelf .library-shelf-card :is(.library-shelf-favorite-btn,.library-shelf-menu-btn){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}}
+body[data-client-profile="library"][data-library-card-layout="compact"] .standalone-main-shelf .library-shelf-card :is(.library-shelf-favorite-btn,.library-shelf-menu-btn){width:100%!important;min-width:44px!important}
+
+/* Native file/explorer classes must not suppress combined scope controls. */
+body[data-client-profile="library"][data-standalone-main-active] .standalone-unified-scope-tabs{display:grid!important}
+body[data-client-profile="library"][data-standalone-main-active] .standalone-unified-status{white-space:normal;overflow:visible;max-width:none;text-align:end}
+@media(min-width:981px){
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto!important;grid-template-areas:"heading heading heading" "search view status"!important}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading heading" "search view status" "pins pins pins"!important}
+ .standalone-unified-toolbar{grid-template-columns:minmax(0,1fr) auto minmax(0,auto);grid-template-areas:"controls filter status"}
+ .standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls status" "filter filter filter"}
+}
+
+/* Keep the filter trigger and status within the same content gutter even when
+   native compact-header state is still set from the ordinary shelf. */
+body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{display:flex!important}
+.standalone-unified-toolbar .standalone-unified-filters>summary{list-style:none;margin:0}
+.standalone-unified-toolbar .standalone-unified-filters>summary::-webkit-details-marker{display:none}
+.standalone-unified-toolbar .standalone-unified-filters>p{margin:8px 0 0;padding-inline:4px}
+.standalone-unified-toolbar .standalone-unified-filters:not([open])>p{display:none}
+.standalone-unified-toolbar .standalone-unified-filter-body .library-filter-commit-actions{position:static}
+.standalone-unified-folder-tree .standalone-tree-row .library-explorer-nav-item{box-sizing:border-box;max-width:none;padding-inline-start:calc(8px + var(--explorer-depth,0) * 10px);grid-template-columns:22px minmax(0,1fr) auto}
+
+/* Smart-shelf editing stays inside the common manager. Keep actions compact
+   on desktop and wrap below the title instead of squeezing text on mobile. */
+.library-smart-shelf-form>button[hidden]{display:none!important}
+.library-smart-shelf-row:has([data-smart-rename]) .library-smart-shelf-row-actions{flex-wrap:wrap;max-width:100%}
+@media(max-width:700px){.library-smart-shelf-row:has([data-smart-rename]) .library-smart-shelf-name{flex-basis:100%}.library-smart-shelf-row:has([data-smart-rename]) .library-smart-shelf-row-actions{width:100%;justify-content:flex-start;margin:0}.library-smart-shelf-row:has([data-smart-rename]) .library-smart-shelf-row-actions>button{flex:1 1 42%;min-height:44px;white-space:normal;overflow-wrap:anywhere}}
+
+/* Stage 70: management dialogs inherit the native local-import shell, controls,
+   backdrop, focus ring and active tab treatment. Only layout is specialized. */
+.local-import-dialog[data-standalone-management].standalone-folder-dialog{width:min(42rem,calc(100vw - 28px))}
+.local-import-dialog[data-standalone-management] .standalone-management-header{position:sticky;top:0;z-index:3;background:var(--bg2);padding-block:4px 12px;border-bottom:1px solid var(--border)}
+.local-import-dialog[data-standalone-management] .standalone-management-header h2{font-weight:700}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-backup-group,.standalone-recent-group,.standalone-remote-library [data-remote-view]>details,.standalone-remote-search details){background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-backup-group,.standalone-recent-group) > summary{min-height:44px;box-sizing:border-box;padding:10px 0;line-height:1.4;overflow-wrap:anywhere;color:var(--text);font-weight:700}
+.local-import-dialog[data-standalone-management] summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.local-import-dialog[data-standalone-management] :is(.standalone-backup-nav,.standalone-backup-destinations){gap:4px;padding:4px;margin:8px 0 12px}
+.local-import-dialog[data-standalone-management] .standalone-backup-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.local-import-dialog[data-standalone-management] .standalone-backup-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}
+.local-import-dialog[data-standalone-management] .standalone-management-field{display:grid;gap:5px;min-width:0;margin:0 0 4px;font-size:.875rem;line-height:1.4;color:var(--text2)}
+.local-import-dialog[data-standalone-management] .standalone-management-field:has(>[hidden]){display:none!important}
+.local-import-dialog[data-standalone-management] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font:inherit;min-width:0;max-width:100%;width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg3,var(--bg));color:var(--text)}
+.local-import-dialog[data-standalone-management] input[type=file]{overflow:hidden;padding:7px}
+.local-import-dialog[data-standalone-management] input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.local-import-dialog[data-standalone-management] label:has(>input[type=checkbox]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;font-size:.875rem;line-height:1.45}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-row,.standalone-folder-nav,.standalone-remote-nav){gap:6px;min-width:0}
+.local-import-dialog[data-standalone-management] .standalone-source-row{padding:10px 0;align-items:center}
+.local-import-dialog[data-standalone-management] .standalone-source-row>span{font-weight:600;line-height:1.4}
+.local-import-dialog[data-standalone-management] .standalone-source-row button{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-recent-group,.standalone-remote-library details)>button{margin-block:3px;margin-inline-end:4px;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-folder-list{max-height:45dvh;overscroll-behavior:contain}
+.local-import-dialog[data-standalone-management] :is(.standalone-backup-subgroup,.standalone-remote form){gap:10px}
+.local-import-dialog[data-standalone-management] [role=status]{color:var(--text2);font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] progress{max-width:100%;accent-color:var(--accent)}
+@media(max-width:520px){.local-import-dialog[data-standalone-management] .standalone-backup-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.local-import-dialog[data-standalone-management] :is(.standalone-source-panel,.standalone-backup-group,.standalone-recent-group){padding:12px}.local-import-dialog[data-standalone-management] .standalone-source-row button{flex:1 1 110px}}
+
+.local-import-dialog[data-standalone-management] .standalone-storage-actions>button{flex:1 1 140px;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-cache-controls{margin:10px 0}
+.local-import-dialog[data-standalone-management] .standalone-cache-controls p{margin:0;color:var(--text2)}
+
+.local-import-dialog[data-standalone-management] .standalone-remote-actions:not(:has(>button:not([hidden]))){display:none}
+
+/* The existing native action sheet hosts safe projection-only actions. */
+#list-action-sheet[data-standalone-projection] > .las-actions:not([data-unified-actions]),#list-action-sheet[data-standalone-projection] > .las-submenu{display:none!important}
+#list-action-sheet[data-standalone-projection] .las-btn{min-height:44px}
+
+/* Native filter chips and group hierarchy; keep the panel in the scrollable
+   shelf rather than moving it into the ordinary-only header popover. */
+.standalone-unified-filter-body>.library-filter-panel-header,.standalone-unified-filter-body>.library-filter-status,.standalone-unified-filter-body>.standalone-unified-facet{grid-column:1/-1;min-width:0;margin:0}
+.standalone-unified-filter-body .library-filter-options{min-width:0;max-width:100%}
+.standalone-unified-filter-body .library-filter-option{min-height:36px;max-width:100%;box-sizing:border-box}
+.standalone-unified-filter-body .library-filter-option span{min-width:0}
+.standalone-facet-nav{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.standalone-facet-nav button{min-height:40px}
+.standalone-unified-active-filters[hidden],.standalone-unified-facet[hidden]{display:none!important}
+.standalone-main-shelf .standalone-unified-active-filters{display:flex!important;max-width:100%;margin-bottom:8px}.standalone-main-shelf .standalone-unified-active-filters[hidden]{display:none!important}
+@media(max-width:700px){.standalone-unified-filter-body .library-filter-option,.standalone-unified-active-filters button{min-height:44px}}
+
+.standalone-unified-filter-body>[data-unified-manual],.standalone-unified-manual-fields{grid-column:1/-1}
+.standalone-unified-filter-body>[data-unified-manual]{justify-self:start}
+.standalone-unified-manual-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.standalone-unified-manual-fields>label{display:grid;gap:4px;min-width:0;font-size:.8rem}
+.standalone-unified-manual-fields[hidden]{display:none!important}
+
+/* Stage 72: common import surface, with one set of live registration controls.
+   The native drop zone remains the only copied-file ingestion target. */
+.local-import-dialog .standalone-import-extras,.local-import-dialog .standalone-import-extras .standalone-quick-actions{display:grid;gap:14px;min-width:0}
+.local-import-dialog .standalone-import-extras .standalone-import-group{min-width:0}
+.local-import-dialog .standalone-import-extras .standalone-import-group[hidden]{display:none!important}
+.local-import-dialog .standalone-import-extras .local-import-actions>button{flex:1 1 140px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog .local-import-drop>h3{margin:0;font-size:.95rem;font-weight:700}
+.local-import-dialog .standalone-import-extras>p{margin:0;color:var(--text2,var(--text))}
+.local-import-dialog .standalone-import-extras>[role=status]:not(:empty){padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+@media(max-width:480px){.local-import-dialog .standalone-import-extras .local-import-actions>button{flex-basis:100%}}
+.local-import-dialog .standalone-import-extras{gap:10px}
+.local-import-dialog .standalone-import-extras .standalone-quick-actions{gap:10px}
+.local-import-dialog .standalone-import-extras>[role=status]:empty{display:none}
+@media(min-width:580px){.local-import-dialog .standalone-import-extras .standalone-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.local-import-dialog .standalone-import-extras .standalone-quick-actions .local-import-actions>button{flex-basis:100%}}
+
+/* Stage 73: the common action list lives inside the existing top-layer
+   workspace. No second overlay or native mutation target is created. */
+.local-import-dialog[data-standalone-management] .standalone-source-list [data-source-record]{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.local-import-dialog[data-standalone-management] .standalone-source-list [data-source-menu]{width:44px;height:44px;padding:0;font-size:20px;justify-self:end}
+.standalone-source-panel[data-source-action-open]>:not(summary):not([data-source-action-view]):not([data-source-status]){display:none!important}
+.standalone-source-action-view[hidden]{display:none!important}
+.standalone-source-action-view{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+.standalone-source-action-view .las-title{white-space:normal;overflow-wrap:anywhere}
+.standalone-source-action-view .las-actions{padding:0;gap:0}
+.standalone-source-action-view .las-actions-scroll,.standalone-source-action-view .las-actions-critical{display:grid;gap:2px;padding:8px;min-width:0}
+.standalone-source-action-view .las-actions-critical{border-top:1px solid var(--border)}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn{background:none;border:0;border-radius:10px;min-height:44px;padding:12px 14px;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn:hover{background:var(--bg3)}
+.local-import-dialog[data-standalone-management] .standalone-source-action-view .las-btn.danger{color:var(--danger)}
+
+.standalone-source-list [data-source-menu][aria-disabled=true]{opacity:.55;cursor:default}
+/* Stage 74: remote entries use the connected-source action surface. */
+.standalone-remote-library [data-remote-entry=file]{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
+.standalone-remote-library [data-remote-entry-menu]{width:44px;height:44px;padding:0;font-size:20px;justify-self:end}
+.standalone-remote-library [data-remote-entry=unavailable]{display:grid;gap:4px}
+.standalone-remote-library [data-remote-entry=unavailable]>span:last-child{font-weight:400;font-size:.85rem;color:var(--text2)}
+.standalone-remote-library [data-remote-action-open]>.standalone-remote-nav,.standalone-remote-library [data-remote-action-open]>.standalone-remote-search{display:none!important}
+/* Use existing theme tokens for preview-only chrome. No canonical iframe
+   sizing changes or changes to measured provisional leaf geometry. */
+.standalone-temporary>.standalone-reader-fallback{background:var(--bg2,var(--bg));color:var(--text);border:0;border-bottom:1px solid var(--border)}
+.standalone-text-scan,.standalone-early-engine{background:var(--bg2,var(--bg));color:var(--text)}
+.standalone-text-scan progress{accent-color:var(--accent)}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button{min-height:44px;min-width:44px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg3,var(--bg));color:var(--text);font:inherit;white-space:normal;overflow-wrap:anywhere}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button:focus-visible,.standalone-provisional-layout-controls select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.standalone-temporary :is(.standalone-text-scan,.standalone-early-engine-controls) button:disabled{opacity:.5}
+.standalone-provisional-layout-controls select{min-height:44px;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:var(--bg3,var(--bg))}
+.standalone-preview-nav button{flex:0 1 auto;max-width:100%}

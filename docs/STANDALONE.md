@@ -1028,3 +1028,204 @@ combined renderers remain internally distinct.
 ### Stage 66 Fix 2 — bounded shelf layout stability
 
 The unified card window (at most 144 mounted cards) uses exact card layout rather than the native unbounded shelf's `content-visibility: auto` intrinsic height estimates. Cover lazy loading remains enabled. The browser fixture follows the measured current bottom when layout changes, without invoking the next-page operation directly or relaxing the edge threshold. Ordinary shelf CSS and server sources remain unchanged.
+
+### Stage 67 — combined smart shelves and remembered navigation
+
+Combined smart shelves can now pin up to three of the existing twenty saved conditions in the shared shelf header. Their controls use the existing manager, stay separate from ordinary file-management scope tabs, and apply the saved source, qualified folder, filters, view and sort.
+
+The **Reopen search results** checkbox is opt-in and stored only on this device. It restores the last combined source, query, scope, folder, filters, view, random seed and (when still present in the current policy-filtered result) source-qualified visible-card anchor on a new library document, including return from the reader. Switching explicitly to the ordinary shelf clears the combined checkpoint. Turning the checkbox off removes it. A missing folder remains restrictive. No reading record, adult-display preference or permission is changed. The checkpoint is not included in backups or sync.
+
+Combined smart shelves are an optional checksummed header field in portable backups and the split set manifest, including encrypted remote portable snapshots and split transfers. Older backups without the field remain valid; older software may ignore it. Restore/portable sync add missing records only: local ID or case-insensitive name wins, at most twenty records and three pins, 512 KiB collection bound. Incoming pins above the local limit become unpinned. Existing native smart shelves are not transferred. Deletion, renaming, pin changes and conflicting edits of an existing ID do not propagate; a deleted preset can reappear from another snapshot. This is additive exchange rather than authoritative bidirectional editing. Saved query and folder conditions are included in the selected backup; they are not credentials. Local unencrypted backups should be handled accordingly. No new provider, OAuth or permission access is required.
+
+### Stage 68 — source shelf layout and expandable folders
+
+All source-aware shelves share the native fluid desktop width and mobile safe-area gutters. The generated library page loads the Standalone stylesheet after the shared stylesheet chain; the reader's stylesheet order is unchanged. The source selector still routes ordinary file management through the existing native surface. The combined shelf uses the common scope-button treatment for All, Favorites and Recent, with the same canonical scope value used by saved smart shelves. Filters, count and refresh controls align to the same content width as the cards; the old fixed 1180px content cap is removed. Existing card size/layout preferences and the 144-card scrolling window are unchanged.
+
+Folder-list mode supports simultaneous expanded branches with independent expand/collapse controls, selected-folder highlighting, breadcrumb navigation, and at most 100 visible folder rows per page. Expansion does not change the selected folder or fetch remote content. The tree uses the policy-visible indexed folder model; it does not invent missing provider paths. The explorer mode retains direct-folder navigation. No external source identity is introduced into native file mutation handlers. Expansion state is session-local; smart shelf navigation and saved folder conditions retain their existing format.
+
+Smart-shelf backup and synchronization retain the additive merge policy from stage 67. Propagating remote edits and tombstones is intentionally not included in this layout/navigation change; it requires an explicitly enabled, versioned operation ledger and safe cross-tab writes so a legacy backup cannot silently resurrect or delete a shelf.
+
+### Stage 69 — revisioned combined smart shelves
+
+The existing combined smart-shelf manager supports renaming an existing shelf
+and updating its saved conditions to the current view, without changing its
+ID. The ordinary smart-shelf manager and storage are unchanged. The new
+manager actions wrap below the title on narrow screens and use the common
+modal, confirmation and language systems.
+
+The full portable device snapshot exchange now synchronizes combined shelf
+creation, name/condition/pin changes and deletion. Both devices should run
+Stage 69 or later. Reading-only, connection-only and metadata-only sync do not
+transfer smart shelves. The existing foreground schedule, optional encryption,
+ETag protection and original-file additive policy are unchanged. The portable
+consent explicitly identifies smart-shelf modifications and deletions; no book
+file is deleted by smart-shelf sync.
+
+The versioned local ledger (`librarySmartShelvesStandalone.v2`, schema 1) is
+stored as a single scoped localStorage value. The old array is migrated on the
+first mutation; the old key is left intact but is no longer authoritative once
+the ledger is present. A corrupt ledger fails closed instead of falling back
+to the old array. Revisions are increasing logical counters (no clock sync
+required). A higher revision wins for an immutable ID; equal revisions use a
+deterministic canonical-record comparison. This is whole-record conflict
+resolution, not per-field merging. A tombstone always wins against any live
+record of that ID; re-creating a shelf requires a new ID. A legacy unversioned
+snapshot only adds previously unknown IDs. The existing UI limits of 20 saved
+shelves and 3 pinned shelves remain: concurrent excess records are retained
+in the ledger, with deterministic ordering, visible-name disambiguation and an
+overflow notice. Excess active records become visible as earlier records are
+removed; excess pin intentions remain in the ledger. The ledger has a 512 KiB
+and 2,048-record bound (including tombstones); no automatic tombstone expiry.
+Exceeding a bound fails without discarding records. The portable header's
+existing 1 MiB limit and split manifest's 2 MiB limit also still apply.
+
+Portable/split backups carry the new ledger and the legacy visible projection;
+a mismatched projection is rejected. A last-shelf deletion is exported even
+when there are no visible shelves. Manual restore remains additive: it imports
+visible missing rows and unknown tombstones but neither deletes nor overwrites
+existing local shelves. It does not restore overflow live records as new rows.
+For the full device snapshot exchange only, versioned peer and previous own
+shelf ledgers are merged. Even when the reading sync option deliberately skips
+restoring the previous own book/reading snapshot, the shelf ledger is recovered
+separately. Legacy clients cannot propagate deletion; do not alternate between
+old and new releases when using smart-shelf sync. Removing all site data also
+removes local deletion history. Simultaneous writers in separate same-origin
+tabs are not a transactional cross-tab store; use one active editing/sync tab
+per device. Existing credential, handle, navigation and ordinary-shelf storage
+exclusions remain.
+
+### Stage 70 — native management presentation
+
+Standalone management dialogs now use the common `local-import-dialog` visual
+class rather than a separately styled dialog shell. Their own management marker
+and existing selectors identify the different functional controllers. Folder and
+remote browsers use the native dialog header, with the existing close action in
+that header; external metadata uses the same surface and retains its original
+save/cancel footer. The workspace preserves its bounded scrolling body and
+backup disclosure lifecycle. Backup purpose/destination buttons use the native
+import tab styles, and connected-source actions and cache settings use common
+section/action styling. Persistent labels on remote connection, authentication,
+cloud backup and synchronization fields stay visible during entry; hidden
+provider-specific fields hide their label containers as well. Existing file and
+part-number labels in the split tool remain in place. No credential persistence,
+provider, backup, reader or catalog policy changes are intended. Native import
+dialog locators explicitly exclude management dialogs, including nested backup
+operations. This is visual primitive reuse, not replacement of the separate
+management workflows. The full app still requires real cross-browser QA.
+
+Only the selected workspace section is visible; the job monitor can reopen its original tool without rebuilding the mounted backup controllers. The remote cancellation action is visible only during a live operation.
+
+### Stage 71 — shared item action sheet and source facets
+
+The combined shelf's card and file-row ellipsis buttons use the actual native list action sheet and modal focus manager. A temporary projection-only action list exposes read/folder navigation, favorite, book information and copy-to-local only when the row supports them. It never writes an external identity to the native action target. Native mutation/export controls are hidden while the projection is open; cleanup restores the original sheet on cancel, Escape, refresh and native open. Copy is no longer a separate card/row footer button. Existing ordinary file management remains unchanged.
+
+Combined filters use the native option and active-chip styles. Available tag/author/status counts are drawn lazily from the policy-visible source catalog, before query/folder/detail filters, and cached per catalog and source. Each option group displays at most 100 candidates per page. Tags/status cycle include → exclude → clear; authors toggle include/clear. Filter draft changes commit on Apply, while folder selection and active-chip removal remain immediate. Existing typed conditions can be entered in the collapsed manual section. Status exclusion survives reopening and saved preset restore. The empty linked/OPFS shelf offers the existing source management dialog. The full native filter popover and source management's record-level destructive controls remain separate; no file permissions, storage schema or sync policy changed.
+
+### Stage 72 — file addition and source registration
+
+The existing native file-import dialog now groups copied-file imports (including
+TXT import-and-read), original-file links and OPFS storage, temporary reading,
+and local/remote browsing. The actual registration controls and OPFS file input
+move from source management into the import view on open and return to their
+original location on close. There are no duplicate pickers or alternate storage
+implementations. Unsupported registration groups are hidden. The source manager
+continues to own its registered entries, removal, export, cache and capacity tools.
+The native drop zone still copies into the ordinary library, never implicitly
+registers an external link or saves an OPFS copy.
+
+A page-local admission gate protects original-file registration, OPFS writes and
+local folder selection against native import/maintenance overlap and repeated
+registration. The import dialog disables conflicting controls, view switches and
+its close action while that gate is held; an OS picker cancellation or completed
+operation releases the gate. File-input handlers check admission again on selection.
+Status is shown in the import surface as well as source management. Existing data
+formats, direct-size limits, reader behavior, permission requests and sync policies
+remain unchanged. This is a single-page UI guard, not a cross-tab transactional lock;
+registration is not newly made abortable after file selection. The folder and
+remote browsers retain their separate modal navigation and existing ownership.
+
+### Stage 73 — connected-source item actions
+
+Connected-library management rows expose a single item-action button. The
+same action-list renderer used by combined-shelf projections is hosted inside
+the existing native management dialog; it does not stack a body-level action
+overlay over the native dialog. Linked and OPFS items retain read, original
+export, copy-to-ordinary and removal; folder connections retain browse and
+forget only. Removal stays a confirmed management-only operation: linked
+originals and folder contents are never deleted, while OPFS removes the
+app-owned stored copy. Cancel/Escape returns to the selected row; refresh,
+source change and closing the manager invalidate the action view. The manager
+closes before a successful read, copy or folder-browse handoff, after the
+file/permission has resolved; a closed or superseded management visit must
+not launch a late surface. Source actions still use existing storage and
+permission handlers. No native mutation identity or new storage format is
+introduced. A real cross-tab transaction/permission lease is not added.
+
+### Stage 74 — remote item actions and preview chrome
+
+Remote listing files now use the shared action panel inside the current remote
+browser, with full-download temporary reading, range reading only when the
+session and file type support it, and copy to the ordinary shelf. Unreadable
+entries have an explanation rather than disabled action buttons. Folders and
+search-result folder links still navigate directly. Escape/Cancel restores the
+list and focused button; action selection checks the active session and listing.
+A late read/copy result after dialog closure cannot launch another view. The
+existing revision and range checks, reader position policy, and session transfer
+are unchanged. Preview controls use common theme tokens and 44px touch targets;
+the canonical reader iframe dimensions and provisional leaf geometry are not
+changed by the new CSS. Full cross-browser application validation remains needed.
+
+### Development backlog — SMB and FTP/FTPS
+
+- P0: optional self-hosted HTTPS-to-SMB/FTP gateway (no mandatory gateway for
+  existing Standalone users). Ordinary browser PWAs cannot open raw SMB/FTP TCP
+  sessions. Chromium Direct Sockets is restricted to Isolated Web Apps, not
+  the standard iPad/Safari/GitHub Pages deployment.
+- P0: SMB2/SMB3 read-only shares; account/domain support, share-root containment,
+  path encoding, directory pagination and bounded reads. No SMB1 default.
+- P0: FTP and explicit/implicit FTPS; prefer TLS with certificate verification.
+  Plain FTP only with explicit opt-in on a trusted network. SFTP is a separate
+  SSH-based protocol and is a later optional adapter, not an FTP alias.
+- P0: evaluate a read-only rclone WebDAV gateway first, using administrator-
+  configured allowlisted storage roots, authenticated HTTPS, exact CORS origin,
+  no arbitrary target forwarding, no credentials in browser profiles or logs.
+  Preserve existing WebDAV provider and static deployment. Validate actual
+  PROPFIND/GET, revision identity, ETag, Range/If-Match, cancellation and failure
+  handling before enabling partial reads; full-download fallback only when safe.
+- P1: integrate the proven gateway into the existing remote profile UI, indexing,
+  recent works and reading-position identity; test Samba/FTP/FTPS fixtures,
+  authentication failure, path traversal and iPad WebKit. Do not advertise SMB
+  or FTP as functional providers until actual end-to-end tests pass.
+
+Design references: https://developer.chrome.com/docs/iwa/direct-sockets ;
+https://rclone.org/smb/ ; https://rclone.org/ftp/ ;
+https://rclone.org/commands/rclone_serve_webdav/ . This is a planned feature,
+not a new protocol implementation in Stage 74.
+
+### Stage 75 — experimental optional Gateway
+
+The optional `tools/gateway/` service uses a fixed, administrator-selected
+SMB or FTP(S) remote/root, read-only rclone WebDAV, separate Basic credentials,
+loopback binding and an exact HTTPS app origin. The existing remote browser
+has an experimental Gateway choice; it maps to the DAV transport, existing
+item action panel, profile/metadata-index/transfer model and full-download
+snapshot identity. Gateway credentials are required, never stored in profiles,
+and the snapshot identity incorporates the Gateway username as well as the
+reading scope. Existing DAV and S3 range behavior is unchanged. Gateway range
+operations are rejected by the transport and hidden by the existing capability
+UI; imported Gateway recent entries cannot specify range mode. No new reader,
+service worker policy, server route or required service has been introduced.
+
+The Gateway administrator must qualify a disposable, immutable root using
+`tools/gateway/probe.py` and the deployment instructions in that directory.
+A quoted rclone ETag can be metadata-derived; do not treat that as proof of
+content revision stability. Actual SMB/FTP/FTPS and three-browser qualification,
+mutation denial and mutable-root revision tests are outstanding. This is an
+experimental candidate, not a functional provider certification. Do not use
+ordinary DAV to bypass the Gateway range guard.
+
+### Stage 76 — Gateway qualification and session cancellation
+
+- Added a separate live Gateway Actions workflow with disposable Samba, FTP and explicit FTPS fixtures. See `tools/gateway/README.md` for the local command and interpretation of core vs diagnostic results. Static Pages and existing server runtime are independent of the optional Gateway.
+- Gateway listings and full downloads now bind both caller cancellation and session close to the underlying network request, including body consumption (30 s listing / 120 s download). Failed reads may be retried explicitly; revision and size checks are unchanged.
+- Range remains disabled for `dav-gateway` regardless of fixture diagnostic results. A same-size/same-mtime replacement and actual revision stability need backend qualification before any future range design.

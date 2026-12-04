@@ -9,12 +9,16 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ '검색 목록 새로고침':'Refresh search list',
+ '직접 입력':'Manual entry',
  '등록 목록과 최근 원격 기록에 없는 작품 정보만 정리합니다. 원본 파일은 삭제하지 않습니다.':'Clean up annotations absent from registered sources and recent remote history. Original files are not deleted.',
  '등록 작품의 정보와 표지를 암호화하여 동기화합니다.':'Synchronize registered book information and covers with encryption.',
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',
  '저장된 위치 있음':'Saved position available','최근 열기 기록':'Recently opened',
  '보관본 삭제':'Delete stored copy','연결 기록 제거':'Forget connection',
+ '읽기':'Read','탐색':'Browse','원본 내보내기':'Export original','일반 서재에 복사':'Copy to local library',
  '분할 본문 읽기':'Read in text blocks','부분 읽기 (압축 파일)':'Read archive by range',
+ '임시 읽기 (전체 다운로드)':'Temporary read (full download)',
  '연결이 해제되었습니다.':'Disconnected',
  '앱 모양, 읽기 화면, 조작, 표시, 데이터 설정을 탭별로 조정합니다.':'Adjust appearance, reading, controls, display and data settings.',
  '앱 모양, 읽기 화면, 조작과 표시, 데이터 설정을 조정합니다.':'Adjust appearance, reading, controls, display and data settings.',
@@ -109,11 +113,28 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  policy60=json.loads((HERE/'stage60-labels.json').read_text())
  if set(policy60['locales'])!=set(legacy) or any(set(row)!=set(policy60['source']) for row in policy60['locales'].values()):raise ValueError('stage60 policy coverage mismatch')
  if any(english.get(k)!=v for k,v in policy60['source'].items()):raise ValueError('stage60 policy wording changed')
+ smart69=json.loads((HERE/'stage69-labels.json').read_text())
+ if set(smart69['locales'])!=set(legacy) or any(set(row)!=set(smart69['source']) for row in smart69['locales'].values()):raise ValueError('stage69 smart shelf consent coverage mismatch')
+ if any(english.get(k)!=v for k,v in smart69['source'].items()):raise ValueError('stage69 smart shelf consent wording changed')
+ gateway75=json.loads((HERE/'stage75-labels.json').read_text())
+ if set(gateway75['locales'])!=set(legacy) or len(gateway75['source'])!=1 or any(set(row)!=set(gateway75['source']) for row in gateway75['locales'].values()):raise ValueError('stage75 Gateway coverage mismatch')
+ if any(english.get(k)!=v for k,v in gateway75['source'].items()):raise ValueError('stage75 Gateway wording changed')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
   if len(vals)!=len(keys) or not all(x.strip() for x in vals):raise ValueError('invalid locale '+code)
   extra=dict(old);extra.update(zip(keys,vals))
+  for ko,value in gateway75['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   if value.count('Gateway')<2:raise ValueError('stage75 Gateway identifier drift '+code)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage75 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
+  for ko,value in smart69['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('stage69 would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   for ko,value in policy60['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)
