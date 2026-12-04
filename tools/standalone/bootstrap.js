@@ -84,7 +84,7 @@
   },writable:false,configurable:false});
   Object.defineProperty(window,'__munloomMicrosoftToken',{value:async args=>{
     const {exchangeMicrosoftCode}=await import(base+'microsoft-oauth.mjs');
-    return exchangeMicrosoftCode(args,nativeFetch);
+    return exchangeMicrosoftCode(args,nativeFetch,{returnGrant:args.returnGrant===true});
   },writable:false,configurable:false});
   if ('serviceWorker' in navigator && isSecureContext) {
     const dataset=document.documentElement.dataset;

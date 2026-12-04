@@ -13,17 +13,19 @@ const options={...cloudRequestOptions,method:'GET'};
 const gFields='id,name,mimeType,size,version,parents,trashed,sha256Checksum,capabilities(canDownload)';
 const mFields='id,name,size,eTag,folder,file,parentReference,remoteItem,deleted';
 export function createCloudLibrary({provider,credentials={},identityScope=''},fetcher){
- const google=provider==='google';if(!google&&provider!=='onedrive')throw Error('Invalid cloud provider');let token=credentials.bearer;
+ const google=provider==='google';if(!google&&provider!=='onedrive')throw Error('Invalid cloud provider');let token=credentials.bearer;const expiresAt=credentials.expiresAt??null;if(expiresAt!==null&&(!Number.isSafeInteger(expiresAt)||expiresAt<=0))throw Error('Invalid cloud token lifetime');
  if(!validCloudToken(token)||typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid cloud access token or profile');
  let closed=false,root='',drive='',trail=[],names=[],current='',cursor='',rows=new Set(),generation=0;
  const life=new AbortController();
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
+ const authorizationExpired=()=>!token||(expiresAt!==null&&Date.now()>=expiresAt-15000);
+ const requireAuthorization=()=>{if(authorizationExpired()){token='';throw Error('Cloud library HTTP 401 (authorization expired; sign in again)');}};
  async function operation(signal,ms,fn){
   check(signal);const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:life.signal.reason);
   life.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(()=>own.abort(new DOMException('Cloud storage request timed out','TimeoutError')),ms);
   try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
  }
- async function request(url,signal,auth=true){check(signal);const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200)throw Error(`Cloud library HTTP ${response.status}`);}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
+ async function request(url,signal,auth=true){check(signal);if(auth)requireAuthorization();const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200){if(auth&&response.status===401)token='';throw Error(`Cloud library HTTP ${response.status}`);}}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function json(url,signal){return JSON.parse(await (await readBoundedBlob(await request(url,signal),4*1024**2,signal)).text());}
  function query(url,values){const u=new URL(url);for(const [k,v] of Object.entries(values))u.searchParams.set(k,v);return u.href;}
  const itemUrl=id=>google?`${GOOGLE}/${enc(id)}`:`${GRAPH}/drives/${enc(drive)}/items/${enc(id)}`;
@@ -63,5 +65,5 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
   const stable=await remoteToken('snapshot',url,hash,file.size,JSON.stringify([identityScope,root,drive]));check(signal);if(gen!==generation)throw Error('Cloud listing superseded');return {file,token:stable};
  }
  async function changes(signal){check(signal);await init(signal);return createCloudChanges({provider,root,drive,json,signal});}
- return Object.freeze({list,beginTraversal,async captureChangeMarker(signal){return operation(signal,30000,async active=>(await changes(active)).capture());},async checkChangeMarker(marker,signal){return operation(signal,30000,async active=>(await changes(active)).check(marker));},readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){if(closed)return;closed=true;life.abort();generation++;token='';rows.clear();trail=[];cursor='';}});
+ return Object.freeze({list,beginTraversal,authorizationExpired,accountIdentity:()=>root&&!closed?JSON.stringify([provider,root,drive]):null,async captureChangeMarker(signal){return operation(signal,30000,async active=>(await changes(active)).capture());},async checkChangeMarker(marker,signal){return operation(signal,30000,async active=>(await changes(active)).check(marker));},readStable,async read(item,opts){return (await readStable(item,opts)).file;},supportsRange:false,close(){if(closed)return;closed=true;life.abort();generation++;token='';rows.clear();trail=[];cursor='';}});
 }

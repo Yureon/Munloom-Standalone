@@ -52,3 +52,59 @@ def device_fixture(page, base):
         return {'realIndexedDB':True,'fixtureTransport':True,'startupAutoConnect':True,'credentialRevokedOn401':True,'listingReadiness':True,'actualNAS':False}
     finally:
         page.evaluate('''async()=>{const s=window.__stage85;if(!s)return;s.finishListing?.();document.querySelector('.standalone-remote-library[open]')?.close();await s.device.forget();s.store.remove(s.id);s.host.remove();delete window.__stage85;}''')
+
+
+def cloud_recovery_fixture(page, base):
+    """Stage 90: actual dialog and transport, injected cloud responses only."""
+    page.evaluate('''async base=>{
+      const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createCloudLibrary}=await import(base+'cloud-library.mjs');
+      const host=document.createElement('div');host.id='stage90-cloud-fixture';document.body.append(host);
+      const state=window.__stage90={host,root:'root-id',deny:false,expired:false,requests:0};
+      installRemoteLibrary(host,{}, {autoStart:false,createSession:async config=>{
+        const root=state.root;
+        const transport=createCloudLibrary(config,async(url,init)=>{
+          state.requests++;if(state.deny)return new Response(null,{status:401});
+          if(new Headers(init.headers).get('Authorization')!=='Bearer fixture-token')throw Error('Unexpected credential');
+          const u=new URL(url);if(u.pathname.endsWith('/root'))return Response.json({id:root,mimeType:'application/vnd.google-apps.folder'});
+          if(u.searchParams.has('q'))return Response.json({files:u.searchParams.get('q').includes('folder-id')?[{id:'book-id',name:'Recovery.txt',size:'4',version:'1',mimeType:'text/plain',parents:['folder-id']}]:[{id:'folder-id',name:'Books',mimeType:'application/vnd.google-apps.folder',parents:[root]}]});
+          throw Error('Unexpected fixture request');
+        });return {...transport,authorizationExpired:()=>state.expired||transport.authorizationExpired()};
+      }});
+    }''',base)
+    dialog=page.locator('.standalone-remote-library[open]')
+    connect_name=re.compile(r'^(연결|Connect)$')
+    accept=lambda d:d.accept()
+    page.on('dialog',accept)
+    def ready(state):
+        wait_condition(page,f'document.querySelector(".standalone-remote-library[open][data-remote-state={state}][data-remote-busy=false]") !== null',timeout=15000)
+    def connect():
+        advanced=dialog.locator('[data-remote-advanced]')
+        if advanced.get_attribute('open') is None:advanced.locator('summary').click()
+        enter_text(dialog.locator('[data-remote-secret]'),'fixture-token')
+        dialog.get_by_role('button',name=connect_name).click()
+    try:
+        page.locator('#stage90-cloud-fixture button').click()
+        dialog.locator('select:has(option[value="google"])').select_option('google')
+        connect();ready('browse')
+        dialog.get_by_role('button',name=re.compile(r'^(탐색|Browse)$')).click();ready('browse')
+        assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
+        page.evaluate('window.__stage90.deny=true')
+        dialog.get_by_role('button',name=re.compile(r'^(새로고침|Refresh)$')).click();ready('connection')
+        assert '401' in dialog.locator('[role=status]').inner_text()
+        page.evaluate("()=>{const s=window.__stage90;s.deny=false;s.root='different-root';}")
+        connect();ready('connection')
+        assert 'different cloud account' in dialog.locator('[role=status]').inner_text()
+        page.evaluate("window.__stage90.root='root-id'")
+        connect();ready('browse')
+        assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
+        page.evaluate("()=>{window.__stage90.expired=true;document.dispatchEvent(new Event('visibilitychange'));}")
+        ready('connection')
+        assert dialog.locator('[data-remote-secret]').input_value()==''
+        page.evaluate('window.__stage90.expired=false')
+        connect();ready('browse')
+        assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
+        return {'fixtureTransport':True,'auth401Recovery':True,'differentAccountRejected':True,'folderRestored':True,'foregroundExpiry':True,'actualCloud':False}
+    finally:
+        page.remove_listener('dialog',accept)
+        page.evaluate("()=>{document.querySelector('.standalone-remote-library[open]')?.close();window.__stage90?.host.remove();delete window.__stage90;}")
+        dialog.wait_for(state='detached',timeout=10000)

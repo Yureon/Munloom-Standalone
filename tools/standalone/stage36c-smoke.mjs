@@ -9,8 +9,8 @@ const {translateMessage}=await load('scripts/rebuild/features/settings/site-lang
 const {normalizeSiteLanguagePacks}=await load('scripts/rebuild/features/settings/site-language-runtime.mjs');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));
 const completed=new Set(["ar", "cs", "el", "hi", "id", "ms", "ro", "sv", "th", "tr", "uk", "vi"]);let added=0,remaining=0;const full=[];
-// Stage 85 Fix1: preserve the explicit inventory gate; four device-connection labels were added.
-assert.equal(Object.keys(audit.english).length,346,'Stage 85 locale inventory must contain 346 keys');assert.equal(Object.keys(authored.locales).length,23);assert.equal(Object.keys(authored.source).length,153);
+// Stage 90: retain the explicit inventory gate, including two new recovery labels.
+assert.equal(Object.keys(audit.english).length,348,'Stage 90 locale inventory must contain 348 keys');assert.equal(Object.keys(authored.locales).length,23);assert.equal(Object.keys(authored.source).length,153);
 for(const [code,rows] of Object.entries(authored.locales)){
  const name=`scripts/offline-language/${code}.mjs`,bytes=fs.readFileSync(path.join(root,name));assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.files[name]);
  const pack=(await load(name)).default,map=normalizeSiteLanguagePacks([pack])[0].map,merged={...EN,...map};
@@ -25,4 +25,4 @@ for(const [code,rows] of Object.entries(authored.locales)){
  assert.equal(count,audit.coverage[code].englishFallback);assert.equal(audit.before[code].englishFallback-count,Object.keys(rows).length);if(completed.has(code))assert.equal(count,0);if(!count)full.push(code);remaining+=count;
 }
 assert.equal(added,1836);assert.equal(remaining,0);assert.equal(full.length,23);
-console.log(JSON.stringify({pass:'standalone-stage36c-locale-overlay',inventory:346,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:full,previousTranslationsPreserved:true,offlineManifest:true,nativeSpeakerReview:false}));
+console.log(JSON.stringify({pass:'standalone-stage36c-locale-overlay',inventory:348,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:full,previousTranslationsPreserved:true,offlineManifest:true,nativeSpeakerReview:false}));

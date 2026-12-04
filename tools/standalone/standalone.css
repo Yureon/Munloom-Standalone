@@ -484,3 +484,7 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .standalone-remote-library .standalone-remote-device{display:grid;gap:8px;padding:10px;border:1px solid var(--border, currentColor);border-radius:10px}
 .standalone-remote-library .standalone-remote-device>label{display:flex;align-items:center;gap:8px}
 .standalone-remote-library .standalone-remote-device-note{margin:0;overflow-wrap:anywhere}
+
+/* Remote recovery is shown only after the active range transport fails. */
+.standalone-temporary>.standalone-remote-reader-recover{position:absolute;z-index:5;inset:auto 12px max(12px,env(safe-area-inset-bottom)) 12px;min-height:44px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg2,var(--bg));color:var(--text);font:600 .9rem/1.4 var(--font-ui,system-ui);box-shadow:0 2px 12px #0003}
+.standalone-temporary>.standalone-remote-reader-recover[hidden]{display:none!important}
