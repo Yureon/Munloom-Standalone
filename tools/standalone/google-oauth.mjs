@@ -19,14 +19,14 @@ const validClient=v=>typeof v==='string'&&v.length<=200&&/^[0-9]+-[A-Za-z0-9_-]+
 const validState=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
 export const googleAuthPage=()=>new URL('./google-oauth.html',import.meta.url).href;
-export function createGoogleRequest(clientId,{state=random(),page=googleAuthPage()}={}){
+export function createGoogleRequest(clientId,{state=random(),page=googleAuthPage(),reopen=false}={}){
  const url=new URL(page);
  if(!validClient(clientId)||!validState(state)||!(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))||url.username||url.password||url.search||url.hash||!url.pathname.endsWith('/google-oauth.html'))throw Error('Invalid Google Web OAuth client ID or authorization page');
- url.hash=new URLSearchParams({client_id:clientId,state}).toString();return {url:url.href,state,origin:url.origin};
+ url.hash=new URLSearchParams({client_id:clientId,state,...(reopen===true?{mode:'reopen'}:{})}).toString();return {url:url.href,state,origin:url.origin};
 }
 export function parseGoogleRequest(hash){
- const q=new URLSearchParams(String(hash).replace(/^#/,''));if([...q.keys()].length!==2||q.getAll('client_id').length!==1||q.getAll('state').length!==1||!validClient(q.get('client_id'))||!validState(q.get('state')))return null;
- return {clientId:q.get('client_id'),state:q.get('state')};
+ const q=new URLSearchParams(String(hash).replace(/^#/,''));const reopen=q.get('mode')==='reopen'&&q.getAll('mode').length===1;if([...q.keys()].length!==(reopen?3:2)||q.getAll('client_id').length!==1||q.getAll('state').length!==1||!validClient(q.get('client_id'))||!validState(q.get('state')))return null;
+ return {clientId:q.get('client_id'),state:q.get('state'),...(reopen?{reopen:true}:{})};
 }
 export function validateGoogleToken(value){
  const token=value?.access_token,expires=String(value?.expires_in??''),scopes=String(value?.scope??'').trim().split(/\s+/);
@@ -55,11 +55,11 @@ export function googleBearer(grant,now=Date.now()){
 }
 // Open from a trusted click before any await. Return only one validated,
 // memory-only grant, never expose raw provider errors or credentials in logs.
-export async function authorizeGoogle(clientId,{signal,host=window,openPopup=()=>host.open('about:blank','_blank','popup,width=850,height=720'),timeout=110000,page=googleAuthPage()}={}){
- const request=createGoogleRequest(clientId,{page});if(request.origin!==host.location.origin)throw Error('Invalid Google authorization origin');signal?.throwIfAborted();
+export async function authorizeGoogle(clientId,{signal,host=window,openPopup=()=>host.open('about:blank','_blank','popup,width=850,height=720'),timeout=110000,page=googleAuthPage(),reopen=false}={}){
+ const request=createGoogleRequest(clientId,{page,reopen});if(request.origin!==host.location.origin)throw Error('Invalid Google authorization origin');signal?.throwIfAborted();
  const popup=openPopup();if(!popup)throw Error('Google authorization window blocked');let timer,poll,receive,abort;
  try{return await new Promise((resolve,reject)=>{
-  receive=event=>{const result=matchGoogleResult(event,{origin:request.origin,popup,state:request.state});if(!result)return;if(result.error){reject(Error(knownFailure(result.reason)?failureMessages[result.reason]:'Google authorization cancelled, denied or invalid'));return;}resolve({...result.grant,...(result.pickedIds?{pickedIds:result.pickedIds}:{}),expiresAt:Date.now()+result.grant.expires_in*1000});};
+  receive=event=>{const result=matchGoogleResult(event,{origin:request.origin,popup,state:request.state});if(!result)return;if(reopen&&result.pickedIds){reject(Error('Unexpected Google file selection during reauthorization'));return;}if(result.error){reject(Error(knownFailure(result.reason)?failureMessages[result.reason]:'Google authorization cancelled, denied or invalid'));return;}resolve({...result.grant,...(result.pickedIds?{pickedIds:result.pickedIds}:{}),expiresAt:Date.now()+result.grant.expires_in*1000});};
   abort=()=>reject(signal.reason||new DOMException('Aborted','AbortError'));
   host.addEventListener('message',receive);signal?.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>reject(Error('Google authorization timed out')),timeout);poll=setInterval(()=>{if(popup.closed)reject(Error('Google authorization window closed'));},500);
   try{popup.location.replace(request.url);}catch{reject(Error('Google authorization window unavailable'));}
