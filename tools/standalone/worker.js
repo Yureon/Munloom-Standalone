@@ -123,11 +123,28 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   try{await cleanFallback(true);}catch{}
   await self.clients.claim();
 })()));
+// A stale worker must never serve a new release's unchecked modules. On a
+// failed repair, request an update (throttled per worker process). The user
+// can explicitly unregister through an independent network recovery page.
+let lastUpdateAttempt=0,updatePending=null;
+function requestStaticUpdate(){
+  if(updatePending)return updatePending;
+  if(!self.registration?.update||Date.now()-lastUpdateAttempt<60000)return Promise.resolve();
+  lastUpdateAttempt=Date.now();
+  updatePending=Promise.resolve().then(()=>self.registration.update()).catch(()=>{}).finally(()=>{updatePending=null;});
+  return updatePending;
+}
+function unavailable(navigation){
+  const headers={'Cache-Control':'no-store','Content-Type':navigation?'text/html; charset=utf-8':'text/plain; charset=utf-8'};
+  if(!navigation)return new Response('Offline asset unavailable; reconnect to repair or reopen after update.',{status:503,headers});
+  headers['Content-Security-Policy']="default-src 'none'; base-uri 'none'; form-action 'none'";
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Munloom unavailable</title><h1>Munloom update or offline asset unavailable</h1><p>Reconnect and close all Munloom tabs, then reopen. No books or reading records have been removed.</p><p>인터넷 연결 후 모든 Munloom 탭을 닫고 다시 열어 주세요.</p><p><a href="${BASE}repair-static.html">Repair static app / 프로그램 복구</a></p></html>`,{status:503,headers});
+}
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(BASE)||event.request.method!=='GET')return;
   const path=url.pathname===BASE?BASE+'index.html':url.pathname,hash=keys.get(path);
-  if(!hash)return;
+  if(!hash||path===BASE+'repair-static.html'||path===BASE+'repair-static.js')return;
   event.respondWith((async()=>{
     let cache;
     try{cache=await cacheOpen();const hit=await cache.match(urlFor(path));if(hit)return hit;}catch{}
@@ -137,7 +154,7 @@ self.addEventListener('fetch',event=>{
       try{if(!cache)throw new CacheFailure('Cache unavailable');await cache.put(urlFor(path),fresh.clone());if(!await cache.match(urlFor(path)))throw new CacheFailure('Cache write lost');}
       catch{if(globalThis.indexedDB)try{await fallbackPut([[path,hash]],[fresh.clone()]);}catch{}}
       return fresh;
-    }catch{return new Response('Offline asset unavailable; reconnect to repair or reopen after update.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
+    }catch{event.waitUntil(requestStaticUpdate());return unavailable(event.request.mode==='navigate');}
   })());
 });
 self.addEventListener('message',event=>{

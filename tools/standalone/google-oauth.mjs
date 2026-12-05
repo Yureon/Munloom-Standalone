@@ -42,10 +42,12 @@ export function requestGoogleToken(api,clientId,{signal}={}){
  });
 }
 export function googleResult(state,value,ids){if(!validState(state))throw Error('Invalid Google authorization state');return {type:TYPE,state,grant:validateGoogleToken(value),...(ids===undefined?{}:{pickedIds:validatePickedIds(ids)})};}
-export function googleFailure(state){return {type:TYPE,state,error:true};}
+const failureMessages=Object.freeze({config:'Google Picker configuration invalid; check deployed API key and project number',sdk:'Google Picker SDK could not load; check browser network and content restrictions',oauth:'Google account authorization failed or was cancelled',picker:'Google Picker failed or was cancelled; check API key, allowed websites and project number'});
+const knownFailure=reason=>typeof reason==='string'&&Object.hasOwn(failureMessages,reason);
+export function googleFailure(state,reason){return {type:TYPE,state,error:true,...(knownFailure(reason)?{reason}:{})};}
 export function matchGoogleResult(event,{origin,popup,state}){
  if(event.origin!==origin||event.source!==popup||event.data?.type!==TYPE||event.data.state!==state)return null;
- if(event.data.error===true)return {error:true};try{return {grant:validateGoogleToken(event.data.grant),...(event.data.pickedIds===undefined?{}:{pickedIds:validatePickedIds(event.data.pickedIds)})};}catch{return {error:true};}
+ if(event.data.error===true)return {error:true,...(knownFailure(event.data.reason)?{reason:event.data.reason}:{})};try{return {grant:validateGoogleToken(event.data.grant),...(event.data.pickedIds===undefined?{}:{pickedIds:validatePickedIds(event.data.pickedIds)})};}catch{return {error:true};}
 }
 export function googleBearer(grant,now=Date.now()){
  if(!grant||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now)throw Error('Google authorization expired; connect Google account again');
@@ -57,7 +59,7 @@ export async function authorizeGoogle(clientId,{signal,host=window,openPopup=()=
  const request=createGoogleRequest(clientId,{page});if(request.origin!==host.location.origin)throw Error('Invalid Google authorization origin');signal?.throwIfAborted();
  const popup=openPopup();if(!popup)throw Error('Google authorization window blocked');let timer,poll,receive,abort;
  try{return await new Promise((resolve,reject)=>{
-  receive=event=>{const result=matchGoogleResult(event,{origin:request.origin,popup,state:request.state});if(!result)return;if(result.error){reject(Error('Google authorization cancelled, denied or invalid'));return;}resolve({...result.grant,...(result.pickedIds?{pickedIds:result.pickedIds}:{}),expiresAt:Date.now()+result.grant.expires_in*1000});};
+  receive=event=>{const result=matchGoogleResult(event,{origin:request.origin,popup,state:request.state});if(!result)return;if(result.error){reject(Error(knownFailure(result.reason)?failureMessages[result.reason]:'Google authorization cancelled, denied or invalid'));return;}resolve({...result.grant,...(result.pickedIds?{pickedIds:result.pickedIds}:{}),expiresAt:Date.now()+result.grant.expires_in*1000});};
   abort=()=>reject(signal.reason||new DOMException('Aborted','AbortError'));
   host.addEventListener('message',receive);signal?.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>reject(Error('Google authorization timed out')),timeout);poll=setInterval(()=>{if(popup.closed)reject(Error('Google authorization window closed'));},500);
   try{popup.location.replace(request.url);}catch{reject(Error('Google authorization window unavailable'));}
