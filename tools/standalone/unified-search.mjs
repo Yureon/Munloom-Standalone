@@ -241,6 +241,8 @@ export function installUnifiedSearch(panel,app){
  app.standalonePreserveUnifiedView=change=>preserveUnifiedScroll(section.closest('[data-standalone-main-shelf]'),change);
  const sortSignature=()=>JSON.stringify([app.state.libraryShelfSort,app.state.libraryShelfRandomSeed]);let sortState=sortSignature();
  app.standaloneSortChanged=()=>{const next=sortSignature();if(next===sortState)return;sortState=next;jumpTarget=null;pendingAnchor=null;offset=0;epoch++;clearTimeout(timer);if(section.open)void refresh();};
+ // Reconcile after native catalog load, not only the earlier store notification.
+ app.standaloneCatalogRefreshed=changed;
  app.standaloneShowRecent=()=>{app.standaloneSelectSource?.('all');section.closest('dialog[open]')?.close();scope.value='recent';input.value='';detail.reset();offset=0;pendingAnchor=null;app.state.libraryShelfSort='recent';sortState=sortSignature();syncLibraryShelfChromeRuntime(app);clearTimeout(timer);void refresh();};
  app.standaloneSetUnifiedQuery=value=>{jumpTarget=null;pendingAnchor=null;input.value=String(value||'');offset=0;epoch++;clearTimeout(timer);if(section.open)void refresh();};
  // Invalidate visible cards synchronously, before the debounce. Otherwise a

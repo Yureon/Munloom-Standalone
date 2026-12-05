@@ -592,6 +592,8 @@ async function startLocalReader(){""")
                     text=patch(text,"  const target=[...list.children].find", "  if(kind==='library'){document.dispatchEvent(new CustomEvent('munloom:library-menu-actions',{detail:{list,close:()=>close(true),trigger:button}}));if(list.querySelector('[data-standalone-menu]'))list.querySelector('.control-toolbar-menu-empty')?.remove();}\n  const target=[...list.children].find")
                 if name=='scripts/rebuild/local/library-tools.mjs':
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed:', 'createLocalImportDialog({app,refresh,isDisposed:')
+                    # Reconcile unified snapshot after the native catalog refresh commits.
+                    text=patch(text,"  if(catalog&&active())void updateCapacity();return true;", "  if(catalog&&active()){app.standaloneCatalogRefreshed?.();void updateCapacity();}return true;")
                     text=patch(text,"byId('library-server-page-link').hidden=false;","byId('library-server-page-link').hidden=true;\n byId('library-server-page-link').setAttribute('data-local-unavailable','true');")
                     text=patch(text,"on(meter,'click',()=>importer.open(meter));","on(meter,'click',()=>importer.open(meter,undefined,{view:'storage'}));")
                     text=patch(text,'async function download(ids,book){','app.standaloneImportFiles=(files,trigger=add)=>importer.open(trigger,files);\n app.standaloneOpenLocalBackup=trigger=>importer.open(trigger,undefined,{view:\'backup\'});\n app.standaloneOpenStorage=trigger=>importer.open(trigger,undefined,{view:\'storage\'});\n async function download(ids,book){')

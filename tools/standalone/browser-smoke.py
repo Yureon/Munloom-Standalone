@@ -1330,21 +1330,29 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage11-idb-cache-and-reading-state','browser':args.browser,**stage11}),flush=True)
 
             close_workspace(page)
+            # Exercise import while the default unified surface is visible.
+            source_select.select_option('all')
+            assert page.locator('[data-standalone-main-shelf]').is_visible()
+            assert page.locator('.standalone-main-query').input_value()==''
+            assert page.locator('.sb-header [data-unified-scope]').input_value()=='all'
             # Normal multi-file picker, not just the import-and-read shortcut.
             importer=open_import(page)
             fixture={'name':'Stage54 Shelf.txt','mimeType':'text/plain','buffer':('Saved shelf fixture.\n'*120).encode()}
             importer.locator('#local-files').set_input_files(fixture)
             wait_condition(page, 'document.querySelector("#local-message")?.textContent.includes("완료") && !document.querySelector("#local-add-files")?.disabled',timeout=45000)
             importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();importer.wait_for(state='detached',timeout=15000)
-            card=page.locator('.library-shelf-card').filter(has_text='Stage54 Shelf');card.wait_for(timeout=45000)
-            stage54_id=card.get_attribute('data-novel-id');assert stage54_id
-            # The same source picker opens the combined view, never a second dialog.
-            source_select.select_option('all');search=page.locator('[data-standalone-unified]')
-            assert page.locator('.standalone-main-query').input_value()==''
-            assert source_select.input_value()=='all'
-            assert page.locator('.sb-header [data-unified-scope]').input_value()=='all'
+            search=page.locator('[data-standalone-unified]')
             main_shelf=page.locator('[data-standalone-main-shelf]')
-            main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf');main_card.wait_for(timeout=15000)
+            main_card=main_shelf.locator('[data-unified-kind=ordinary]').filter(has_text='Stage54 Shelf')
+            # Require the import to appear without manual refresh or source switch.
+            main_card.wait_for(timeout=45000)
+            stage54_id=main_card.get_attribute('data-unified-id');assert stage54_id
+            assert source_select.input_value()=='all'
+            # Independently check the native storage management record.
+            source_select.select_option('ordinary')
+            card=page.locator('#novel-list .library-shelf-card').filter(has_text='Stage54 Shelf');card.wait_for(timeout=45000)
+            assert card.get_attribute('data-novel-id')==stage54_id
+            source_select.select_option('all');main_card.wait_for(timeout=15000)
             assert main_card.get_attribute('data-unified-id')==stage54_id
             assert main_card.locator('[data-origin=local-file]').count()==1
             assert main_card.locator('[data-storage-kind=ordinary]').count()==1
@@ -1506,7 +1514,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(page, 'document.querySelector("#content")?.textContent.includes("The quick brown fox")',timeout=45000)
             page.locator('#menu-btn').evaluate('(el)=>el.click()');page.wait_for_url('**/local-library.html?**',timeout=45000)
             wait_condition(page, 'window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === "true"',timeout=45000)
-            page.get_by_text('Standalone-test',exact=True).first.wait_for(timeout=45000)
+            # Match the visible unified card by its real ID after offline reload.
+            assert source_select.input_value()=='all'
+            offline_card=page.locator('[data-standalone-main-shelf] [data-unified-kind=ordinary][data-unified-id="'+local_recent_id+'"]')
+            offline_card.wait_for(timeout=45000)
+            assert 'Standalone-test' in offline_card.inner_text()
             # The sparse, real IndexedDB lookup and recent projection must
             # also work offline in a new shelf document.
             menu_action(page,'recent')
