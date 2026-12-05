@@ -9,9 +9,13 @@ GOOGLE_FIXTURE_URL = 'https://accounts.google.com/gsi/client'
 GOOGLE_FIXTURE_SCRIPT = """(() => {
   if(!location.pathname.endsWith('/google-oauth.html'))throw Error('Unexpected fixture document');
   window.google={accounts:{oauth2:{initTokenClient(c){
-    if(c.client_id!=='123456-fixture.apps.googleusercontent.com'||c.scope!=='https://www.googleapis.com/auth/drive.readonly'||c.include_granted_scopes!==false)throw Error('Unexpected fixture OAuth configuration');
+    if(c.client_id!=='123456-fixture.apps.googleusercontent.com'||c.scope!=='https://www.googleapis.com/auth/drive.file'||c.include_granted_scopes!==false)throw Error('Unexpected fixture OAuth configuration');
     return {requestAccessToken(){c.callback({access_token:'fixture-google-token',token_type:'Bearer',scope:c.scope,expires_in:'3600'});}};
-  }}}};window.__munloomGoogleFixtureInstalled=true;
+  }}}};
+  window.gapi={load(name,opts){if(name!=='picker')throw Error('Unexpected SDK module');opts.callback();}};
+  let cb;
+  window.google.picker={ViewId:{DOCS:'docs'},Feature:{MULTISELECT_ENABLED:'multi'},Action:{PICKED:'picked',CANCEL:'cancel'},DocsView:class {setIncludeFolders(v){if(!v)throw Error('No folder navigation');return this;}setSelectFolderEnabled(v){if(v)throw Error('Folder selection allowed');return this;}},PickerBuilder:class {addView(){return this;}enableFeature(){return this;}setMaxItems(v){if(v!==16)throw Error('Bad picker limit');return this;}setOAuthToken(v){if(v!=='fixture-google-token')throw Error('Bad picker token');return this;}setDeveloperKey(v){if(v!=='fixture-picker-key-1234567890')throw Error('Bad key');return this;}setAppId(v){if(v!=='123456')throw Error('Bad project');return this;}setOrigin(){return this;}setCallback(v){cb=v;return this;}build(){return {setVisible(v){if(v)cb({action:'picked',docs:[{id:'book'}]});},dispose(){}};}}};
+  window.__munloomGoogleFixtureInstalled=true;
 })();"""
 
 
@@ -62,12 +66,12 @@ def prepare_google_fixture_site(source, target):
     shutil.copytree(source, target)
     (target / loader).write_text(original.replace('script.src=GOOGLE_GIS;', "script.src=new URL('./" + SDK_NAME + "',import.meta.url).href;"), encoding='utf-8')
     if 'oauth-config.mjs' in files:
-        (target/'oauth-config.mjs').write_text("export function cloudClientId(kind){if(kind==='google')return '123456-fixture.apps.googleusercontent.com';throw Error('Unexpected fixture provider');}\n")
+        (target/'oauth-config.mjs').write_text("export function cloudClientId(kind){if(kind==='google')return '123456-fixture.apps.googleusercontent.com';throw Error('Unexpected fixture provider');}\nexport function googlePickerConfig(){return {apiKey:'fixture-picker-key-1234567890',projectNumber:'123456'};}\n")
     (target / SDK_NAME).write_text(GOOGLE_FIXTURE_SCRIPT, encoding='utf-8')
     fixture_bootstrap=bootstrap(paths + [SDK_NAME])
     if 'oauth-config.mjs' in files:
         fixture_bootstrap=fixture_bootstrap.replace('const nativeFetch = window.fetch.bind(window);',"""const realFetch = window.fetch.bind(window);
-  const nativeFetch = (input, init) => {const u=new URL(input,location.href);if(u.origin!=='https://www.googleapis.com')return realFetch(input,init);if(new Headers(init?.headers).get('Authorization')!=='Bearer fixture-google-token')throw Error('Missing fixture authorization');if(u.pathname==='/drive/v3/files/root')return Promise.resolve(Response.json({id:'root-id',mimeType:'application/vnd.google-apps.folder'}));if(u.pathname==='/drive/v3/files')return Promise.resolve(Response.json({files:[{id:'book',name:'Fixture.txt',mimeType:'text/plain',size:'4',version:'1',parents:['root-id']}]}));throw Error('Unexpected fixture Drive request');};""")
+  const nativeFetch = (input, init) => {const u=new URL(input,location.href);if(u.origin!=='https://www.googleapis.com')return realFetch(input,init);if(new Headers(init?.headers).get('Authorization')!=='Bearer fixture-google-token')throw Error('Missing fixture authorization');if(u.pathname==='/drive/v3/about')return Promise.resolve(Response.json({user:{permissionId:'account-id'}}));if(u.pathname==='/drive/v3/files/book')return Promise.resolve(u.searchParams.get('alt')==='media'?new Response('test'):Response.json({id:'book',name:'Fixture.txt',mimeType:'text/plain',size:'4',version:'1',parents:['root-id']}));throw Error('Unexpected fixture Drive request');};""")
     (target / 'standalone-bootstrap.js').write_text(fixture_bootstrap, encoding='utf-8')
     updated = dict(files)
     for name in (loader, SDK_NAME, 'standalone-bootstrap.js'):

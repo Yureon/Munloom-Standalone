@@ -12,7 +12,7 @@ const finalOverlay=JSON.parse(fs.readFileSync(path.join(here,'stage36c-labels.js
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));
 const complete=new Set(['ja','zh-cn','zh-tw']);const expectedFull=175,expectedPriority=37;let checked=0;
 const tokens=['OAuth','If-None-Match','S3','OPFS','TXT','EPUB','CBZ','ZIP','.munloom-reading','HTTPS','CORS','URL','URI','CSS','MiB','Google','Microsoft','OneDrive'];
-const priority=['Google 계정 연결','Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?','Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?','원격 분할 백업','분할 세트 전송 또는 재개','현재 폴더 인덱스 갱신','백업 암호화 암호 (선택, 12자 이상)','선택한 원격 저장소와 통신할까요? 업로드 시 소설과 독서 기록이 포함됩니다.'];
+const priority=['Google 계정 연결','Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?','Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?','원격 분할 백업','분할 세트 전송 또는 재개','현재 폴더 인덱스 갱신','백업 암호화 암호 (선택, 12자 이상)','선택한 원격 저장소와 통신할까요? 업로드 시 소설과 독서 기록이 포함됩니다.'];
 assert.equal(Object.keys(authored.locales).length,23);assert.equal(Object.keys(authored.source).length,expectedFull);
 for(const [ko,en] of Object.entries(authored.source))assert.equal(EN[ko],en,ko);
 for(const [locale,rows] of Object.entries(authored.locales)){

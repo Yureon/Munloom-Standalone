@@ -96,11 +96,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 provider.select_option(kind)
                 # Each provider owns separate DOM controls, even if the semantic role is shared.
                 active=remote_empty.evaluate('''d=>[...d.querySelectorAll('[data-remote-provider-field]:not([hidden])')].map(e=>e.dataset.remoteProviderField)''')
-                assert active and all(v.startswith(kind+':') for v in active),(kind,active)
+                assert (not active if kind=='google' else bool(active) and all(v.startswith(kind+':') for v in active)),(kind,active)
                 assert all(remote_empty.locator(f'[data-remote-provider-field="{v}"]').count()==1 for v in active)
                 if kind in ('dav-bearer','s3'):
                     assert remote_empty.locator('[data-remote-endpoint]').input_value()=='',kind
-                assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
+                if kind=='google':assert remote_empty.locator('[data-remote-secret]').count()==0
+                else:assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
                 actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
                 assert {k for k,v in actual.items() if v}==expected,(kind,actual)
                 # The shared rhythm must be measurable, not only declared in CSS.
@@ -111,7 +112,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert remote_empty.locator('[data-remote-field=profile]').is_visible()
                 assert remote_empty.locator('[data-remote-field=prefix]').is_visible()==(kind=='s3')
                 assert remote_empty.locator('[data-remote-field=sessionToken]').is_visible()==(kind=='s3')
-                assert remote_empty.locator('[data-remote-field=secret]').is_visible()
+                assert remote_empty.locator('[data-remote-field=secret]').is_visible()==(kind!='google')
                 remote_empty.locator('[data-remote-advanced]>summary').click()
             provider.select_option('dav-basic')
             assert endpoint.locator('..').is_visible()
@@ -562,7 +563,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert remote_dialog.get_attribute('data-remote-state')=='browse',google_status
                 assert remote_dialog.get_by_text('Fixture.txt',exact=False).is_visible()
                 assert remote_dialog.locator('[data-remote-google-id]').count()==0
-                assert remote_dialog.locator('[data-remote-secret]').input_value()==''
+                assert remote_dialog.locator('[data-remote-secret]').count()==0
+                assert not remote_dialog.locator('.standalone-remote-search').is_visible()
+                assert remote_dialog.locator('[data-remote-batch-check]').count()==1
+                assert remote_dialog.locator('[data-remote-entry-menu]').count()==1
                 assert google_page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
                 remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
                 assert base+SDK_NAME in google_server.fixture_gets,'Local SDK fixture was not served'
