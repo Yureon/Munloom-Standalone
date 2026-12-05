@@ -587,10 +587,23 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 additional_popups=[]
                 on_popup=lambda popup:additional_popups.append(popup)
                 google_page.on('popup',on_popup)
+                google_reopen_attempt=0
+                # Count actual DOM clicks (not programmatic read calls) and keep
+                # the failure evidence free of bearer tokens and private IDs.
+                google_page.evaluate("""()=>{window.__googleFixtureShelfClicks=0;document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('[data-standalone-main-shelf] [data-unified-kind=remote] [data-unified-open]'))window.__googleFixtureShelfClicks++;},true);}""")
                 try:
-                    for _ in range(2):
-                        remote_card.locator('[data-unified-open]').wait_for(timeout=15000)
-                        remote_card.locator('[data-unified-open]').click()
+                    for attempt in range(1,3):
+                        google_reopen_attempt=attempt
+                        google_page.bring_to_front()
+                        wait_condition(google_page, """document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' && !document.querySelector('dialog[open]')""",timeout=15000)
+                        open_button=remote_card.locator('[data-unified-open]')
+                        open_button.wait_for(timeout=15000)
+                        # An iframe-to-parent focus transition must not remove
+                        # the exact card targeted by the next physical click.
+                        assert open_button.evaluate("""el=>{window.dispatchEvent(new Event('focus'));return el.isConnected;}"""), 'Shelf card was removed on focus'
+                        open_button.click()
+                        assert google_page.evaluate('()=>window.__googleFixtureShelfClicks')==attempt, f'Reopen {attempt}: trusted shelf click not delivered'
+                        print(json.dumps({'phase':'stage98-fix4-google-reopen-click','browser':args.browser,'attempt':attempt,'trustedClick':True}),flush=True)
                         frame=google_page.locator('.standalone-temporary iframe');frame.wait_for(timeout=45000)
                         remote_dialog.wait_for(state='detached',timeout=10000)
                         child=frame.element_handle().content_frame()
@@ -598,6 +611,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                         wait_condition(google_page,'document.querySelector(".standalone-reader-fallback")?.hidden === true',timeout=15000)
                         assert not additional_popups, 'Registered book unexpectedly opened another OAuth popup'
                         click_reader_back(google_page);google_page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
+                        print(json.dumps({'phase':'stage98-fix4-google-reopen-return','browser':args.browser,'attempt':attempt,'bodyVerified':True}),flush=True)
                 finally:
                     google_page.remove_listener('popup',on_popup)
                 assert google_page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
@@ -614,6 +628,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                         if google_popup and not google_popup.is_closed():
                             diag['popup']=google_popup.evaluate('()=>({sdkInstalled:window.__munloomGoogleFixtureInstalled===true,hasOpener:!!window.opener,hashCleared:location.hash==="",buttonDisabled:document.querySelector("#oauth-connect")?.disabled??null,status:document.querySelector("#oauth-status")?.textContent??null})')
                     except Exception as probe_error:diag['probeError']=type(probe_error).__name__
+                    try:
+                        if google_page and not google_page.is_closed():
+                            diag['reopenAttempt']=locals().get('google_reopen_attempt',0)
+                            diag['shelf']=google_page.evaluate("""()=>({trustedClicks:window.__googleFixtureShelfClicks??0,busy:document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')??null,cardCount:document.querySelectorAll('[data-standalone-main-shelf] [data-unified-kind=remote]').length,readerOpen:!!document.querySelector('.standalone-temporary[open]'),remoteState:document.querySelector('.standalone-remote-library[open]')?.dataset.remoteState??null,remoteBusy:document.querySelector('.standalone-remote-library[open]')?.dataset.remoteBusy??null})""")
+                    except Exception as probe_error:diag['shelfProbeError']=type(probe_error).__name__
                     (args.evidence_dir/'google-fixture-diagnostics.json').write_text(json.dumps(diag,indent=2),encoding='utf-8')
                     for name,target in [('google-fixture-shelf',google_page),('google-fixture-popup',google_popup)]:
                         try:
