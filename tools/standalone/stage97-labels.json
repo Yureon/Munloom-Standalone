@@ -1,0 +1,124 @@
+{
+  "source": {
+    "원본 연결": "Register remote original",
+    "파일은 기기에 저장되지 않습니다.": "The file will not be retained on this device.",
+    "폴더 가져오기": "Import folder"
+  },
+  "locales": {
+    "ar": {
+      "원본 연결": "ربط الملف الأصلي البعيد",
+      "파일은 기기에 저장되지 않습니다.": "لن يُحفظ الملف على هذا الجهاز.",
+      "폴더 가져오기": "استيراد المجلد"
+    },
+    "cs": {
+      "원본 연결": "Připojit vzdálený originál",
+      "파일은 기기에 저장되지 않습니다.": "Soubor nebude uložen v tomto zařízení.",
+      "폴더 가져오기": "Importovat složku"
+    },
+    "de": {
+      "원본 연결": "Remote-Original verknüpfen",
+      "파일은 기기에 저장되지 않습니다.": "Die Datei wird nicht auf diesem Gerät gespeichert.",
+      "폴더 가져오기": "Ordner importieren"
+    },
+    "el": {
+      "원본 연결": "Σύνδεση απομακρυσμένου πρωτοτύπου",
+      "파일은 기기에 저장되지 않습니다.": "Το αρχείο δεν θα αποθηκευτεί σε αυτή τη συσκευή.",
+      "폴더 가져오기": "Εισαγωγή φακέλου"
+    },
+    "es": {
+      "원본 연결": "Vincular original remoto",
+      "파일은 기기에 저장되지 않습니다.": "El archivo no se guardará en este dispositivo.",
+      "폴더 가져오기": "Importar carpeta"
+    },
+    "fr": {
+      "원본 연결": "Associer le fichier distant",
+      "파일은 기기에 저장되지 않습니다.": "Le fichier ne sera pas conservé sur cet appareil.",
+      "폴더 가져오기": "Importer le dossier"
+    },
+    "hi": {
+      "원본 연결": "दूरस्थ मूल फ़ाइल जोड़ें",
+      "파일은 기기에 저장되지 않습니다.": "फ़ाइल इस डिवाइस पर संग्रहीत नहीं होगी।",
+      "폴더 가져오기": "फ़ोल्डर आयात करें"
+    },
+    "id": {
+      "원본 연결": "Tautkan berkas asli jarak jauh",
+      "파일은 기기에 저장되지 않습니다.": "Berkas tidak akan disimpan di perangkat ini.",
+      "폴더 가져오기": "Impor folder"
+    },
+    "it": {
+      "원본 연결": "Collega originale remoto",
+      "파일은 기기에 저장되지 않습니다.": "Il file non verrà conservato su questo dispositivo.",
+      "폴더 가져오기": "Importa cartella"
+    },
+    "ja": {
+      "원본 연결": "リモートの原本を登録",
+      "파일은 기기에 저장되지 않습니다.": "ファイルはこの端末に保存されません。",
+      "폴더 가져오기": "フォルダーを取り込む"
+    },
+    "ms": {
+      "원본 연결": "Pautkan fail asal jauh",
+      "파일은 기기에 저장되지 않습니다.": "Fail tidak akan disimpan pada peranti ini.",
+      "폴더 가져오기": "Importkan folder"
+    },
+    "nl": {
+      "원본 연결": "Extern origineel koppelen",
+      "파일은 기기에 저장되지 않습니다.": "Het bestand wordt niet op dit apparaat bewaard.",
+      "폴더 가져오기": "Map importeren"
+    },
+    "pl": {
+      "원본 연결": "Połącz zdalny oryginał",
+      "파일은 기기에 저장되지 않습니다.": "Plik nie zostanie zapisany na tym urządzeniu.",
+      "폴더 가져오기": "Importuj folder"
+    },
+    "pt-br": {
+      "원본 연결": "Vincular original remoto",
+      "파일은 기기에 저장되지 않습니다.": "O arquivo não será armazenado neste dispositivo.",
+      "폴더 가져오기": "Importar pasta"
+    },
+    "ro": {
+      "원본 연결": "Conectează originalul de la distanță",
+      "파일은 기기에 저장되지 않습니다.": "Fișierul nu va fi păstrat pe acest dispozitiv.",
+      "폴더 가져오기": "Importă dosarul"
+    },
+    "ru": {
+      "원본 연결": "Связать удалённый оригинал",
+      "파일은 기기에 저장되지 않습니다.": "Файл не будет сохранён на этом устройстве.",
+      "폴더 가져오기": "Импортировать папку"
+    },
+    "sv": {
+      "원본 연결": "Länka fjärroriginal",
+      "파일은 기기에 저장되지 않습니다.": "Filen sparas inte på den här enheten.",
+      "폴더 가져오기": "Importera mapp"
+    },
+    "th": {
+      "원본 연결": "เชื่อมโยงไฟล์ต้นฉบับระยะไกล",
+      "파일은 기기에 저장되지 않습니다.": "ไฟล์จะไม่ถูกเก็บไว้ในอุปกรณ์นี้",
+      "폴더 가져오기": "นำเข้าโฟลเดอร์"
+    },
+    "tr": {
+      "원본 연결": "Uzak özgün dosyayı bağla",
+      "파일은 기기에 저장되지 않습니다.": "Dosya bu cihazda saklanmayacak.",
+      "폴더 가져오기": "Klasörü içe aktar"
+    },
+    "uk": {
+      "원본 연결": "Під’єднати віддалений оригінал",
+      "파일은 기기에 저장되지 않습니다.": "Файл не зберігатиметься на цьому пристрої.",
+      "폴더 가져오기": "Імпортувати папку"
+    },
+    "vi": {
+      "원본 연결": "Liên kết bản gốc từ xa",
+      "파일은 기기에 저장되지 않습니다.": "Tệp sẽ không được lưu trên thiết bị này.",
+      "폴더 가져오기": "Nhập thư mục"
+    },
+    "zh-cn": {
+      "원본 연결": "关联远程原文件",
+      "파일은 기기에 저장되지 않습니다.": "文件不会保存在此设备上。",
+      "폴더 가져오기": "导入文件夹"
+    },
+    "zh-tw": {
+      "원본 연결": "連結遠端原始檔案",
+      "파일은 기기에 저장되지 않습니다.": "檔案不會保存在此裝置上。",
+      "폴더 가져오기": "匯入資料夾"
+    }
+  }
+}

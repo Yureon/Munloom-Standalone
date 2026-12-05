@@ -47,6 +47,9 @@ jobs:
           node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage90-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage96-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage97-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage98-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-qa"
@@ -144,6 +147,8 @@ jobs:
         env:
           REQUESTED_BASE: ${{ inputs.base }}
           MUNLOOM_GOOGLE_CLIENT_ID: ${{ vars.MUNLOOM_GOOGLE_CLIENT_ID }}
+          MUNLOOM_GOOGLE_API_KEY: ${{ vars.MUNLOOM_GOOGLE_API_KEY }}
+          MUNLOOM_GOOGLE_PROJECT_NUMBER: ${{ vars.MUNLOOM_GOOGLE_PROJECT_NUMBER }}
           MUNLOOM_MICROSOFT_CLIENT_ID: ${{ vars.MUNLOOM_MICROSOFT_CLIENT_ID }}
         run: |
           repo="${GITHUB_REPOSITORY##*/}"
@@ -160,6 +165,9 @@ jobs:
           node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage90-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage96-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage97-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage98-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-site"

@@ -2,6 +2,7 @@
 // in the ordinary catalog, delegated menu, selection or mutation paths.
 import {createShelfCard} from './scripts/rebuild/features/library-shelf-render-runtime.mjs';
 import {labelText,tr} from './source-ui.mjs';
+import {originName,storageLabel} from './shelf-origin.mjs';
 import {externalMetadataKey} from './external-metadata.mjs';
 export function renderUnifiedCard(row,{source,read,favorite,menu:openMenu,adult=false,progress=0}){
  const wrapper=document.createElement('div');wrapper.className='standalone-unified-entry';wrapper.dataset.unifiedKind=row.kind;wrapper.dataset.unifiedId=row.id;wrapper.setAttribute('role','listitem');
@@ -17,7 +18,8 @@ export function renderUnifiedCard(row,{source,read,favorite,menu:openMenu,adult=
  const progressLabel=card.querySelector('.library-shelf-card-progress-label');if(row.kind==='remote-index')labelText(progressLabel,'폴더로 이동','Go to folder');else if(row.hasPosition&&!progress)labelText(progressLabel,'저장된 위치 있음','Saved position available');else if(row.at&&!progress)labelText(progressLabel,'최근 열기 기록','Recently opened');
  const star=card.querySelector('.library-shelf-favorite-btn');if(favorite){star.dataset.unifiedFavorite='true';star.addEventListener('click',()=>favorite(star));}else star.remove();
  const menu=card.querySelector('.library-shelf-menu-btn');if(openMenu){menu.dataset.unifiedMenu='true';menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',()=>openMenu(menu));}else menu.remove();
- const footer=document.createElement('div');footer.className='standalone-unified-footer';
+ const footer=document.createElement('div');footer.className='standalone-unified-footer';const storage=document.createElement('small');storage.dataset.storageKind=row.kind;labelText(storage,storageLabel(row));footer.append(storage);
+ if(row.origins?.length){for(const key of row.origins){const badge=document.createElement('small');badge.className='standalone-origin-tag';badge.dataset.origin=key;labelText(badge,originName(key),originName(key,true));footer.append(badge);}}
  if(row.externalMetadata){const rating=document.createElement('small');rating.dataset.externalRating='true';labelText(rating,({unknown:'미분류',general:'일반',adult:'성인'})[row.externalMetadata.rating]||'미분류');footer.append(rating);}
  if(row.at){const recent=document.createElement('small');recent.dataset.unifiedRecent='true';recent.textContent=new Date(row.at).toLocaleString();footer.append(recent);}
  if(row.kind==='remote-index'){const detail=document.createElement('small');detail.textContent=tr('저장된 검색 인덱스','Saved search index')+' · '+new Date(row.indexAt).toLocaleString()+(row.partial?' · '+tr('탐색 한도 도달 · 일부 결과','Limit reached · partial results'):'');footer.append(detail);}

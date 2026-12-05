@@ -65,8 +65,8 @@ def cloud_recovery_fixture(page, base):
         const transport=createCloudLibrary(config,async(url,init)=>{
           state.requests++;if(state.deny)return new Response(null,{status:401});
           if(new Headers(init.headers).get('Authorization')!=='Bearer fixture-token')throw Error('Unexpected credential');
-          const u=new URL(url);if(u.pathname.endsWith('/root'))return Response.json({id:root,mimeType:'application/vnd.google-apps.folder'});
-          if(u.searchParams.has('q'))return Response.json({files:u.searchParams.get('q').includes('folder-id')?[{id:'book-id',name:'Recovery.txt',size:'4',version:'1',mimeType:'text/plain',parents:['folder-id']}]:[{id:'folder-id',name:'Books',mimeType:'application/vnd.google-apps.folder',parents:[root]}]});
+          const u=new URL(url);if(u.pathname.endsWith('/root'))return Response.json({id:root,folder:{},parentReference:{driveId:'drive-id'}});
+          if(u.pathname.endsWith('/children'))return Response.json({value:u.pathname.includes('/folder-id/')?[{id:'book-id',name:'Recovery.txt',size:4,eTag:'\"v1\"',file:{},parentReference:{id:'folder-id',driveId:'drive-id'}}]:[{id:'folder-id',name:'Books',folder:{},parentReference:{id:root,driveId:'drive-id'}}]});
           throw Error('Unexpected fixture request');
         });return {...transport,authorizationExpired:()=>state.expired||transport.authorizationExpired()};
       }});
@@ -84,7 +84,7 @@ def cloud_recovery_fixture(page, base):
         dialog.get_by_role('button',name=connect_name).click()
     try:
         page.locator('#stage90-cloud-fixture button').click()
-        dialog.locator('select:has(option[value="google"])').select_option('google')
+        dialog.locator('select:has(option[value="google"])').select_option('onedrive')
         connect();ready('browse')
         dialog.get_by_role('button',name=re.compile(r'^(탐색|Browse)$')).click();ready('browse')
         assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()

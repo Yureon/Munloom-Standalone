@@ -4,9 +4,10 @@ import {createNovelItem} from './scripts/rebuild/features/library-tree-renderer.
 import {folderTile,explorerFolderButton} from './scripts/rebuild/features/library-explorer-renderer.mjs';
 import {button,labelText,labelAttr,tr} from './source-ui.mjs';
 import {unifiedFolder,DETAIL_KEYS,unifiedDetailParams} from './unified-filters.mjs';
+import {originKinds,originName,storageLabel} from './shelf-origin.mjs';
 export const unifiedViewMode=value=>['shelf','files','explorer'].includes(value)?value:'shelf';
 export function normalizeUnifiedConditions(item={}){
- const kind=['all','ordinary','linked','opfs','remote-all','remote','remote-index'].includes(item.kind)?item.kind:'all';
+ const kind=['all','ordinary','linked','opfs','remote-all','remote','remote-index',...originKinds].includes(item.kind)?item.kind:'all';
  let folder='';try{const parts=JSON.parse(item.folder);if(Array.isArray(parts)&&parts.length<=128&&parts.length&&parts.every(p=>typeof p==='string'&&p.length<=1024)&&item.folder.length<=8192)folder=JSON.stringify(parts);}catch{}
  const params=unifiedDetailParams(item.details||{}),details=Object.fromEntries(DETAIL_KEYS.map(k=>[k,params.getAll(k)]));
  return {kind,folder,details,scope:['favorites','recent'].includes(item.scope)?item.scope:'all',query:String(item.query??'').slice(0,512).trim(),sort:['title','recent','random'].includes(item.sort)?item.sort:'title',view:unifiedViewMode(item.view)};
@@ -29,7 +30,7 @@ export function renderUnifiedFileRow(app,row,{source,read,menu:openMenu,favorite
  const open=line.querySelector('.novel-open-btn');open.dataset.unifiedOpen='true';open.addEventListener('click',read);if(row.kind==='remote-index')open.setAttribute('aria-label',row.title+' · '+tr('폴더로 이동','Go to folder'));
  line.querySelectorAll('.library-title-track,.novel-title').forEach(el=>el.dataset.userContent='');
  const menu=line.querySelector('.novel-action-btn');if(openMenu){menu.dataset.unifiedMenu='true';menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',()=>openMenu(menu));}else menu.remove();
- const footer=document.createElement('div');footer.className='standalone-unified-footer';const name=document.createElement('small');name.textContent=source;name.dataset.userContent='';footer.append(name);
+ const footer=document.createElement('div');footer.className='standalone-unified-footer';const storage=document.createElement('small');storage.dataset.storageKind=row.kind;labelText(storage,storageLabel(row));footer.append(storage);const name=document.createElement('small');name.textContent=source;name.dataset.userContent='';footer.append(name);for(const key of row.origins||[]){const badge=document.createElement('small');badge.className='standalone-origin-tag';badge.dataset.origin=key;labelText(badge,originName(key),originName(key,true));footer.append(badge);}
  if(favorite){const star=button('즐겨찾기',undefined,()=>favorite(star));star.dataset.unifiedFavorite='true';star.setAttribute('aria-pressed',String(!!row.favorite));footer.append(star);}
  if(row.kind==='remote-index'){const note=document.createElement('small');labelText(note,'폴더로 이동');footer.append(note);}
  wrapper.append(line,footer);return wrapper;

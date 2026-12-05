@@ -16,7 +16,7 @@ const {normalizeSiteLanguagePacks}=await load('scripts/rebuild/features/settings
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));
 const full=new Set(['ja','zh-cn','zh-tw']);let added=0,remaining=0;
 // Stage 90: retain the explicit inventory gate, including two new recovery labels.
-assert.equal(Object.keys(audit.english).length,348,'Stage 90 locale inventory must contain 348 keys');assert.equal(Object.keys(authored.locales).length,23);
+assert.equal(Object.keys(audit.english).length,354,'Stage 97 locale inventory must contain 354 keys');assert.equal(Object.keys(authored.locales).length,23);
 const required=['작업 관리','현재 작업 취소','검색 인덱스 관리','재개용 백업 준비','재개용 백업을 브라우저에 평문으로 저장합니다. 최대 2 GiB이며 원격 암호화와 별개입니다. 완료 후 직접 삭제하세요.','암호화되지 않은 로컬 백업 파일을 저장할까요?'];
 for(const [code,rows] of Object.entries(authored.locales)){
  const name=`scripts/offline-language/${code}.mjs`,bytes=fs.readFileSync(path.join(root,name));assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.files[name]);
@@ -32,4 +32,4 @@ for(const [code,rows] of Object.entries(authored.locales)){
  assert.equal(count,audit.coverage[code].englishFallback);assert.equal(audit.before[code].englishFallback-count,Object.keys(rows).length);if(full.has(code))assert.equal(count,0);remaining+=count;
 }
 assert.equal(added,988);assert.equal(remaining,3062);
-console.log(JSON.stringify({pass:'standalone-stage36-locale-overlay',inventory:348,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:[...full],previousTranslationsPreserved:true,sourceLimitsAndPlaceholders:true,offlineManifest:true,nativeSpeakerReview:false}));
+console.log(JSON.stringify({pass:'standalone-stage36-locale-overlay',inventory:354,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:[...full],previousTranslationsPreserved:true,sourceLimitsAndPlaceholders:true,offlineManifest:true,nativeSpeakerReview:false}));

@@ -121,7 +121,7 @@ class Polling(unittest.TestCase):
         harness="""const vm=require('node:vm'),assert=require('node:assert/strict');
         const window={};vm.runInNewContext(process.argv[1],{window,location:{pathname:'/munloom-qa/google-oauth.html'}});
         assert.equal(window.__munloomGoogleFixtureInstalled,true);let grant;
-        const config={client_id:'123456-fixture.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/drive.readonly',include_granted_scopes:false,callback:value=>grant=value};
+        const config={client_id:'123456-fixture.apps.googleusercontent.com',scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,callback:value=>grant=value};
         window.google.accounts.oauth2.initTokenClient(config).requestAccessToken();
         assert.equal(grant.access_token,'fixture-google-token');assert.equal(grant.scope,config.scope);
         assert.throws(()=>window.google.accounts.oauth2.initTokenClient({...config,scope:'https://www.googleapis.com/auth/drive'}));

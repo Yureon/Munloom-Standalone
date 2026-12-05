@@ -3,7 +3,7 @@
     "Google Drive / OneDrive 백업 (선택)": "Google Drive / OneDrive backup (optional)",
     "Google 계정 연결": "Connect Google account",
     "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth client ID (optional)",
-    "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Open Google authorization, load the Google script and request read access to all Drive files?",
+    "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Open Google authorization and grant access to selected files?",
     "HTTPS 폴더 또는 버킷 주소 (/로 끝남)": "HTTPS folder or bucket URL (ending in /)",
     "HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.": "Enter an HTTPS storage file URL with CORS enabled. Transfer a single ordinary-library backup (up to 128 MiB). An optional passphrase encrypts the backup before transfer; linked/OPFS files are excluded. Passwords are not saved. Manual missing-data merge is available; this is not automatic sync.",
     "Microsoft SPA 앱 ID (선택)": "Microsoft SPA application ID (optional)",
@@ -181,7 +181,7 @@
       "Google Drive / OneDrive 백업 (선택)": "Google Drive / OneDrive バックアップ（任意）",
       "Google 계정 연결": "Google アカウントを接続",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google ウェブ OAuth クライアント ID（任意）",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Google 認証画面を開き、Google のスクリプトを読み込んで Drive 内のすべてのファイルの読み取り権限を要求しますか？",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Google 認証画面を開き、選択したファイルへのアクセス権限を要求しますか？",
       "HTTPS 폴더 또는 버킷 주소 (/로 끝남)": "HTTPS フォルダーまたはバケットの URL（末尾は /）",
       "HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.": "HTTPS と CORS に対応する保存先のファイル URL を入力してください。通常の書庫の単一バックアップ（最大 128 MiB）を送受信します。任意の暗号化パスフレーズで転送前に暗号化できます。リンク先ファイルと OPFS 保存分は含まれません。パスワードは保存しません。未登録データを手動で結合できますが、自動同期ではありません。",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA アプリケーション ID（任意）",
@@ -358,7 +358,7 @@
       "Google Drive / OneDrive 백업 (선택)": "Google Drive / OneDrive 备份（可选）",
       "Google 계정 연결": "连接 Google 帐户",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth 客户端 ID（可选）",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "是否打开 Google 授权窗口、加载 Google 脚本并请求读取 Drive 中所有文件的权限？",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "是否打开 Google 授权窗口并请求访问所选文件的权限？",
       "HTTPS 폴더 또는 버킷 주소 (/로 끝남)": "HTTPS 文件夹或存储桶 URL（以 / 结尾）",
       "HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.": "请输入支持 HTTPS 和 CORS 的存储文件 URL。传输或下载普通书库的单个备份（最大 128 MiB）。填写可选加密口令可在传输前加密；不包含关联文件及 OPFS 保存的文件。不保存密码。可以手动合并缺失数据，不属于自动同步。",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA 应用 ID（可选）",
@@ -535,7 +535,7 @@
       "Google Drive / OneDrive 백업 (선택)": "Google Drive / OneDrive 備份（可選）",
       "Google 계정 연결": "連線 Google 帳號",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth 用戶端 ID（可選）",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "是否開啟 Google 授權視窗、載入 Google 指令碼並請求讀取 Drive 中所有檔案的權限？",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "是否開啟 Google 授權視窗並要求存取所選檔案的權限？",
       "HTTPS 폴더 또는 버킷 주소 (/로 끝남)": "HTTPS 資料夾或儲存桶 URL（以 / 結尾）",
       "HTTPS·CORS를 지원하는 저장소의 파일 URL을 입력하세요. 일반 서재의 단일 백업(128 MiB 이하)을 직접 전송하거나 내려받습니다. 암호화 암호를 입력하면 전송 전에 암호화하며 외부 파일과 OPFS 보관본은 포함되지 않습니다. 비밀번호는 저장하지 않습니다. 자동 동기화가 아니며 누락 데이터만 수동 병합할 수 있습니다.": "請輸入支援 HTTPS 和 CORS 的儲存檔案 URL。傳輸或下載一般書庫的單個備份（最大 128 MiB）。填寫可選加密密碼可在傳輸前加密；不包含連結檔案及 OPFS 儲存的檔案。不儲存密碼。可以手動合併缺少資料，不屬於自動同步。",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA 應用程式 ID（可選）",
@@ -711,7 +711,7 @@
     "ar": {
       "Google 계정 연결": "ربط حساب Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "معرّف عميل Google Web OAuth (اختياري)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "هل تريد فتح نافذة تفويض Google وتحميل نص Google البرمجي وطلب إذن قراءة جميع ملفات Drive؟",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "هل تريد فتح نافذة تفويض Google وطلب إذن الوصول إلى الملفات المحددة؟",
       "Microsoft SPA 앱 ID (선택)": "معرّف تطبيق Microsoft SPA (اختياري)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "هل تريد فتح نافذة تسجيل الدخول إلى Microsoft وطلب إذن قراءة OneDrive؟",
       "OAuth 액세스 토큰": "رمز وصول OAuth",
@@ -750,7 +750,7 @@
     "cs": {
       "Google 계정 연결": "Připojit účet Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID webového klienta Google OAuth (volitelné)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Otevřít okno autorizace Google, načíst skript Google a požádat o oprávnění číst všechny soubory na Disku?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Otevřít okno autorizace Google a požádat o přístup k vybraným souborům?",
       "Microsoft SPA 앱 ID (선택)": "ID aplikace Microsoft SPA (volitelné)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Otevřít přihlášení k Microsoftu a požádat o oprávnění ke čtení OneDrive?",
       "OAuth 액세스 토큰": "Přístupový token OAuth",
@@ -789,7 +789,7 @@
     "de": {
       "Google 계정 연결": "Google-Konto verbinden",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web-OAuth-Client-ID (optional)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Google-Autorisierung öffnen, das Google-Skript laden und Leseberechtigung für alle Drive-Dateien anfordern?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Google-Autorisierung öffnen und Zugriff auf die ausgewählten Dateien anfordern?",
       "Microsoft SPA 앱 ID (선택)": "Microsoft-SPA-Anwendungs-ID (optional)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Microsoft-Anmeldung öffnen und Leseberechtigung für OneDrive anfordern?",
       "OAuth 액세스 토큰": "OAuth-Zugriffstoken",
@@ -828,7 +828,7 @@
     "el": {
       "Google 계정 연결": "Σύνδεση λογαριασμού Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Αναγνωριστικό πελάτη Google Web OAuth (προαιρετικό)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Να ανοίξει η εξουσιοδότηση Google, να φορτωθεί το σενάριο Google και να ζητηθεί άδεια ανάγνωσης όλων των αρχείων Drive;",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Να ανοίξει η εξουσιοδότηση Google και να ζητηθεί πρόσβαση στα επιλεγμένα αρχεία;",
       "Microsoft SPA 앱 ID (선택)": "Αναγνωριστικό εφαρμογής Microsoft SPA (προαιρετικό)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Να ανοίξει η σύνδεση Microsoft και να ζητηθεί άδεια ανάγνωσης OneDrive;",
       "OAuth 액세스 토큰": "Διακριτικό πρόσβασης OAuth",
@@ -867,7 +867,7 @@
     "es": {
       "Google 계정 연결": "Conectar cuenta de Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID de cliente web OAuth de Google (opcional)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "¿Abrir la autorización de Google, cargar el script de Google y solicitar permiso de lectura de todos los archivos de Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "¿Abrir la autorización de Google y solicitar acceso a los archivos seleccionados?",
       "Microsoft SPA 앱 ID (선택)": "ID de aplicación SPA de Microsoft (opcional)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "¿Abrir el inicio de sesión de Microsoft y solicitar permiso de lectura de OneDrive?",
       "OAuth 액세스 토큰": "Token de acceso OAuth",
@@ -906,7 +906,7 @@
     "fr": {
       "Google 계정 연결": "Connecter le compte Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID client Web OAuth Google (facultatif)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Ouvrir l’autorisation Google, charger le script Google et demander un accès en lecture à tous les fichiers Drive ?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Ouvrir l’autorisation Google et demander l’accès aux fichiers sélectionnés ?",
       "Microsoft SPA 앱 ID (선택)": "ID d’application SPA Microsoft (facultatif)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Ouvrir la connexion Microsoft et demander un accès en lecture à OneDrive ?",
       "OAuth 액세스 토큰": "Jeton d’accès OAuth",
@@ -945,7 +945,7 @@
     "hi": {
       "Google 계정 연결": "Google खाता जोड़ें",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth क्लाइंट आईडी (वैकल्पिक)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "क्या Google प्राधिकरण विंडो खोलें, Google स्क्रिप्ट लोड करें और Drive की सभी फ़ाइलों को पढ़ने की अनुमति माँगें?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "क्या Google प्राधिकरण विंडो खोलें और चुनी हुई फ़ाइलों तक पहुँच की अनुमति माँगें?",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA ऐप आईडी (वैकल्पिक)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "क्या Microsoft साइन-इन खोलें और OneDrive पढ़ने की अनुमति माँगें?",
       "OAuth 액세스 토큰": "OAuth एक्सेस टोकन",
@@ -984,7 +984,7 @@
     "id": {
       "Google 계정 연결": "Hubungkan akun Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID klien Web OAuth Google (opsional)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Buka otorisasi Google, muat skrip Google, dan minta izin membaca semua file Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Buka otorisasi Google dan minta akses ke berkas yang dipilih?",
       "Microsoft SPA 앱 ID (선택)": "ID aplikasi SPA Microsoft (opsional)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Buka proses masuk Microsoft dan minta izin baca OneDrive?",
       "OAuth 액세스 토큰": "Token akses OAuth",
@@ -1023,7 +1023,7 @@
     "it": {
       "Google 계정 연결": "Collega account Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID client Web OAuth Google (facoltativo)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Aprire l’autorizzazione Google, caricare lo script Google e richiedere il permesso di lettura di tutti i file Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Aprire l’autorizzazione Google e richiedere l’accesso ai file selezionati?",
       "Microsoft SPA 앱 ID (선택)": "ID applicazione SPA Microsoft (facoltativo)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Aprire l’accesso Microsoft e richiedere il permesso di lettura di OneDrive?",
       "OAuth 액세스 토큰": "Token di accesso OAuth",
@@ -1062,7 +1062,7 @@
     "ms": {
       "Google 계정 연결": "Sambungkan akaun Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID klien Web OAuth Google (pilihan)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Buka kebenaran Google, muatkan skrip Google dan minta kebenaran membaca semua fail Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Buka kebenaran Google dan minta akses kepada fail yang dipilih?",
       "Microsoft SPA 앱 ID (선택)": "ID aplikasi SPA Microsoft (pilihan)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Buka log masuk Microsoft dan minta kebenaran baca OneDrive?",
       "OAuth 액세스 토큰": "Token akses OAuth",
@@ -1101,7 +1101,7 @@
     "nl": {
       "Google 계정 연결": "Google-account verbinden",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth-client-ID (optioneel)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Google-autorisatie openen, het Google-script laden en leestoegang tot alle Drive-bestanden aanvragen?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Google-autorisatie openen en toegang tot geselecteerde bestanden aanvragen?",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA-app-ID (optioneel)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Microsoft-aanmelding openen en leestoegang tot OneDrive aanvragen?",
       "OAuth 액세스 토큰": "OAuth-toegangstoken",
@@ -1140,7 +1140,7 @@
     "pl": {
       "Google 계정 연결": "Połącz konto Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Identyfikator klienta Google Web OAuth (opcjonalnie)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Otworzyć autoryzację Google, załadować skrypt Google i poprosić o dostęp do odczytu wszystkich plików Dysku?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Otworzyć autoryzację Google i poprosić o dostęp do wybranych plików?",
       "Microsoft SPA 앱 ID (선택)": "Identyfikator aplikacji Microsoft SPA (opcjonalnie)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Otworzyć logowanie Microsoft i poprosić o dostęp do odczytu OneDrive?",
       "OAuth 액세스 토큰": "Token dostępu OAuth",
@@ -1179,7 +1179,7 @@
     "pt-br": {
       "Google 계정 연결": "Conectar conta Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID do cliente Web OAuth do Google (opcional)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Abrir a autorização do Google, carregar o script do Google e solicitar permissão de leitura de todos os arquivos do Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Abrir a autorização do Google e solicitar acesso aos arquivos selecionados?",
       "Microsoft SPA 앱 ID (선택)": "ID do aplicativo SPA da Microsoft (opcional)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Abrir a entrada da Microsoft e solicitar permissão de leitura do OneDrive?",
       "OAuth 액세스 토큰": "Token de acesso OAuth",
@@ -1218,7 +1218,7 @@
     "ro": {
       "Google 계정 연결": "Conectează contul Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID client web OAuth Google (opțional)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Deschizi autorizarea Google, încarci scriptul Google și soliciți drept de citire pentru toate fișierele Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Deschizi autorizarea Google și soliciți acces la fișierele selectate?",
       "Microsoft SPA 앱 ID (선택)": "ID aplicație Microsoft SPA (opțional)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Deschizi autentificarea Microsoft și soliciți drept de citire OneDrive?",
       "OAuth 액세스 토큰": "Token de acces OAuth",
@@ -1257,7 +1257,7 @@
     "ru": {
       "Google 계정 연결": "Подключить аккаунт Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Идентификатор веб-клиента Google OAuth (необязательно)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Открыть окно авторизации Google, загрузить скрипт Google и запросить разрешение на чтение всех файлов Диска?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Открыть окно авторизации Google и запросить доступ к выбранным файлам?",
       "Microsoft SPA 앱 ID (선택)": "Идентификатор приложения Microsoft SPA (необязательно)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Открыть вход в Microsoft и запросить разрешение на чтение OneDrive?",
       "OAuth 액세스 토큰": "Токен доступа OAuth",
@@ -1296,7 +1296,7 @@
     "sv": {
       "Google 계정 연결": "Anslut Google-konto",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth-klient-ID (valfritt)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Öppna Google-auktorisering, läsa in Google-skriptet och begära läsbehörighet för alla Drive-filer?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Öppna Google-auktorisering och begära åtkomst till valda filer?",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA-program-ID (valfritt)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Öppna Microsoft-inloggning och begära läsbehörighet för OneDrive?",
       "OAuth 액세스 토큰": "OAuth-åtkomsttoken",
@@ -1335,7 +1335,7 @@
     "th": {
       "Google 계정 연결": "เชื่อมต่อบัญชี Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "รหัสไคลเอนต์ Google Web OAuth (ไม่บังคับ)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "เปิดหน้าต่างอนุญาตของ Google โหลดสคริปต์ Google และขอสิทธิ์อ่านไฟล์ทั้งหมดใน Drive หรือไม่?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "เปิดหน้าต่างอนุญาตของ Google และขอสิทธิ์เข้าถึงไฟล์ที่เลือกหรือไม่?",
       "Microsoft SPA 앱 ID (선택)": "รหัสแอป Microsoft SPA (ไม่บังคับ)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "เปิดการลงชื่อเข้าใช้ Microsoft และขอสิทธิ์อ่าน OneDrive หรือไม่?",
       "OAuth 액세스 토큰": "โทเคนการเข้าถึง OAuth",
@@ -1374,7 +1374,7 @@
     "tr": {
       "Google 계정 연결": "Google hesabını bağla",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Google Web OAuth istemci kimliği (isteğe bağlı)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Google yetkilendirmesi açılsın, Google betiği yüklensin ve tüm Drive dosyaları için okuma izni istensin mi?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Google yetkilendirmesi açılsın ve seçilen dosyalara erişim izni istensin mi?",
       "Microsoft SPA 앱 ID (선택)": "Microsoft SPA uygulama kimliği (isteğe bağlı)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Microsoft oturum açma penceresi açılsın ve OneDrive okuma izni istensin mi?",
       "OAuth 액세스 토큰": "OAuth erişim belirteci",
@@ -1413,7 +1413,7 @@
     "uk": {
       "Google 계정 연결": "Підключити обліковий запис Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "Ідентифікатор вебклієнта Google OAuth (необов’язково)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Відкрити авторизацію Google, завантажити скрипт Google і запросити дозвіл читати всі файли Диска?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Відкрити авторизацію Google і запросити доступ до вибраних файлів?",
       "Microsoft SPA 앱 ID (선택)": "Ідентифікатор застосунку Microsoft SPA (необов’язково)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Відкрити вхід Microsoft і запросити дозвіл читання OneDrive?",
       "OAuth 액세스 토큰": "Токен доступу OAuth",
@@ -1452,7 +1452,7 @@
     "vi": {
       "Google 계정 연결": "Kết nối tài khoản Google",
       "Google 웹 OAuth 클라이언트 ID (선택)": "ID ứng dụng khách Google Web OAuth (tùy chọn)",
-      "Google 인증 창을 열어 Google 스크립트를 로드하고 Drive 전체 읽기 권한을 요청할까요?": "Mở cửa sổ cấp quyền Google, tải mã Google và yêu cầu quyền đọc mọi tệp Drive?",
+      "Google 인증 창을 열어 선택한 파일에 대한 접근 권한을 요청할까요?": "Mở cửa sổ cấp quyền Google và yêu cầu quyền truy cập các tệp đã chọn?",
       "Microsoft SPA 앱 ID (선택)": "ID ứng dụng Microsoft SPA (tùy chọn)",
       "Microsoft 로그인 창을 열고 OneDrive 읽기 권한을 요청할까요?": "Mở cửa sổ đăng nhập Microsoft và yêu cầu quyền đọc OneDrive?",
       "OAuth 액세스 토큰": "Mã truy cập OAuth",
