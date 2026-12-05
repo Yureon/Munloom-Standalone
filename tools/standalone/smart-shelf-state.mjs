@@ -8,7 +8,7 @@ export const SMART_SHELF_CHANGE='munloom-smart-shelves-change';
 export const SMART_MAX_BYTES=512*1024;
 const NAV_KEY='standaloneShelfNavigation.v1',REMEMBER_KEY='standaloneShelfRemember.v1';
 import {originKinds} from './shelf-origin.mjs';
-const kinds=new Set(['all','ordinary','linked','opfs','remote-all','remote','remote-index',...originKinds]);
+const kinds=new Set(['all','stored','ordinary','linked','opfs','remote-all','remote','remote-index',...originKinds]);
 function validateConditions(row){
  if(!row||typeof row!=='object'||!kinds.has(row.kind)||typeof row.folder!=='string'||typeof row.query!=='string'||!['all','favorites','recent'].includes(row.scope)||!['title','recent','random'].includes(row.sort)||!['shelf','files','explorer'].includes(row.view)||!row.details||typeof row.details!=='object'||Array.isArray(row.details))throw Error('Invalid smart shelf conditions');
  const normalized=normalizeUnifiedConditions(row);

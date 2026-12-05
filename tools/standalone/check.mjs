@@ -28,7 +28,15 @@ const sandbox=vm.createContext({self:{location:{origin},registration:{async upda
 vm.runInContext(read('sw.js').toString(),sandbox);
 async function event(type,props={}){let promise;registered[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;}
 const own='munloom-standalone:'+base+':'+revision;const unrelated='other-app';await caches.open(unrelated);
-tamper='index.html';await assert.rejects(event('install'),/integrity mismatch/);assert(!stores.has(own));tamper='';await event('install');assert.equal(stores.get(own).size,Object.keys(files).length);await event('activate');assert(claimed&&stores.has(unrelated));
+tamper='index.html';await assert.rejects(event('install'),/integrity mismatch/);assert(!stores.has(own));tamper='';
+// Previous releases may contribute exact bytes only; HTML and corrupted
+// assets must go to the network, and unrelated caches must never be used.
+const priorName='munloom-standalone:'+base+':'+('0'.repeat(24)),prior=await caches.open(priorName);
+await prior.put(origin+base+'labels.mjs',new Response(read('labels.mjs')));
+await prior.put(origin+base+'standalone.css',new Response('corrupt'));
+await prior.put(origin+base+'index.html',new Response(read('index.html')));
+await (await caches.open(unrelated)).put(origin+base+'source-store.mjs',new Response(read('source-store.mjs')));
+const beforeInstall=requests;await event('install');assert.equal(requests-beforeInstall,Object.keys(files).length-1);assert.equal(stores.get(priorName).size,3);assert.equal(stores.get(own).size,Object.keys(files).length);await event('activate');assert(claimed&&stores.has(unrelated)&&!stores.has(priorName));
 const request={url:origin+base+'local-reader.html?novelId=test',method:'GET'};const before=requests;const cached=await event('fetch',{request});assert.equal(digest(Buffer.from(await cached.arrayBuffer())),files['local-reader.html']);assert.equal(requests,before);
 assert.equal(await event('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
 let status;const statusPort={postMessage(v){status=v;}};await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);const missingKey=origin+base+'index.html',previous=stores.get(own).get(missingKey);stores.get(own).delete(missingKey);await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,false);assert.equal(status.missing,1);await event('message',{data:{type:'TXT_READER_PREPARE_LOCAL_APP'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);assert.equal(digest(Buffer.from(await stores.get(own).get(missingKey).arrayBuffer())),files['index.html']);console.log('STANDALONE_CACHE_KEYS_STATUS_AND_REPAIR_PASS');
@@ -41,6 +49,8 @@ assert.equal(unavailable.status,503);assert.match(unavailable.headers.get('Conte
 assert.equal(await event('fetch',{request:{url:origin+base+'repair-static.html',method:'GET',mode:'navigate'}}),undefined);
 assert.equal(await event('fetch',{request:{url:origin+base+'repair-static.js',method:'GET'}}),undefined);
 tamper='';assert.equal((await event('fetch',{request})).status,200);
+stores.get(own).delete(key);const beforeBurst=requests;const burst=await Promise.all(Array.from({length:8},()=>event('fetch',{request})));assert.equal(requests-beforeBurst,1);for(const response of burst)assert.equal(digest(Buffer.from(await response.arrayBuffer())),files['local-reader.html']);
+console.log('STANDALONE_VERIFIED_RELEASE_REUSE_AND_COALESCED_REPAIR_PASS');
 // Exercise the exact generated repair script without access to user storage.
 {
  const btn={addEventListener(type,fn){assert.equal(type,'click');this.click=fn;}},label={};let removed=0,otherRemoved=0;

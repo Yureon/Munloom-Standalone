@@ -511,3 +511,35 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy])>span{min-width:0;overflow-wrap:anywhere}
 .standalone-remote-library [data-remote-folder-copy]{min-height:44px;max-width:100%;white-space:normal}
 @media(max-width:520px){.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy]){grid-template-columns:repeat(2,minmax(0,1fr))}.standalone-remote-library .standalone-source-row:has(> [data-remote-folder-copy])>span{grid-column:1/-1}}
+
+/* Registered original reopen: a compact progress/error surface, never a connection form. */
+.local-import-dialog.standalone-google-reopen{width:min(420px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 32px);overflow:auto}
+.standalone-google-reopen>p{overflow-wrap:anywhere;margin:.5rem 0;min-width:0}
+.standalone-google-reopen .standalone-remote-actions>button{min-height:44px}
+
+/* Stage 100: source-qualified selection controls reuse the native chrome. */
+.standalone-unified-bulk{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.standalone-unified-bulk button{min-height:44px;max-width:100%}
+.standalone-unified-bulk button[hidden],.standalone-unified-select[hidden],.standalone-bulk-outcome[hidden],.standalone-unified-bulk [hidden]{display:none!important}
+.standalone-unified-select{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;box-sizing:border-box;color:var(--text);background:var(--surface,var(--panel));border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.standalone-unified-select input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.standalone-unified-entry[data-unified-selected] .standalone-unified-select{border-color:var(--accent);outline:1px solid var(--accent)}
+.standalone-bulk-outcome{flex-basis:100%;margin:0;overflow-wrap:anywhere;max-height:8rem;overflow:auto}
+.standalone-bulk-outcome ul{margin:4px 0;padding-inline-start:20px}
+
+/* Stage 101: long provider names and narrow touch layouts stay inside the import and bulk surfaces. */
+.local-import-dialog .standalone-import-group .local-import-actions{display:flex;flex-wrap:wrap;min-width:0}
+.local-import-dialog .standalone-import-group .local-import-actions>button{max-width:100%;min-height:44px;overflow-wrap:anywhere}
+.standalone-unified-bulk{min-width:0;flex-wrap:wrap}
+.standalone-unified-bulk>button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.standalone-unified-bulk>button{min-height:44px}.local-import-dialog .standalone-import-group{padding:10px}}
+
+/* Stage 103: source groups and folder operations share the native theme. */
+.standalone-folder-management{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;min-width:0}
+.standalone-folder-management button,.standalone-import-advanced>summary{min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;overflow-wrap:anywhere}
+.standalone-import-advanced{min-width:0;margin:0}.standalone-import-advanced>summary{cursor:pointer}.standalone-import-advanced[open]>.local-import-field{margin-top:8px}
+.local-import-dialog .standalone-import-group .local-import-actions>button{flex:1 1 180px;white-space:normal}
+@media(max-width:480px){.standalone-folder-management button,.local-import-dialog .standalone-import-group .local-import-actions>button{flex:1 1 100%}}
+
+.local-import-dialog .standalone-import-source-hidden{display:none!important}
+.standalone-import-source-tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.standalone-import-source-tabs>button{min-height:44px;flex:1 1 100px;overflow-wrap:anywhere}

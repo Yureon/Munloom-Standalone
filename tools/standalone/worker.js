@@ -15,6 +15,9 @@ async function report(phase,reason=''){
 }
 async function checked(path,hash){
   const response=await fetch(urlFor(path),{cache:'reload',credentials:'omit',redirect:'error'});
+  return verifyResponse(response,path,hash);
+}
+async function verifyResponse(response,path,hash){
   if(!response.ok)throw new Error('Asset unavailable: '+path);
   const bytes=await response.arrayBuffer();
   const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -36,9 +39,23 @@ async function missingEntries(cache){
     return absent;
   }catch(e){throw new CacheFailure('Cache read failed: '+e.name);}
 }
-async function fill(cache,entries){
+// Reuse only assets from this deployment whose bytes match the new manifest.
+// HTML is always fetched so a new deployment's document policy is retained.
+// Never open arbitrary caches, or mutate the previous active release.
+async function previousCaches(){
+  try{const names=(await caches.keys()).filter(name=>name.startsWith(PREFIX)&&name!==CACHE&&/^[a-f0-9]{24}$/.test(name.slice(PREFIX.length))).slice(-2).reverse();
+    return await Promise.all(names.map(name=>caches.open(name).catch(()=>null)));
+  }catch{return [];}
+}
+async function installAsset(path,hash,previous){
+  if(!path.endsWith('.html'))for(const cache of previous){
+    try{const hit=await cache?.match(urlFor(path));if(hit)return await verifyResponse(hit,path,hash);}catch{/* stale or corrupt bytes: fetch verified replacement */}
+  }
+  return checked(path,hash);
+}
+async function fill(cache,entries,previous=[]){
   for(let i=0;i<entries.length;i+=6){
-    const batch=entries.slice(i,i+6),responses=await Promise.all(batch.map(([path,hash])=>checked(path,hash)));
+    const batch=entries.slice(i,i+6),responses=await Promise.all(batch.map(([path,hash])=>installAsset(path,hash,previous)));
     for(let j=0;j<batch.length;j++){
       const path=batch[j][0];installPath=path;
       try{
@@ -111,7 +128,7 @@ async function prepare(){
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   try{
     installPhase='cache';await report(installPhase);
-    try{const cache=await cacheOpen();if(await fill(cache,[...keys]))throw new CacheFailure('Incomplete asset cache after installation');}
+    try{const cache=await cacheOpen();if(await fill(cache,[...keys],await previousCaches()))throw new CacheFailure('Incomplete asset cache after installation');}
     catch(e){if(!(e instanceof CacheFailure))throw e;installPhase='indexeddb';await report(installPhase,e.message);if(await fallbackFill([...keys]))throw Error('Incomplete static database after installation');}
     await report('verified',installPhase);
   }catch(error){await report('failed',installPhase+': '+String(error.message||error).slice(0,180));try{await caches.delete(CACHE);}catch{}try{await cleanFallback(false);}catch{}throw error;}
@@ -140,6 +157,20 @@ function unavailable(navigation){
   headers['Content-Security-Policy']="default-src 'none'; base-uri 'none'; form-action 'none'";
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Munloom unavailable</title><h1>Munloom update or offline asset unavailable</h1><p>Reconnect and close all Munloom tabs, then reopen. No books or reading records have been removed.</p><p>인터넷 연결 후 모든 Munloom 탭을 닫고 다시 열어 주세요.</p><p><a href="${BASE}repair-static.html">Repair static app / 프로그램 복구</a></p></html>`,{status:503,headers});
 }
+// A single missing static asset can be requested by multiple tabs or modules.
+// Share the verified repair, but return an independent response to each caller.
+const pendingAssets=new Map();
+async function repairAsset(path,hash,cache){
+  if(pendingAssets.has(path))return (await pendingAssets.get(path)).clone();
+  const task=(async()=>{
+    const fresh=await checked(path,hash);
+    try{if(!cache)throw new CacheFailure('Cache unavailable');await cache.put(urlFor(path),fresh.clone());if(!await cache.match(urlFor(path)))throw new CacheFailure('Cache write lost');}
+    catch{if(globalThis.indexedDB)try{await fallbackPut([[path,hash]],[fresh.clone()]);}catch{}}
+    return fresh;
+  })();
+  pendingAssets.set(path,task);
+  try{return (await task).clone();}finally{if(pendingAssets.get(path)===task)pendingAssets.delete(path);}
+}
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(BASE)||event.request.method!=='GET')return;
@@ -150,10 +181,7 @@ self.addEventListener('fetch',event=>{
     try{cache=await cacheOpen();const hit=await cache.match(urlFor(path));if(hit)return hit;}catch{}
     if(globalThis.indexedDB){try{const hit=await fallbackRead(path);if(hit)return hit;}catch{}}
     try{
-      const fresh=await checked(path,hash);
-      try{if(!cache)throw new CacheFailure('Cache unavailable');await cache.put(urlFor(path),fresh.clone());if(!await cache.match(urlFor(path)))throw new CacheFailure('Cache write lost');}
-      catch{if(globalThis.indexedDB)try{await fallbackPut([[path,hash]],[fresh.clone()]);}catch{}}
-      return fresh;
+      return await repairAsset(path,hash,cache);
     }catch{event.waitUntil(requestStaticUpdate());return unavailable(event.request.mode==='navigate');}
   })());
 });

@@ -17,7 +17,7 @@ export function unifiedFolderMatcher(key){
  if(!Array.isArray(parts)||!parts.length)return ()=>false;return row=>samePrefix(unifiedFolder(row),parts);
 }
 export function matchesUnifiedFolder(row,key){return unifiedFolderMatcher(key)(row);}
-export function unifiedSourceMatches(row,kind){if(kind.startsWith('origin:'))return !!row.origins?.includes(kind.slice(7));return kind==='all'||kind===row.kind||kind==='remote-all'&&(row.kind==='remote'||row.kind==='remote-index');}
+export function unifiedSourceMatches(row,kind){if(kind.startsWith('origin:'))return !!row.origins?.includes(kind.slice(7));return kind==='all'||kind===row.kind||kind==='stored'&&(row.kind==='ordinary'||row.kind==='opfs')||kind==='remote-all'&&(row.kind==='remote'||row.kind==='remote-index');}
 const trees=new WeakMap();
 export function buildUnifiedFolders(index,kind='all'){
  let cached=trees.get(index);if(cached?.kind===kind)return cached.nodes;

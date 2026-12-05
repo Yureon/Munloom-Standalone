@@ -7,7 +7,7 @@ import {unifiedFolder,DETAIL_KEYS,unifiedDetailParams} from './unified-filters.m
 import {originKinds,originName,storageLabel} from './shelf-origin.mjs';
 export const unifiedViewMode=value=>['shelf','files','explorer'].includes(value)?value:'shelf';
 export function normalizeUnifiedConditions(item={}){
- const kind=['all','ordinary','linked','opfs','remote-all','remote','remote-index',...originKinds].includes(item.kind)?item.kind:'all';
+ const kind=['all','ordinary','stored','linked','opfs','remote-all','remote','remote-index',...originKinds].includes(item.kind)?item.kind:'all';
  let folder='';try{const parts=JSON.parse(item.folder);if(Array.isArray(parts)&&parts.length<=128&&parts.length&&parts.every(p=>typeof p==='string'&&p.length<=1024)&&item.folder.length<=8192)folder=JSON.stringify(parts);}catch{}
  const params=unifiedDetailParams(item.details||{}),details=Object.fromEntries(DETAIL_KEYS.map(k=>[k,params.getAll(k)]));
  return {kind,folder,details,scope:['favorites','recent'].includes(item.scope)?item.scope:'all',query:String(item.query??'').slice(0,512).trim(),sort:['title','recent','random'].includes(item.sort)?item.sort:'title',view:unifiedViewMode(item.view)};
@@ -51,11 +51,12 @@ export function planUnifiedFolderTree(nodes,expanded,selected='',page=0,size=100
  const limit=Math.max(1,Math.min(100,Math.trunc(size)||100)),maxPage=Math.max(0,Math.ceil(rows.length/limit)-1),selectedIndex=rows.findIndex(({node})=>node.key===selected);
  const safePage=Math.max(0,Math.min(maxPage,Math.trunc(page)||0));return {rows:rows.slice(safePage*limit,(safePage+1)*limit),total:rows.length,page:safePage,maxPage,selectedPage:selectedIndex<0?null:Math.floor(selectedIndex/limit)};
 }
-export function renderUnifiedFolders(host,nodes,key,mode,choose,treeState={expanded:new Set(),page:0}){
+export function renderUnifiedFolders(host,nodes,key,mode,choose,treeState={expanded:new Set(),page:0},manageFolder){
  host.replaceChildren();const node=nodes.get(key);host.hidden=!node||mode==='shelf';if(host.hidden)return false;
  const nav=document.createElement('nav');nav.className='library-explorer-breadcrumb';labelAttr(nav,'aria-label','현재 폴더 경로');const root=button('라이브러리',undefined,()=>choose(''));if(!key)root.setAttribute('aria-current','page');nav.append(root);
  const trail=unifiedFolderTrail(nodes,key);
  for(const part of trail){const sep=document.createElement('span');sep.textContent='›';sep.setAttribute('aria-hidden','true');const b=button(part.localized?part.label:'',undefined,()=>choose(part.key));if(!part.localized){b.textContent=part.label;b.dataset.userContent='';}if(part.key===key)b.setAttribute('aria-current','page');nav.append(sep,b);}host.append(nav);
+ if(manageFolder&&node.parts[0]==='ordinary'&&node.parts.length>1){const actions=document.createElement('div');actions.className='standalone-folder-management';for(const [action,label] of [['rename','이름 변경'],['move','이동'],['delete','휴지통으로 이동']]){const b=button(label,undefined,()=>manageFolder(key,action,b));b.dataset.unifiedFolderAction=action;actions.append(b);}host.append(actions);}
  const grid=document.createElement('div');grid.className=mode==='explorer'?'library-explorer-folder-grid':'standalone-unified-folder-tree';const children=node.children;let page=0;const size=100;
  const pagination=document.createElement('nav');pagination.className='standalone-unified-paging';const prev=button('이전','Previous',()=>{page--;draw();}),next=button('다음','Next',()=>{page++;draw();});pagination.append(prev,next);
  const isTree=mode==='files',expanded=treeState.expanded;

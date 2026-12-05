@@ -351,9 +351,9 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
  }
  async function refresh(){
   closeAction();if(!active())return;
-  clearTimeout(searchTimer);const epoch=++refreshEpoch;loading=true;syncMenus();let snapshot;try{snapshot=await listSources();}catch(error){if(epoch===refreshEpoch&&active()){rows=null;list.replaceChildren();count.textContent='';paging.hidden=true;}throw error;}finally{if(epoch===refreshEpoch){loading=false;syncMenus();}}if(epoch!==refreshEpoch||!active())return;
+  clearTimeout(searchTimer);const epoch=++refreshEpoch;loading=true;syncMenus();const capacityRead=localStorageCapacity().catch(()=>({}));let snapshot;try{snapshot=await listSources();}catch(error){if(epoch===refreshEpoch&&active()){rows=null;list.replaceChildren();count.textContent='';paging.hidden=true;}throw error;}finally{if(epoch===refreshEpoch){loading=false;syncMenus();}}if(epoch!==refreshEpoch||!active())return;
   rows=sortSources(snapshot);render();
-  const c=await localStorageCapacity(),f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!active())return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
+  const c=await capacityRead,f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!active())return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
  }
  search.addEventListener('input',()=>{closeAction({restore:false});clearTimeout(searchTimer);offset=0;searchTimer=setTimeout(render,120);});
  app.standaloneRefreshSources=()=>refresh().catch(e=>{if(section.open)status.textContent=String(e.message||e);});app.standaloneOpenTemporary=openTemporary;

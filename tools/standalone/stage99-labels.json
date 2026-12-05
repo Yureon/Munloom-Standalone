@@ -1,0 +1,124 @@
+{
+  "source": {
+    "연결 실패": "Connection failed",
+    "원격 원본 또는 계정이 변경되었습니다.": "Remote original or account changed.",
+    "네트워크 연결을 확인하세요.": "Check your network connection."
+  },
+  "locales": {
+    "ar": {
+      "연결 실패": "فشل الاتصال",
+      "원격 원본 또는 계정이 변경되었습니다.": "تغيّر الملف الأصلي البعيد أو الحساب.",
+      "네트워크 연결을 확인하세요.": "تحقق من اتصال الشبكة."
+    },
+    "cs": {
+      "연결 실패": "Připojení se nezdařilo",
+      "원격 원본 또는 계정이 변경되었습니다.": "Vzdálený originál nebo účet se změnil.",
+      "네트워크 연결을 확인하세요.": "Zkontrolujte připojení k síti."
+    },
+    "de": {
+      "연결 실패": "Verbindung fehlgeschlagen",
+      "원격 원본 또는 계정이 변경되었습니다.": "Die entfernte Originaldatei oder das Konto wurde geändert.",
+      "네트워크 연결을 확인하세요.": "Überprüfen Sie Ihre Netzwerkverbindung."
+    },
+    "el": {
+      "연결 실패": "Η σύνδεση απέτυχε",
+      "원격 원본 또는 계정이 변경되었습니다.": "Το απομακρυσμένο πρωτότυπο ή ο λογαριασμός άλλαξε.",
+      "네트워크 연결을 확인하세요.": "Ελέγξτε τη σύνδεσή σας στο δίκτυο."
+    },
+    "es": {
+      "연결 실패": "Error de conexión",
+      "원격 원본 또는 계정이 변경되었습니다.": "El original remoto o la cuenta ha cambiado.",
+      "네트워크 연결을 확인하세요.": "Comprueba tu conexión de red."
+    },
+    "fr": {
+      "연결 실패": "Échec de la connexion",
+      "원격 원본 또는 계정이 변경되었습니다.": "Le fichier original distant ou le compte a changé.",
+      "네트워크 연결을 확인하세요.": "Vérifiez votre connexion réseau."
+    },
+    "hi": {
+      "연결 실패": "कनेक्शन विफल",
+      "원격 원본 또는 계정이 변경되었습니다.": "दूरस्थ मूल फ़ाइल या खाता बदल गया है।",
+      "네트워크 연결을 확인하세요.": "अपना नेटवर्क कनेक्शन जाँचें।"
+    },
+    "id": {
+      "연결 실패": "Koneksi gagal",
+      "원격 원본 또는 계정이 변경되었습니다.": "File asli jarak jauh atau akun telah berubah.",
+      "네트워크 연결을 확인하세요.": "Periksa koneksi jaringan Anda."
+    },
+    "it": {
+      "연결 실패": "Connessione non riuscita",
+      "원격 원본 또는 계정이 변경되었습니다.": "Il file originale remoto o l’account è cambiato.",
+      "네트워크 연결을 확인하세요.": "Controlla la connessione di rete."
+    },
+    "ja": {
+      "연결 실패": "接続に失敗しました",
+      "원격 원본 또는 계정이 변경되었습니다.": "リモートの原本またはアカウントが変更されました。",
+      "네트워크 연결을 확인하세요.": "ネットワーク接続を確認してください。"
+    },
+    "ms": {
+      "연결 실패": "Sambungan gagal",
+      "원격 원본 또는 계정이 변경되었습니다.": "Fail asal jauh atau akaun telah berubah.",
+      "네트워크 연결을 확인하세요.": "Semak sambungan rangkaian anda."
+    },
+    "nl": {
+      "연결 실패": "Verbinding mislukt",
+      "원격 원본 또는 계정이 변경되었습니다.": "Het externe origineel of het account is gewijzigd.",
+      "네트워크 연결을 확인하세요.": "Controleer uw netwerkverbinding."
+    },
+    "pl": {
+      "연결 실패": "Połączenie nie powiodło się",
+      "원격 원본 또는 계정이 변경되었습니다.": "Zdalny oryginał lub konto uległo zmianie.",
+      "네트워크 연결을 확인하세요.": "Sprawdź połączenie sieciowe."
+    },
+    "pt-br": {
+      "연결 실패": "Falha na conexão",
+      "원격 원본 또는 계정이 변경되었습니다.": "O original remoto ou a conta mudou.",
+      "네트워크 연결을 확인하세요.": "Verifique sua conexão de rede."
+    },
+    "ro": {
+      "연결 실패": "Conexiune eșuată",
+      "원격 원본 또는 계정이 변경되었습니다.": "Originalul la distanță sau contul s-a schimbat.",
+      "네트워크 연결을 확인하세요.": "Verificați conexiunea la rețea."
+    },
+    "ru": {
+      "연결 실패": "Не удалось подключиться",
+      "원격 원본 또는 계정이 변경되었습니다.": "Удалённый оригинал или учётная запись изменились.",
+      "네트워크 연결을 확인하세요.": "Проверьте подключение к сети."
+    },
+    "sv": {
+      "연결 실패": "Anslutningen misslyckades",
+      "원격 원본 또는 계정이 변경되었습니다.": "Fjärroriginalet eller kontot har ändrats.",
+      "네트워크 연결을 확인하세요.": "Kontrollera nätverksanslutningen."
+    },
+    "th": {
+      "연결 실패": "เชื่อมต่อไม่สำเร็จ",
+      "원격 원본 또는 계정이 변경되었습니다.": "ไฟล์ต้นฉบับระยะไกลหรือบัญชีมีการเปลี่ยนแปลง",
+      "네트워크 연결을 확인하세요.": "ตรวจสอบการเชื่อมต่อเครือข่ายของคุณ"
+    },
+    "tr": {
+      "연결 실패": "Bağlantı başarısız",
+      "원격 원본 또는 계정이 변경되었습니다.": "Uzak özgün dosya veya hesap değişti.",
+      "네트워크 연결을 확인하세요.": "Ağ bağlantınızı kontrol edin."
+    },
+    "uk": {
+      "연결 실패": "Не вдалося підключитися",
+      "원격 원본 또는 계정이 변경되었습니다.": "Віддалений оригінал або обліковий запис змінилися.",
+      "네트워크 연결을 확인하세요.": "Перевірте підключення до мережі."
+    },
+    "vi": {
+      "연결 실패": "Kết nối thất bại",
+      "원격 원본 또는 계정이 변경되었습니다.": "Tệp gốc từ xa hoặc tài khoản đã thay đổi.",
+      "네트워크 연결을 확인하세요.": "Hãy kiểm tra kết nối mạng."
+    },
+    "zh-cn": {
+      "연결 실패": "连接失败",
+      "원격 원본 또는 계정이 변경되었습니다.": "远程原文件或账号已更改。",
+      "네트워크 연결을 확인하세요.": "请检查网络连接。"
+    },
+    "zh-tw": {
+      "연결 실패": "連線失敗",
+      "원격 원본 또는 계정이 변경되었습니다.": "遠端原始檔案或帳號已變更。",
+      "네트워크 연결을 확인하세요.": "請檢查網路連線。"
+    }
+  }
+}

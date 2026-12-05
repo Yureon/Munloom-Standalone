@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';
+const root=path.resolve(process.argv[2]),load=n=>import(pathToFileURL(path.join(root,n)).href);
+const {createProfileStore,exportConnections,importConnections}=await load('remote-profiles.mjs');
+const {buildUnifiedIndex,selectAllFiltered,buildRecentReadingRows,mutateUnifiedOrdinary,preferReadingRoute}=await load('unified-search.mjs');
+const {unifiedActionItems}=await load('unified-actions.mjs');
+const id='99999999-9999-4999-8999-999999999999',token='a'.repeat(64),other='b'.repeat(64),origin='https://app.invalid',base='/test/';
+const reference={profileId:id,key:'book.txt',mode:'full',name:'Book.txt',trail:[],token,at:0,registered:true};
+for(const provider of ['google','onedrive','dav-basic','dav-bearer','s3']){
+ let raw=null;const store=createProfileStore({origin,base,storage:{getItem:()=>raw,setItem:(_,v)=>raw=v,removeItem:()=>raw=null}});
+ const profile={id,provider,label:provider,scope:'',endpoint:'https://storage.invalid/bucket/',prefix:'',region:'us-east-1'};
+ const ref={...reference,key:provider.startsWith('dav-')?profile.endpoint+reference.key:reference.key};store.save(profile);store.register(ref);const original=raw;
+ assert.throws(()=>store.remember({...ref,token:other,at:1}),/Registered revision changed/);assert.equal(raw,original);
+ store.remember({...ref,registered:false,at:2});assert.equal(store.load().recent[0].registered,true);assert.equal(store.load().recent[0].at,2);
+ const packed=exportConnections(store,{includeRecent:true});let target=null;const dest=createProfileStore({origin,base,storage:{getItem:()=>target,setItem:(_,v)=>target=v,removeItem:()=>target=null}});
+ await importConnections(dest,packed);assert.deepEqual(dest.load(),store.load());
+ dest.forgetExact(dest.load().recent[0]);dest.remember({...ref,registered:false,token:other,at:3});dest.remember({...ref,registered:false,token,at:4});assert.equal(dest.load().recent[0].token,token);
+}
+const books=Array.from({length:101},(_,i)=>({id:'b'+i,title:(i<99?'Match ':'Other ')+i,folderPath:'A'}));
+const profile={id,provider:'google',label:'Drive'};
+const remote={profiles:[profile],recent:[reference],indexes:[{profileId:id,rows:[{key:'hit',trail:[],name:'Match index',path:'A'}]}]};
+const index=buildUnifiedIndex(books,[],remote);
+const options={browse:true,kind:'all',scope:'all',limit:10};
+assert.equal(selectAllFiltered(index,'Match',options).length,99);assert.equal(selectAllFiltered(index,'',options),null);assert.equal(selectAllFiltered(index,'not found',options).length,0);
+const bookId='local-'+token,book={id:bookId,title:'Local'},source={kind:'opfs',token,name:'OPFS'};
+const history={recents:[[{novelId:bookId,ts:20}]]};
+assert.equal(buildRecentReadingRows([book],[source],{profiles:[profile],recent:[{...reference,at:20}]},history)[0].kind,'ordinary');
+assert.equal(buildRecentReadingRows([],[source],{profiles:[profile],recent:[{...reference,at:20}]},history)[0].kind,'opfs');
+assert.equal(buildRecentReadingRows([],[],{profiles:[profile],recent:[reference,{...reference,key:'other',registered:false,at:20}]},history)[0].remote.registered,true);
+assert(preferReadingRoute({kind:'remote',at:21},{kind:'ordinary',at:20}));
+const actions={rename:()=>{},move:()=>{}};assert.deepEqual(unifiedActionItems({kind:'ordinary'},actions).map(x=>x.key),['rename','move']);assert.equal(unifiedActionItems({kind:'remote'},actions).length,0);
+let current={title:'Before',folderPath:'A'},calls=[];const row={kind:'ordinary',id:'b'};const app={api:{renameNovel:async(...args)=>calls.push(['rename',...args]),moveNovel:async(...args)=>calls.push(['move',...args])}};
+const resolve=async()=>current;
+assert(await mutateUnifiedOrdinary(app,row,'rename',{resolve,prompt:async()=> ' After '}));assert(await mutateUnifiedOrdinary(app,row,'move',{resolve,prompt:async()=> 'B > C'}));assert.deepEqual(calls,[['rename','b','After'],['move','b','B/C']]);
+assert.equal(await mutateUnifiedOrdinary(app,row,'move',{resolve,prompt:async()=>null}),false);assert.equal(await mutateUnifiedOrdinary(app,{kind:'remote'},'rename',{resolve:()=>assert.fail('remote mutation')}),false);
+await assert.rejects(mutateUnifiedOrdinary(app,row,'rename',{resolve,prompt:async()=>{current={...current,title:'Concurrent'};return 'New';}}));assert.equal(calls.length,2);
+const ui=fs.readFileSync(path.join(root,'remote-library-ui.mjs'),'utf8');assert(ui.includes('if(previous?.registered===true&&previous.token!==token)throw Error'));assert(ui.includes('if(previous&&(strictRevision||previous.registered===true))'));
+console.log('Stage 101 PASS: five providers, registry revision protection, connection transfer, filtered selection, recent route preference, ordinary mutations and stale/cancelled guard');

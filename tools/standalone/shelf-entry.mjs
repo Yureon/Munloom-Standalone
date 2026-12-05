@@ -17,6 +17,7 @@ export function mountShelfEntry({initialSource='ordinary',app,unified,nativeList
  const syncBulk=()=>{filter.disabled=!active&&!!bulkBar&&!bulkBar.hidden;};
  const observer=new MutationObserver(syncBulk);if(bulkBar)observer.observe(bulkBar,{attributes:true,attributeFilter:['hidden']});syncBulk();
  function select(next,saved=null){
+  if(app.standaloneUnifiedBulkBusy?.()){filter.value=source;return false;}
   if(![...filter.options].some(option=>option.value===next)){filter.value=source;return false;}
   const useUnified=next!=='ordinary';
   if(useUnified&&!active&&busy()){filter.value=source;syncBulk();return false;}
