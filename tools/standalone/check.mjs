@@ -22,9 +22,9 @@ for(const name of all){const module=get(name);if(module.status==='unlinked')awai
 assert(all.has('standalone-library.mjs')&&all.has('scripts/rebuild/local/reader-api.mjs'));
 const pwa=JSON.parse(read('manifest.json'));assert.equal(pwa.start_url,base+'local-library.html');assert.equal(pwa.scope,base);
 // Run the actual generated worker in a deterministic CacheStorage adapter.
-const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false;
+const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false,updates=0;
 const caches={async open(name){if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return {async put(key,value){store.set(String(key),value.clone());},async match(key){return store.get(String(key))?.clone();},async keys(){return [...store.keys()].map(url=>({url}));}};},async keys(){return [...stores.keys()];},async delete(name){return stores.delete(name);}};
-const sandbox=vm.createContext({self:{location:{origin},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Headers,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
+const sandbox=vm.createContext({self:{location:{origin},registration:{async update(){updates++;}},clients:{async claim(){claimed=true;}},addEventListener(type,fn){registered[type]=fn;}},caches,URL,Response,Headers,Uint8Array,crypto:webcrypto,fetch:async url=>{requests++;const name=new URL(url).pathname.slice(base.length);return new Response(name===tamper?'bad':read(name));}});
 vm.runInContext(read('sw.js').toString(),sandbox);
 async function event(type,props={}){let promise;registered[type]({...props,waitUntil(p){promise=p;},respondWith(p){promise=p;}});return promise;}
 const own='munloom-standalone:'+base+':'+revision;const unrelated='other-app';await caches.open(unrelated);
@@ -33,6 +33,23 @@ const request={url:origin+base+'local-reader.html?novelId=test',method:'GET'};co
 assert.equal(await event('fetch',{request:{url:origin+'/api/private',method:'GET'}}),undefined);
 let status;const statusPort={postMessage(v){status=v;}};await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);const missingKey=origin+base+'index.html',previous=stores.get(own).get(missingKey);stores.get(own).delete(missingKey);await event('message',{data:{type:'TXT_READER_LOCAL_APP_STATUS'},ports:[statusPort]});assert.equal(status.ready,false);assert.equal(status.missing,1);await event('message',{data:{type:'TXT_READER_PREPARE_LOCAL_APP'},ports:[statusPort]});assert.equal(status.ready,true);assert.equal(status.missing,0);assert.equal(digest(Buffer.from(await stores.get(own).get(missingKey).arrayBuffer())),files['index.html']);console.log('STANDALONE_CACHE_KEYS_STATUS_AND_REPAIR_PASS');
 const key=origin+base+'local-reader.html';stores.get(own).delete(key);tamper='local-reader.html';assert.equal((await event('fetch',{request})).status,503);assert(!stores.get(own).has(key));tamper='';assert.equal((await event('fetch',{request})).status,200);assert(stores.get(own).has(key));
+// Failed repair must preserve release integrity and offer an independent
+// recovery path, while requesting at most one update in a burst.
+stores.get(own).delete(key);tamper='local-reader.html';
+const unavailable=await event('fetch',{request:{...request,mode:'navigate'}});
+assert.equal(unavailable.status,503);assert.match(unavailable.headers.get('Content-Type'),/text\/html/);assert.equal(unavailable.headers.get('Cache-Control'),'no-store');assert((await unavailable.text()).includes(base+'repair-static.html'));assert.equal(updates,1);assert(!stores.get(own).has(key));
+assert.equal(await event('fetch',{request:{url:origin+base+'repair-static.html',method:'GET',mode:'navigate'}}),undefined);
+assert.equal(await event('fetch',{request:{url:origin+base+'repair-static.js',method:'GET'}}),undefined);
+tamper='';assert.equal((await event('fetch',{request})).status,200);
+// Exercise the exact generated repair script without access to user storage.
+{
+ const btn={addEventListener(type,fn){assert.equal(type,'click');this.click=fn;}},label={};let removed=0,otherRemoved=0;
+ const worker={scriptURL:origin+base+'sw.js'},ownReg={scope:origin+base,active:worker,async unregister(){removed++;return true;}},otherReg={scope:origin+'/other/',async unregister(){otherRemoved++;return true;}};
+ const regs=[otherReg,ownReg],ctx=vm.createContext({document:{getElementById:id=>id==='repair-static'?btn:label},navigator:{serviceWorker:{async getRegistrations(){return regs;}}},location:{origin},URL});
+ vm.runInContext(read('repair-static.js').toString(),ctx);assert.equal(removed,0);await btn.click();assert.equal(removed,1);assert.equal(otherRemoved,0);assert.match(label.textContent,/Registration removed/);
+ ownReg.active={scriptURL:origin+base+'unrelated.js'};await btn.click();assert.equal(removed,1);assert.equal(btn.disabled,false);assert.match(label.textContent,/Repair unavailable/);
+}
+console.log('STANDALONE_STATIC_UPDATE_RECOVERY_PASS');
 // Verify browser fetch boundary in the generated bootstrap using a controlled adapter.
 const calls=[];const browser={fetch:async (input,init)=>{calls.push([input,init]);return new Response('ok');}};
 const bootctx=vm.createContext({window:browser,location:{href:origin+base+'local-library.html',origin},navigator:{},isSecureContext:true,Request,URL,Set,TypeError,Headers,Blob,TextEncoder,btoa});

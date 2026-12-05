@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import fs from 'node:fs';
 const root=resolve(process.argv[2]),load=n=>import(pathToFileURL(resolve(root,n)).href);
-const {GOOGLE_READ_SCOPE,validateGoogleToken,validatePickedIds,selectGoogleFiles,googleResult,matchGoogleResult}=await load('google-oauth.mjs');
+const {GOOGLE_READ_SCOPE,validateGoogleToken,validatePickedIds,selectGoogleFiles,googleResult,googleFailure,matchGoogleResult}=await load('google-oauth.mjs');
 const {createCloudLibrary}=await load('cloud-library.mjs');
 const {readRemoteBatch}=await load('remote-library-ui.mjs');
 const {importOrigin}=await load('shelf-origin.mjs');
@@ -27,3 +27,14 @@ session=create(['book']);view=await session.list();assert.equal(session.accountI
 account='other-account';session=create(['book']);view=await session.list();assert.notEqual(session.accountIdentity(),identity);assert.notEqual((await session.readStable(view.entries[0])).token,file.token);session.close();
 const html=n=>fs.readFileSync(resolve(root,n),'utf8');for(const n of ['local-library.html','local-reader.html','index.html'])assert(!html(n).includes('https://apis.google.com'));assert(html('google-oauth.html').includes('https://docs.google.com'));assert(!html('google-oauth.html').includes('unsafe-eval'));assert(html('remote-library-ui.mjs').includes('validatePickedIds(autoCredentials?.pickedIds)'));
 console.log('Stage 98 Picker scope, selection, GET-only, copy, stable identity, expiry, CSP PASS');
+
+// Only the Google popup sends an origin referrer. No raw provider errors or
+// credentials may cross the popup result boundary.
+assert(html('google-oauth.html').includes('name="referrer" content="strict-origin-when-cross-origin"'));
+assert(html('microsoft-oauth-return.html').includes('name="referrer" content="no-referrer"'));
+assert.equal((html('google-oauth-page.mjs').match(/script\.referrerPolicy='strict-origin-when-cross-origin'/g)||[]).length,2);
+assert(!html('google-oauth-page.mjs').includes("script.referrerPolicy='no-referrer'"));
+assert.deepEqual(matchGoogleResult({origin,source:popup,data:googleFailure(state,'picker')},{origin,popup,state}),{error:true,reason:'picker'});
+assert.deepEqual(matchGoogleResult({origin,source:popup,data:googleFailure(state,'private token')},{origin,popup,state}),{error:true});
+assert.deepEqual(matchGoogleResult({origin,source:popup,data:{...googleFailure(state),reason:'__proto__'}},{origin,popup,state}),{error:true});
+console.log('Stage 98 Fix2 popup referrer and bounded error diagnostics PASS');
