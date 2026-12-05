@@ -55,3 +55,28 @@ const page=origin+'/google-oauth.html',client='123456-fixture.apps.googleusercon
 let listen,opened;const popupReopen={closed:false,location:{replace(url){opened=url;}},close(){this.closed=true;}};const host={location:{origin},addEventListener(_,fn){listen=fn;},removeEventListener(){listen=null;}};const renewed=authorizeGoogle(client,{page,host,openPopup:()=>popupReopen,reopen:true});const req=parseGoogleRequest(new URL(opened).hash);assert(req.reopen);listen({origin,source:popupReopen,data:googleResult(req.state,grant)});const renewGrant=await renewed;assert.equal(renewGrant.access_token,grant.access_token);assert.equal(renewGrant.pickedIds,undefined);assert(popupReopen.closed);assert.equal(listen,null);
 assert(html('remote-library-ui.mjs').includes('if(strictRevision&&previous?.token!==token)throw Error'));assert(html('remote-library-ui.mjs').includes('else if(recent&&pending)tryCachedReopen()'));assert(html('google-oauth-page.mjs').includes("if(request.reopen){status.textContent='Authorized. Return to Munloom.';send(googleResult(request.state,token));return;}"));
 console.log('Stage 98 Fix3 memory-only per-profile/file reopen, expiry, account switch, targeted reauthorization PASS');
+
+// Fix5: previously registered files in the same profile may be reopened with
+// a later drive.file grant. A same-scope unambiguous account can recover a
+// duplicate profile, but never across different scopes or ambiguous accounts.
+const cache5=createGoogleReopenCache({now:()=>clock});
+const reg={...r,registered:true},other={...p,id:'duplicate'},otherReg={...reg,profileId:other.id};
+cache5.remember(p,{...credential,pickedIds:['book2']},identity);
+assert.equal(cache5.get(p,reg),null);assert.equal(cache5.getRegistered(p,reg).credentials.pickedIds[0],'book');
+assert.equal(cache5.getRegistered(p,r),null);assert.equal(cache5.getRegistered(other,otherReg).identity,identity);
+cache5.remember(p,credential,identity);assert.equal(cache5.getRegistered(other,otherReg).identity,identity);
+assert.equal(cache5.getRegistered({...other,scope:'other'},otherReg),null);
+cache5.remember({...p,id:'third'},credential,'different-account');assert.equal(cache5.getRegistered(other,otherReg),null);
+assert.equal(cache5.getRegistered(p,reg).identity,identity);
+cache5.remember(p,{...credential,bearer:'renewed-token',pickedIds:['book2']},identity);
+assert.equal(cache5.getRegistered(p,reg).credentials.bearer,'renewed-token');
+cache5.forget(p.id);cache5.clear();assert.equal(cache5.getRegistered(p,reg),null);
+assert.equal(cache5.getRegistered(p,{...reg,key:'../invalid'}),null);
+cache5.remember({id:'@selection',provider:'google',scope:p.scope,label:''},credential,identity);
+assert.equal(cache5.getRegistered(p,reg).identity,identity);
+assert(html('remote-library-ui.mjs').includes("id:'@selection',provider:'google'"));
+assert(html('remote-library-ui.mjs').includes('googleCache.getRegistered(p,r)'));
+assert(html('remote-library-ui.mjs').includes('if(!event.persisted)googleCache.clear()'));
+assert(html('remote-library-ui.mjs').includes('navigator.userActivation?.isActive===true'));
+assert(html('remote-library-ui.mjs').includes("dialog.dataset.remoteReopen='authorization-required'"));
+console.log('Stage 98 Fix5 registered-file grant reuse, duplicate profiles and direct targeted reauthorization PASS');
