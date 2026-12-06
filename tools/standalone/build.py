@@ -598,6 +598,12 @@ async function startLocalReader(){""")
                     # Standalone-only extension of the existing native menu.
                     text=patch(text,'event.preventDefault();close();source.click();',"event.preventDefault();close(kind==='library');source.click();")
                     text=patch(text,"  const target=[...list.children].find", "  if(kind==='library'){document.dispatchEvent(new CustomEvent('munloom:library-menu-actions',{detail:{list,close:()=>close(true),trigger:button}}));if(list.querySelector('[data-standalone-menu]'))list.querySelector('.control-toolbar-menu-empty')?.remove();}\n  const target=[...list.children].find")
+                if name=='scripts/rebuild/local/library-api.mjs':
+                    # The local mutation publisher does not echo to the same tab.
+                    # Restore commits must invalidate the unified projection, not
+                    # merely the native catalog. Keep this adapter Standalone-only.
+                    text=patch(text,"this.invalidate();const successCount=results.filter(r=>r.ok).length;return{success:true,results,successCount,failureCount:ids.length-successCount};", "this.invalidate();const successCount=results.filter(r=>r.ok).length;if(route.endsWith('/restore')&&successCount)this.app?.standaloneCatalogRefreshed?.();return{success:true,results,successCount,failureCount:ids.length-successCount};")
+                    text=patch(text,"this.invalidate();return{success:true,originalRelativePath:[book.folderPath,book.fileName].filter(Boolean).join('/')};", "this.invalidate();if(trash[2]==='restore')this.app?.standaloneCatalogRefreshed?.();return{success:true,originalRelativePath:[book.folderPath,book.fileName].filter(Boolean).join('/')};")
                 if name=='scripts/rebuild/local/library-tools.mjs':
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed:', 'createLocalImportDialog({app,refresh,isDisposed:')
                     # Reconcile unified snapshot after the native catalog refresh commits.

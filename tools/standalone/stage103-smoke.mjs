@@ -30,3 +30,35 @@ let release;const gate=new Promise(r=>release=r),events=[];const task=loadUnifie
 let queries=0;const restricted=await loadUnifiedInputs({select:async()=>({preference:{showAdultWorks:false}}),sources:async()=>[],metadata:async()=>[],history:async()=>[],remote:()=>({profiles:[]}),indexes:async()=>{queries++;return []},hydrated:true,signal:new AbortController().signal});assert.equal(queries,0);assert.deepEqual(restricted.rows,[]);
 const degraded=await loadUnifiedInputs({select:async()=>({preference:{showAdultWorks:true}}),sources:async()=>{throw Error('fixture unavailable')},metadata:async()=>[],history:async()=>[],remote:()=>({profiles:[]}),indexes:async()=>{throw Error('fixture index unavailable')},signal:new AbortController().signal});assert.equal(degraded.sourceError,true);assert.equal(degraded.indexError,true);assert.deepEqual(degraded.linked,[]);assert.deepEqual(degraded.rows,[]);
 console.log('Stage 103 PASS: folder planning, mutation and stale/cancel guards, stored smart shelf, connection preflight and portable framing, cold migration and policy-gated parallel inputs');
+
+// Fix2: use the generated local API, actual store mutation and cached unified
+// projection. IDB is a deterministic transactional adapter, not a browser.
+const {LocalLibraryApi}=await load('scripts/rebuild/local/library-api.mjs');
+const {createShelfSnapshot}=await load('shelf-tools.mjs');
+const {localBookTrashedAt}=await load('scripts/rebuild/local/library-store.mjs');
+const fixtureIds=['a','b','c'].map(c=>'local-'+c.repeat(64));
+const records=new Map(fixtureIds.map(key=>[key,{id:key,title:key,fileName:'Book.txt',folderPath:'Shelf',localDeletedAt:1,localHiddenAt:0}]));
+const stateRows=new Map();let rejectWrite=false;
+const database={transaction(names,mode){
+ const stores={books:new Map(records),state:new Map(stateRows)};let pending=0,ended=false;
+ const tx={error:null};const finish=()=>setImmediate(()=>{if(ended||pending)return;ended=true;if(mode==='readwrite'){if(rejectWrite){tx.error=Error('fixture commit failed');tx.onabort?.();return;}records.clear();for(const [k,v] of stores.books)records.set(k,v);stateRows.clear();for(const [k,v] of stores.state)stateRows.set(k,v);}tx.oncomplete?.();});
+ tx.abort=()=>{ended=true;setImmediate(()=>tx.onabort?.());};
+ const req=fn=>{const r={};pending++;setImmediate(()=>{if(ended)return;r.result=fn();r.onsuccess?.();pending--;finish();});return r;};
+ tx.objectStore=name=>({get:key=>req(()=>structuredClone(stores[name].get(key))),put:row=>req(()=>stores[name].set(row.id,structuredClone(row)))});finish();return tx;
+}};
+globalThis.indexedDB={open(){const r={result:database};setImmediate(()=>r.onsuccess?.());return r;}};
+globalThis.location={origin:'https://app.invalid'};
+const api=Object.create(LocalLibraryApi.prototype);let notifications=0;
+const projection=createShelfSnapshot(async()=>[...records.values()].filter(b=>!localBookTrashedAt(b)).map(b=>b.id));
+Object.assign(api,{serial:0,disposed:false,catalog:[],app:{standaloneCatalogRefreshed(){notifications++;assert.equal(api.catalog,null);projection.invalidate();}}});
+assert.deepEqual(await projection.get(),[]);
+assert.equal((await api.request('/api/trash/'+fixtureIds[0]+'/restore',{method:'PATCH'})).success,true);
+assert.deepEqual(await projection.get(),[fixtureIds[0]]);assert.equal(notifications,1);
+assert.equal(records.get(fixtureIds[0]).folderPath,'Shelf');
+await assert.rejects(api.request('/api/trash/'+fixtureIds[0]+'/restore',{method:'PATCH'}));assert.equal(notifications,1);
+rejectWrite=true;await assert.rejects(api.request('/api/trash/'+fixtureIds[1]+'/restore',{method:'PATCH'}));rejectWrite=false;
+assert(localBookTrashedAt(records.get(fixtureIds[1])));assert.equal(notifications,1);assert.deepEqual(await projection.get(),[fixtureIds[0]]);
+const batch=await api.request('/api/trash/batch/restore',{method:'POST',body:{trashIds:[fixtureIds[0],fixtureIds[1],fixtureIds[2]]}});
+assert.equal(batch.successCount,2);assert.equal(batch.failureCount,1);assert.equal(notifications,2);assert.deepEqual(await projection.get(),fixtureIds);
+const emptyBatch=await api.request('/api/trash/batch/restore',{method:'POST',body:{trashIds:fixtureIds}});assert.equal(emptyBatch.successCount,0);assert.equal(notifications,2);
+console.log('Stage 103 Fix2 PASS: committed single and batch restore invalidate cached projection; failed/no-op restores do not notify (transaction adapter)');

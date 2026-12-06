@@ -1613,7 +1613,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('[data-ui-dialog-prompts-pass] .ui-dialog-btn.primary').click()
             trashed.wait_for(state='detached',timeout=15000)
             page.locator('#library-trash-close').click()
+            # Verify the committed record independently; do not force a refresh
+            # or sleep past the projection TTL to mask a stale unified shelf.
+            restored=page.evaluate("""async ({base,id})=>{const m=await import(base+'scripts/rebuild/local/library-store.mjs'),b=await m.getLocalBookRecord(id);return !!b&&!m.localBookTrashedAt(b);}""",{'base':base,'id':stage54_id})
+            assert restored, 'Trash restore did not commit the original book'
             main_card.wait_for(timeout=15000)
+            assert main_card.get_attribute('data-unified-id')==stage54_id
             assert main_card.locator('[data-unified-select]').is_hidden()
             print(json.dumps({'phase':'stage100-unified-removal-trash-restore','browser':args.browser,'cancelledWithoutRemoval':True,'trashRestore':True}),flush=True)
             # Wait for the restored query's render, not merely a matching card.
