@@ -4,7 +4,7 @@ import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, 
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 from browser_device_fixture import device_fixture, cloud_recovery_fixture
-from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
+from browser_google_fixture import SDK_NAME, GOOGLE_REGISTERED_READY, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -587,16 +587,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 google_page.on('dialog',accept_registration)
                 try:
                     remote_dialog.locator('[data-unified-action=register]').click()
-                    wait_condition(google_page, """JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('munloom-remote-profiles-v1:')))||'{}').recent?.some(r=>r.key==='book'&&r.registered)===true && document.querySelector('.standalone-remote-library')?.dataset.remoteBusy==='false'""",timeout=15000)
+                    wait_condition(google_page, GOOGLE_REGISTERED_READY, arg={'base':base,'keys':['book']}, timeout=15000)
                 finally:
                     google_page.remove_listener('dialog',accept_registration)
                 google_page.on('dialog',accept_registration)
                 try:
                     remote_dialog.locator('[data-remote-entry-menu]').nth(1).click()
                     remote_dialog.locator('[data-unified-action=register]').click()
-                    wait_condition(google_page, """JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('munloom-remote-profiles-v1:')))||'{}').recent?.filter(r=>r.registered).length===2 && document.querySelector('.standalone-remote-library')?.dataset.remoteBusy==='false'""",timeout=15000)
+                    wait_condition(google_page, GOOGLE_REGISTERED_READY, arg={'base':base,'keys':['book','book2']}, timeout=15000)
                 finally:
                     google_page.remove_listener('dialog',accept_registration)
+                print(json.dumps({'phase':'stage103-fix1-google-registration-schema2','browser':args.browser,'registered':2,'unread':True}),flush=True)
                 remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
                 adult_toggle=google_page.locator('#library-adult-toggle')
                 if adult_toggle.get_attribute('aria-checked')!='true': adult_toggle.click()

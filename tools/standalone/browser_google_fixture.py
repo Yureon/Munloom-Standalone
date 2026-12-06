@@ -20,6 +20,19 @@ GOOGLE_FIXTURE_SCRIPT = """(() => {
 
 
 
+# Registration must be persisted in schema 2's registered partition, not in
+# the transient recent partition. Use the exact storage key for this base.
+GOOGLE_REGISTERED_READY = """({base, keys})=>{
+  const state=JSON.parse(localStorage.getItem('munloom-remote-profiles-v1:'+base)||'null');
+  if(state?.schema!==2 || !Array.isArray(state.registered) || !Array.isArray(state.recent))return false;
+  if(state.recent.some(r=>r?.registered===true) || state.registered.length!==keys.length)return false;
+  const actual=new Set(state.registered.map(r=>r?.key));
+  return actual.size===keys.length && keys.every(k=>actual.has(k)) &&
+    state.registered.every(r=>r.registered===true && r.at===0 && state.profiles?.some(p=>p.id===r.profileId && p.provider==='google')) &&
+    document.querySelector('.standalone-remote-library[open]')?.dataset.remoteBusy==='false';
+}"""
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 

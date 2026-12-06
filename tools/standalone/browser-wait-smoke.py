@@ -2,7 +2,7 @@
 """Check the CSP-safe harness without pretending to run a browser."""
 import ast, json, pathlib, subprocess, tempfile, unittest, hashlib
 from unittest.mock import patch
-from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, SDK_NAME, prepare_google_fixture_site, unexpected_requests
+from browser_google_fixture import GOOGLE_FIXTURE_URL, GOOGLE_FIXTURE_SCRIPT, GOOGLE_REGISTERED_READY, SDK_NAME, prepare_google_fixture_site, unexpected_requests
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 
 class Target:
@@ -128,6 +128,40 @@ class Polling(unittest.TestCase):
         assert.throws(()=>vm.runInNewContext(process.argv[1],{window:{},location:{pathname:'/munloom-qa/local-library.html'}}));"""
         result=subprocess.run(['node','-e',harness,GOOGLE_FIXTURE_SCRIPT],capture_output=True,text=True,timeout=10)
         self.assertEqual(result.returncode,0,result.stderr)
+    def test_google_registered_poll_matches_real_profile_store(self):
+        # Run the exact browser predicate against actual production store
+        # writes, not a duplicated schema fixture alone.
+        harness="""import assert from 'node:assert/strict';
+        import {pathToFileURL} from 'node:url';
+        const {createProfileStore}=await import(pathToFileURL(process.argv[2]).href);
+        const base='/munloom-qa/', key='munloom-remote-profiles-v1:'+base;
+        const id='99999999-9999-4999-8999-999999999999';
+        const p={id,provider:'google',label:'Drive',scope:'',endpoint:'',prefix:'',region:''};
+        const ref=(k,n)=>({profileId:id,key:k,token:n.toString(16).padStart(64,'0'),name:k+'.txt',trail:[],mode:'full',at:0});
+        let raw=null, busy='false';
+        globalThis.localStorage={getItem:k=>k===key?raw:null,setItem:(k,v)=>{assert.equal(k,key);raw=v;}};
+        globalThis.document={querySelector:s=>{assert.equal(s,'.standalone-remote-library[open]');return {dataset:{remoteBusy:busy}};}};
+        const check=eval(process.argv[1]);
+        const ready=(keys)=>check({base,keys});
+        const store=createProfileStore({storage:localStorage,origin:'https://app.invalid',base});
+        assert.equal(ready(['book']),false);
+        store.save(p);store.register(ref('book',1));
+        assert.equal(ready(['book']),true);assert.equal(ready(['book','book2']),false);
+        busy='true';assert.equal(ready(['book']),false);busy='false';
+        store.register(ref('book2',2));assert.equal(ready(['book','book2']),true);
+        assert.equal(ready(['book','wrong']),false);assert.equal(ready(['book']),false);
+        const good=raw;const v=JSON.parse(raw);
+        raw=JSON.stringify({schema:1,profiles:v.profiles,recent:v.registered});assert.equal(ready(['book','book2']),false);
+        raw=JSON.stringify({...v,recent:[v.registered[0]]});assert.equal(ready(['book','book2']),false);
+        raw=JSON.stringify({...v,registered:[v.registered[0],v.registered[0]]});assert.equal(ready(['book','book2']),false);
+        raw=good;store.remember({...ref('book',1),at:100});assert.equal(ready(['book','book2']),false);
+        """
+        module=pathlib.Path(__file__).with_name('remote-profiles.mjs').resolve()
+        result=subprocess.run(['node','--input-type=module','-e',harness,GOOGLE_REGISTERED_READY,str(module)],capture_output=True,text=True,timeout=10)
+        self.assertEqual(result.returncode,0,result.stderr)
+        source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
+        self.assertEqual(source.count('wait_condition(google_page, GOOGLE_REGISTERED_READY,'),2)
+
     def make_fixture_build(self, root, base):
         root.mkdir()
         here=pathlib.Path(__file__).resolve().parent
