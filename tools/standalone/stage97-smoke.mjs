@@ -14,7 +14,7 @@ assert.equal(store.register(ref).at,0);assert.equal(store.load().recent[0].regis
 let data=store.load(),index=buildUnifiedIndex([],[],data);assert.equal(index.length,1);assert.equal(storageLabel(index[0]),'원본 연결');assert.equal(index[0].at,0);assert.equal(buildRecentReadingRows([],[],data).length,0);assert.equal(recentRemoteRows(data).length,0);assert.equal(searchUnifiedIndex(index,'',{browse:true,scope:'recent'}).total,0);
 assert.throws(()=>store.register({...ref,token:'b'.repeat(64)}),/revision changed/);
 for(let i=1;i<=105;i++)store.remember({...ref,key:'recent-'+i,token:i.toString(16).padStart(64,'0'),at:i});
-assert.equal(store.load().recent.length,100);assert(store.load().recent.some(x=>x.key==='book'&&x.registered));
+assert.equal(store.load().recent.length,101);assert(store.load().recent.some(x=>x.key==='book'&&x.registered));
 store.remember({...ref,at:500});data=store.load();assert.equal(data.recent.find(x=>x.key==='book').registered,true);assert.equal(buildRecentReadingRows([],[],data)[0].at,500);assert.equal(recentRemoteRows(data)[0].recent.key,'book');
 assert(profileTransfer({format:'munloom-remote-connections/1',...data},origin).recent.find(x=>x.key==='book').registered);
 store.forget(ref);assert(!store.load().recent.some(x=>x.key==='book'));assert.equal(store.load().profiles.length,1);

@@ -4,7 +4,7 @@ import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, 
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
 from browser_device_fixture import device_fixture, cloud_recovery_fixture
-from browser_google_fixture import SDK_NAME, prepare_google_fixture_site, unexpected_requests
+from browser_google_fixture import SDK_NAME, GOOGLE_REGISTERED_READY, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
@@ -147,7 +147,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.locator('#novel-list').is_hidden() and page.locator('#search').is_hidden()
             assert page.locator('.standalone-main-query').is_visible()
             assert page.locator('[data-standalone-source-select]').count()==1
-            assert page.locator('[data-standalone-source-select] option').count()==16
+            assert page.locator('[data-standalone-source-select] option').count()==17
+            assert page.locator('[data-standalone-source-select] option[value=stored]').count()==1
             assert workspace.locator('[data-standalone-unified]').count()==0
             assert page.locator('[data-standalone-source-select]').get_attribute('aria-controls')=='standalone-main-shelf'
             assert page.locator('#library-display-trigger').is_visible()
@@ -173,7 +174,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 page.set_viewport_size({'width':width,'height':height})
                 page.locator('[data-standalone-source-select]').select_option('ordinary')
                 native_geometry=page.locator('#novel-list').evaluate('el=>({left:el.getBoundingClientRect().left,width:el.getBoundingClientRect().width})')
-                for kind in ['all','linked','opfs','remote-all','remote','remote-index']:
+                for kind in ['all','stored','linked','opfs','remote-all','remote','remote-index']:
                     page.locator('[data-standalone-source-select]').select_option(kind)
                     geometry=main_shelf.evaluate('''el=>{const r=e=>e.getBoundingClientRect(),box=r(el),header=document.querySelector('.sb-header'),toolbar=header.querySelector('.standalone-unified-toolbar'),grid=el.querySelector('.standalone-unified-results'),scope=toolbar.querySelector('.standalone-unified-scope-tabs'),filter=toolbar.querySelector('summary'),h=r(header);return {left:box.left,width:box.width,height:box.height,gridLeft:r(grid).left,gridWidth:r(grid).width,toolbarLeft:r(toolbar).left,toolbarWidth:r(toolbar).width,filterLeft:r(filter).left,filterRight:r(filter).right,scopeWidth:r(scope).width,insideHeader:h.top<=r(toolbar).top+1&&r(toolbar).bottom<=h.bottom+1,overflow:el.scrollWidth>el.clientWidth+2||toolbar.scrollWidth>toolbar.clientWidth+2||header.scrollWidth>header.clientWidth+2};}''')
                     assert abs(geometry['left']-native_geometry['left'])<=2 and abs(geometry['width']-native_geometry['width'])<=2,(width,height,kind,native_geometry,geometry)
@@ -210,6 +211,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # The original file-add path owns the three extra source actions.
             importer=open_import(page)
             assert importer.locator('[data-standalone-import-actions]').is_visible()
+            advanced=importer.locator('.standalone-import-advanced');assert advanced.is_visible() and advanced.get_attribute('open') is None
+            advanced.locator('summary').click();assert advanced.locator('select').is_visible()
+            advanced.locator('summary').click();assert advanced.locator('select').is_hidden()
+            source_tabs=importer.locator('[data-standalone-source-tabs]')
+            source_tabs.locator('[data-import-source=device]').click()
+            assert importer.locator('.local-import-drop').is_visible() and importer.locator('[data-standalone-remote-library]').is_hidden()
+            source_tabs.locator('[data-import-source=remote]').click()
+            assert importer.locator('.local-import-drop').is_hidden() and importer.locator('[data-standalone-remote-library]').is_visible()
+            source_tabs.locator('[data-import-source=all]').click()
             assert importer.locator('[data-standalone-temporary]').is_visible()
             assert importer.locator('[data-standalone-remote-library]').is_visible()
             assert page.locator('[data-standalone-import-actions]').count()==1
@@ -577,16 +587,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 google_page.on('dialog',accept_registration)
                 try:
                     remote_dialog.locator('[data-unified-action=register]').click()
-                    wait_condition(google_page, """JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('munloom-remote-profiles-v1:')))||'{}').recent?.some(r=>r.key==='book'&&r.registered)===true && document.querySelector('.standalone-remote-library')?.dataset.remoteBusy==='false'""",timeout=15000)
+                    wait_condition(google_page, GOOGLE_REGISTERED_READY, arg={'base':base,'keys':['book']}, timeout=15000)
                 finally:
                     google_page.remove_listener('dialog',accept_registration)
                 google_page.on('dialog',accept_registration)
                 try:
                     remote_dialog.locator('[data-remote-entry-menu]').nth(1).click()
                     remote_dialog.locator('[data-unified-action=register]').click()
-                    wait_condition(google_page, """JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('munloom-remote-profiles-v1:')))||'{}').recent?.filter(r=>r.registered).length===2 && document.querySelector('.standalone-remote-library')?.dataset.remoteBusy==='false'""",timeout=15000)
+                    wait_condition(google_page, GOOGLE_REGISTERED_READY, arg={'base':base,'keys':['book','book2']}, timeout=15000)
                 finally:
                     google_page.remove_listener('dialog',accept_registration)
+                print(json.dumps({'phase':'stage103-fix1-google-registration-schema2','browser':args.browser,'registered':2,'unread':True}),flush=True)
                 remote_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_dialog.wait_for(state='detached',timeout=10000)
                 adult_toggle=google_page.locator('#library-adult-toggle')
                 if adult_toggle.get_attribute('aria-checked')!='true': adult_toggle.click()
@@ -597,7 +608,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 google_reopen_attempt=0
                 # Count actual DOM clicks (not programmatic read calls) and keep
                 # the failure evidence free of bearer tokens and private IDs.
-                google_page.evaluate("""()=>{window.__googleFixtureShelfClicks=0;document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('[data-standalone-main-shelf] [data-unified-kind=remote] [data-unified-open]'))window.__googleFixtureShelfClicks++;},true);}""")
+                google_page.evaluate("""()=>{window.__googleFixtureShelfClicks=0;window.__googleReopenSettingsSeen=0;new MutationObserver(()=>{if(document.querySelector('.standalone-remote-library [data-remote-view=connection]'))window.__googleReopenSettingsSeen++;}).observe(document.body,{childList:true,subtree:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('[data-standalone-main-shelf] [data-unified-kind=remote] [data-unified-open]'))window.__googleFixtureShelfClicks++;},true);}""")
                 try:
                     for attempt in range(1,3):
                         google_reopen_attempt=attempt
@@ -617,6 +628,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                         wait_condition(child,'document.documentElement.dataset.appReady === "true" && !!window.TxtReaderRebuild?.state?.current && document.querySelector("#content")?.textContent.includes("test")',timeout=45000)
                         wait_condition(google_page,'document.querySelector(".standalone-reader-fallback")?.hidden === true',timeout=15000)
                         assert not additional_popups, 'Registered book unexpectedly opened another OAuth popup'
+                        assert google_page.evaluate('()=>window.__googleReopenSettingsSeen')==0, 'Registered reopen mounted connection settings'
+                        assert google_page.evaluate('()=>window.TxtReaderRebuild.standaloneGoogleReopenDiagnostics().opened')==attempt
                         click_reader_back(google_page);google_page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
                         print(json.dumps({'phase':'stage98-fix4-google-reopen-return','browser':args.browser,'attempt':attempt,'bodyVerified':True}),flush=True)
                 finally:
@@ -658,6 +671,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     child=frame.element_handle().content_frame()
                     wait_condition(child,'document.documentElement.dataset.appReady === "true" && !!window.TxtReaderRebuild?.state?.current && document.querySelector("#content")?.textContent.includes("test")',timeout=45000)
                     assert len(renewed)==1, 'Second registered book prompted for authorization again'
+                    assert google_page.evaluate('()=>{const d=window.TxtReaderRebuild.standaloneGoogleReopenDiagnostics();return d.hit===1 && d.miss===1 && d.popup===1 && d.opened===2}')
                     click_reader_back(google_page);google_page.locator('.standalone-temporary').wait_for(state='detached',timeout=15000)
                     assert google_page.evaluate("""()=>!JSON.stringify(localStorage).includes('fixture-google-token')&&!JSON.stringify(sessionStorage).includes('fixture-google-token')""")
                     print(json.dumps({'phase':'stage98-fix5-google-reauth-other-book','browser':args.browser,'newDocument':True,'popups':1,'pickerReselection':False}),flush=True)
@@ -1379,6 +1393,18 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 }""")
                 assert result=={'same':True,'added':1,'retryAdded':0},result
                 print(json.dumps({'phase':'portable-opfs-restore','browser':args.browser,**result}),flush=True)
+                # Stage 103: manual opt-in remote registration and exact reading ID restoration.
+                remote_backup=page.evaluate("""async () => {
+                  const {createProfileStore}=await import('./remote-profiles.mjs'), backup=await import('./portable-backup.mjs'), db=await import('./scripts/rebuild/local/library-store.mjs');
+                  const profiles=createProfileStore(),profileId=crypto.randomUUID(),token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),id='local-'+token,reference={profileId,token,mode:'full',name:'Stage103-remote.txt',key:'fixture',trail:[],at:0,registered:true};
+                  const edit=async wanted=>db.updateLocalReadingData(current=>{const shared=current.shared||{},favorites=(shared.favorites||[]).filter(v=>v!==id),recents=(shared.recents||[]).filter(v=>v.novelId!==id);if(wanted){favorites.push(id);recents.push({novelId:id,ts:12345});}return {...current,shared:{...shared,favorites,recents}};},['favorites','recents']);
+                  try{profiles.save({id:profileId,provider:'google',label:'Stage103 fixture',scope:''});profiles.register(reference);await edit(true);const packed=await backup.createPortable({includeConnections:true});profiles.remove(profileId);await edit(false);
+                   await backup.restorePortable(packed);const refused=!profiles.load().profiles.some(p=>p.id===profileId)&&!(await db.loadLocalState('reader-state')).shared.favorites.includes(id);
+                   await backup.restorePortable(packed,{restoreConnections:true});const after=await db.loadLocalState('reader-state'),registered=profiles.load().recent.some(r=>r.profileId===profileId&&r.token===token&&r.registered);return {refused,registered,favorite:after.shared.favorites.includes(id),recent:after.shared.recents.some(r=>r.novelId===id&&r.ts===12345)};
+                  }finally{profiles.remove(profileId);await edit(false);}
+                }""")
+                assert remote_backup=={'refused':True,'registered':True,'favorite':True,'recent':True},remote_backup
+                print(json.dumps({'phase':'stage103-portable-connections','browser':args.browser,**remote_backup}),flush=True)
                 # Integration test: actual IDB/OPFS split restore and a peer's
                 # tombstone round-trip through the portable restore transaction.
                 stage4=page.evaluate("""async () => {
@@ -1446,6 +1472,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Require the import to appear without manual refresh or source switch.
             main_card.wait_for(timeout=45000)
             stage54_id=main_card.get_attribute('data-unified-id');assert stage54_id
+            stage103=page.evaluate('''async ({base,id})=>{const store=await import(base+'scripts/rebuild/local/library-store.mjs'),u=await import(base+'unified-search.mjs'),app=window.TxtReaderRebuild;const original=await store.getLocalBookRecord(id);try{await store.mutateLocalBookRecords([id],b=>({...b,folderPath:'Stage103Folder/Sub'}));app.api.invalidate();const renamed=await u.mutateUnifiedFolder(app,JSON.stringify(['ordinary','stage103folder']),'rename',{prompt:async()=> 'Stage103Renamed'});let rejected=false;try{await store.mutateLocalBookRecords([],b=>({...b,folderPath:'Wrong'}),{selectFolder:'Stage103Renamed',expectedCount:2});}catch(e){rejected=/Folder changed/.test(e.message);}const current=await store.getLocalBookRecord(id);return {renamed,path:current.folderPath,rejected};}finally{await store.mutateLocalBookRecords([id],b=>({...b,folderPath:original.folderPath||''}));app.api.invalidate();}}''',{'base':base,'id':stage54_id})
+            assert stage103=={'renamed':True,'path':'Stage103Renamed/Sub','rejected':True},stage103
             assert source_select.input_value()=='all'
             # Independently check the native storage management record.
             source_select.select_option('ordinary')
@@ -1555,9 +1583,45 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.locator('.sb-header [data-unified-scope-tab=all]').click()
             main_card.wait_for(timeout=15000)
             assert main_card.locator('[data-unified-favorite]').get_attribute('aria-pressed')=='false'
+            # Stage101: filtered selection uses the whole matching index and excludes unrelated rows.
             enter_text(page.locator('.standalone-main-query'), 'Stage54 Shelf')
-            # The previous result may contain this same title. Wait for the
-            # new query's render, not merely for a matching old card.
+            wait_condition(page, '''document.querySelector('.standalone-main-query')?.value==='Stage54 Shelf' && document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
+            main_card.wait_for(timeout=15000)
+            page.locator('[data-unified-bulk-toggle]').click()
+            page.locator('[data-unified-bulk-select-all]').click()
+            assert main_card.locator('[data-unified-select]').is_checked()
+            page.locator('[data-unified-bulk-toggle]').click()
+            assert main_card.locator('[data-unified-select]').is_hidden()
+            print(json.dumps({'phase':'stage101-filtered-selection','browser':args.browser,'selected':True}),flush=True)
+            # Stage100: actual unified card selection -> native trash -> restore.
+            page.locator('[data-unified-bulk-toggle]').click()
+            main_card.locator('[data-unified-select]').check()
+            assert page.locator('[data-unified-selection-count]').inner_text()=='1 / 100'
+            assert main_card.get_attribute('data-unified-selected') is not None
+            page.locator('[data-unified-bulk-remove]').click()
+            page.locator('[data-ui-dialog-prompts-pass] .ui-dialog-btn.secondary').click()
+            main_card.wait_for(timeout=15000)
+            page.locator('[data-unified-bulk-toggle]').click()
+            main_card.locator('[data-unified-select]').check()
+            page.locator('[data-unified-bulk-remove]').click()
+            page.locator('[data-ui-dialog-prompts-pass] .ui-dialog-btn.primary').click()
+            main_card.wait_for(state='detached',timeout=15000)
+            wait_condition(page, '''document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
+            page.locator('[data-unified-trash]').click()
+            trashed=page.locator('.library-trash-item[data-trash-id="'+stage54_id+'"]')
+            trashed.locator('.library-trash-restore').click(timeout=15000)
+            page.locator('[data-ui-dialog-prompts-pass] .ui-dialog-btn.primary').click()
+            trashed.wait_for(state='detached',timeout=15000)
+            page.locator('#library-trash-close').click()
+            # Verify the committed record independently; do not force a refresh
+            # or sleep past the projection TTL to mask a stale unified shelf.
+            restored=page.evaluate("""async ({base,id})=>{const m=await import(base+'scripts/rebuild/local/library-store.mjs'),b=await m.getLocalBookRecord(id);return !!b&&!m.localBookTrashedAt(b);}""",{'base':base,'id':stage54_id})
+            assert restored, 'Trash restore did not commit the original book'
+            main_card.wait_for(timeout=15000)
+            assert main_card.get_attribute('data-unified-id')==stage54_id
+            assert main_card.locator('[data-unified-select]').is_hidden()
+            print(json.dumps({'phase':'stage100-unified-removal-trash-restore','browser':args.browser,'cancelledWithoutRemoval':True,'trashRestore':True}),flush=True)
+            # Wait for the restored query's render, not merely a matching card.
             wait_condition(page, '''document.querySelector('.standalone-main-query')?.value==='Stage54 Shelf' && document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
             main_card.wait_for(timeout=15000)
             page.locator('[data-standalone-remember-shelf]').check()

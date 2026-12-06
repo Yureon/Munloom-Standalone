@@ -9,6 +9,8 @@ export function unifiedActionItems(row,actions){
   {key:'open',label:row.kind==='remote-index'?'폴더로 이동':'열기',run:actions.read},
   {key:'favorite',label:row.favorite?'즐겨찾기 해제':'즐겨찾기 추가',run:actions.favorite},
   {key:'info',label:'작품 정보',run:actions.info},
+  {key:'rename',label:'이름 변경',run:row.kind==='ordinary'?actions.rename:null},
+  {key:'move',label:'이동',run:row.kind==='ordinary'?actions.move:null},
   {key:'copy',label:'일반 서재에 복사',run:actions.copy},
   {key:'remove',label:row.kind==='ordinary'?'휴지통으로 이동':row.kind==='opfs'?'보관본 삭제':'연결 기록 제거',run:['ordinary','linked','opfs','remote'].includes(row.kind)?actions.remove:null,danger:true},
  ].filter(item=>typeof item.run==='function');
