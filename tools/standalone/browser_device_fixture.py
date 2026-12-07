@@ -86,7 +86,9 @@ def cloud_recovery_fixture(page, base):
         page.locator('#stage90-cloud-fixture button').click()
         dialog.locator('select:has(option[value="google"])').select_option('onedrive')
         connect();ready('browse')
-        dialog.get_by_role('button',name=re.compile(r'^(탐색|Browse)$')).click();ready('browse')
+        folder=dialog.locator('[data-remote-entry=folder] .standalone-remote-file-name')
+        assert folder.count()==1 and 'Books' in folder.inner_text()
+        folder.click();ready('browse')
         assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
         page.evaluate('window.__stage90.deny=true')
         dialog.get_by_role('button',name=re.compile(r'^(새로고침|Refresh)$')).click();ready('connection')
@@ -103,7 +105,22 @@ def cloud_recovery_fixture(page, base):
         page.evaluate('window.__stage90.expired=false')
         connect();ready('browse')
         assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
-        return {'fixtureTransport':True,'auth401Recovery':True,'differentAccountRejected':True,'folderRestored':True,'foregroundExpiry':True,'actualCloud':False}
+        # Search results have no live folder view; they must not return to the
+        # connection form or expose stale file capabilities/batch controls.
+        search=dialog.locator('input[type=search]')
+        subfolders=dialog.get_by_role('button',name=re.compile(r'^(하위 폴더 검색|Search subfolders)$'))
+        enter_text(search,'Recovery');subfolders.click();ready('browse')
+        assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
+        assert dialog.locator('[data-remote-batch]').is_hidden()
+        assert dialog.locator('[data-remote-local-pages]').is_hidden()
+        assert dialog.locator('[data-remote-entry-menu]').count()==0
+        dialog.get_by_role('button',name=re.compile(r'^(폴더로 이동|Go to folder)$')).click();ready('browse')
+        assert dialog.locator('[data-remote-entry-menu]').count()==1
+        enter_text(search,'NoMatchingFixtureBook');subfolders.click();ready('browse')
+        assert dialog.locator('.standalone-folder-list .standalone-source-row').count()==0
+        dialog.get_by_role('button',name=re.compile(r'^(연결 루트|Connection root)$')).click();ready('browse')
+        assert dialog.locator('[data-remote-entry=folder] .standalone-remote-file-name').count()==1
+        return {'fixtureTransport':True,'auth401Recovery':True,'differentAccountRejected':True,'folderRestored':True,'foregroundExpiry':True,'searchViewRetained':True,'emptySearchRecovery':True,'actualCloud':False}
     finally:
         page.remove_listener('dialog',accept)
         page.evaluate("()=>{document.querySelector('.standalone-remote-library[open]')?.close();window.__stage90?.host.remove();delete window.__stage90;}")
