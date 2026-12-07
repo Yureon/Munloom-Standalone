@@ -21,7 +21,8 @@ export async function packPortable(ordinary,entries,{signal,readingLedger=null,m
   seen.add(record.token);bytes+=original.size;if(bytes>MAX)throw bad();
   const file=await snapshotBackupFile(original,signal);
   await parseDirect(file,record.token,{expectedHash:record.hash,signal});
-  rows.push({token:record.token,hash:record.hash,name:file.name,size:file.size,rawHash:await hashBlob(file,signal)});parts.push(file);
+  const rawHash=await hashBlob(file,signal);if(record.kind==='opfs'&&record.rawHash!==undefined&&record.rawHash!==rawHash)throw Error('Stored original bytes changed');
+  rows.push({token:record.token,hash:record.hash,name:file.name,size:file.size,rawHash});parts.push(file);
  }
  if(metadata){await unpackExternalMetadata(metadata,{signal});parts.push(metadata);}
  const connectionBlob=connections?new Blob([JSON.stringify({format:'munloom-remote-connections/1',...profileTransfer(connections,origin)})]):null;if(connectionBlob){if(connectionBlob.size>2*1024**2)throw bad();parts.push(connectionBlob);}
@@ -44,7 +45,7 @@ export async function unpackPortable(blob,{signal,origin=globalThis.location?.or
 }
 export async function createPortable({signal,syncReading=false,syncMetadata=false,includeConnections=false}={}){
  const connections=includeConnections?{format:'munloom-remote-connections/1',...createProfileStore().load()}:null;
- const sources=(await listSources()).filter(row=>row.kind==='linked'||row.kind==='opfs');if(sources.length>MAX_RECORDS)throw bad();
+ const sources=(await listSources()).filter(row=>row.kind==='linked'||row.kind==='opfs');if(sources.some(row=>row.largeArchive===true||row.largeText===true))throw Error('Large OPFS originals exceed the single-file portable backup limit; use split portable backup');if(sources.length>MAX_RECORDS)throw bad();
  const readingLedger=syncReading?(await updateLocalState('reader-state',current=>reconcileReading(current))).standaloneReadingSync.ledger:null;
  let prepared;try{
   prepared=await prepareStagedLocalBackup({signal});if(prepared.count!==1||prepared.bytes>LOCAL_BACKUP_MAX_BYTES)throw Error('Ordinary library exceeds single-volume limit; use ordinary multivolume export.');
@@ -61,7 +62,7 @@ export async function restorePortable(blob,{signal,syncReading=false,remoteIds=[
  for(const {record} of entries)await existingMatch(record);
  if(entries.length&&typeof navigator.storage?.getDirectory!=='function')throw Error('OPFS unavailable; source originals cannot be restored on this browser.');
  try{
-  for(const {record,file} of entries){signal?.throwIfAborted();if(await existingMatch(record))skipped++;else{await registerOpfs(file,{token:record.token,expectedHash:record.hash,signal});added++;}ids.push('local-'+record.token);}
+  for(const {record,file} of entries){signal?.throwIfAborted();if(await existingMatch(record))skipped++;else{await registerOpfs(file,{token:record.token,expectedHash:record.hash,expectedRawHash:record.rawHash,signal});added++;}ids.push('local-'+record.token);}
   let connectionResult=null,restoredRemoteIds=[];if(profileStore){signal?.throwIfAborted();connectionResult=profileStore.mergeTransfer(connections);const incoming=new Set(connections.recent.map(r=>JSON.stringify([r.profileId,r.key,r.mode,r.token])));restoredRemoteIds=profileStore.load().recent.filter(r=>incoming.has(JSON.stringify([r.profileId,r.key,r.mode,r.token]))).map(r=>'local-'+r.token);}
   const ordinaryResult=await restoreLocalLibraryBackup(ordinary,{signal,mergeReadingData:true,directIds:[...new Set([...ids,...restoredRemoteIds,...(syncReading?remoteIds:[])])],preserveExisting:true,readingLedger:syncReading?readingLedger:null});const metadataResult=metadata.length?await applyExternalMetadataEntries(metadata,{signal,newer:syncMetadata,registeredOnly:syncMetadata}):null;signal?.throwIfAborted();const smartShelfResult=smartShelves.length||smartShelfLedger?(syncSmartShelves?restoreSmartShelfSync(smartShelves,smartShelfLedger):restoreSmartShelfBackup(smartShelves,smartShelfLedger)):null;return {added,skipped,connections:connectionResult,ordinary:ordinaryResult,smartShelves:smartShelfResult,smartShelfChanges:smartShelfResult?.changes??smartShelfResult?.added??0,metadata:metadataResult,metadataChanges:(metadataResult?.added||0)+(metadataResult?.updated||0)};
  }catch(e){throw Error(`Portable restore stopped after ${added} source additions. Existing entries are preserved; retry the same backup after resolving the error. ${e.message||e}`,{cause:e});}

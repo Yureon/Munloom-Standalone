@@ -4,9 +4,10 @@ import {createTraversal} from './remote-traversal.mjs';
 import {s3KeyPath,signS3List,signS3,validateS3Credentials} from './s3-storage.mjs';
 import {readBoundedBlob} from './remote-crypto.mjs';
 import {remoteToken,createRangeReader,isRangeSource} from './remote-range.mjs';
-import {isDirectSource,sourceLimit,hashBlob} from './source-store.mjs';
+import {isDirectSource,sourceLimit,rangeSourceLimit,remoteReadLimit,hashBlob} from './source-store.mjs';
 const S3_NS='http://s3.amazonaws.com/doc/2006-03-01/',DAV_NS='DAV:';
-const maxListBytes=4*1024**2, maxDavRows=2000;
+const maxListBytes=4*1024**2;
+export const DAV_LIST_BYTES=32*1024**2,DAV_LIST_ROWS=20000;
 const options={mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'};
 const strongTag=value=>typeof value==='string'&&/^"[\x21\x23-\x7e]{1,256}"$/.test(value);
 const sizeValue=value=>typeof value==='string'&&/^\d{1,12}$/.test(value)?Number(value):null;
@@ -48,8 +49,8 @@ function davUrl(raw,origin,base,folder){
  url.pathname=parts.join('/');return url;
 }
 export function parseDavList(xml,collection,origin,parseXml=defaultXml){
- const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();let complete=true,scoped=0;
- const responses=children(root,'response',DAV_NS);if(responses.length>maxDavRows+1)throw Error('WebDAV folder exceeds 2000 entries; use a smaller folder');
+ const root=xmlRoot(xml,'multistatus',DAV_NS,parseXml),base=davUrl(collection,origin,undefined,true),entries=[],seen=new Set();let complete=true,scoped=0,hasSelf=false;
+ const responses=children(root,'response',DAV_NS);if(responses.length>DAV_LIST_ROWS+1)throw Error('WebDAV folder exceeds 20000 entries; use a smaller folder');
  for(const response of responses){
   const href=text(response,'href',DAV_NS).trim();if(!href){complete=false;continue;}let url;
   try{url=davUrl(href,origin,base.href,false);}catch{continue;}
@@ -57,7 +58,7 @@ export function parseDavList(xml,collection,origin,parseXml=defaultXml){
   const self=url.pathname===base.pathname||url.pathname+'/'===base.pathname;
   if(!self&&!url.pathname.startsWith(base.pathname))continue;
   const suffix=self?'':url.pathname.slice(base.pathname.length);scoped++;
-  if(self){const status=text(response,'status',DAV_NS).trim();if(status&&!/^HTTP\/\S+ 2\d\d(?:\s|$)/.test(status))throw Error('WebDAV collection access denied: check permissions and collection URL');}
+  if(self){hasSelf=true;const status=text(response,'status',DAV_NS).trim();if(status&&!/^HTTP\/\S+ 2\d\d(?:\s|$)/.test(status))throw Error('WebDAV collection access denied: check permissions and collection URL');}
   const props=children(response,'propstat',DAV_NS).filter(p=>/^HTTP\/\S+ 200(?:\s|$)/.test(text(p,'status',DAV_NS).trim())).map(p=>child(p,'prop',DAV_NS)).filter(Boolean);
   const prop=name=>props.map(p=>child(p,name,DAV_NS)).find(Boolean);
   const type=prop('resourcetype');if(self){if(!type||!child(type,'collection',DAV_NS))throw Error('WebDAV collection resource type unavailable: check permissions and collection URL');continue;}if(!type){complete=false;continue;}
@@ -68,6 +69,7 @@ export function parseDavList(xml,collection,origin,parseXml=defaultXml){
   if(seen.has(url.href))throw Error('Duplicate WebDAV listing path');seen.add(url.href);
   if(folder)entries.push({key:url.href,name,folder:true});else if(isDirectSource(name))entries.push({key:url.href,name,folder:false,size:sizeValue(prop('getcontentlength')?.textContent.trim()),etag:prop('getetag')?.textContent.trim()||''});
  }
+ if(responses.length>DAV_LIST_ROWS+(hasSelf?1:0))throw Error('WebDAV folder exceeds 20000 entries; use a smaller folder');
  if(responses.length&&!scoped)throw Error('WebDAV listing paths do not match the HTTPS collection URL; check reverse proxy host and path configuration');
  return {entries,next:'',...(!complete?{complete:false}:{})};
 }
@@ -84,6 +86,9 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  if(typeof identityScope!=='string'||identityScope.length>128)throw Error('Invalid reading profile');
  const auth=s3?validateS3Credentials(credentials):davHeaders(credentials),rootKey=s3?prefix:base.href;
  const scope=identityScope||(!s3?credentials.username||'':'');
+ // Durable checkpoints are limited to a named Basic principal; never persist
+ // bearer tokens or use a caller-defined scope alone as account identity.
+ const checkpointScope=!s3&&!credentials.bearer&&credentials.username?JSON.stringify(['download-v1',scope,credentials.username]):null;
  let closed=false,current=rootKey,cursor='',generation=0,entries=new Set(),folders=[rootKey],range=null;
  const davLife=new AbortController();
  // Keep the deadline and disconnect signal alive through body consumption.
@@ -108,8 +113,8 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
   else if(next){if(!cursor)throw Error('No further remote page');pageCursor=cursor;}
   let result;
   if(s3){const signed=await signS3List({bucket:base.href,prefix:target,cursor:pageCursor,credentials:auth,origin,signal});const r=await requireStatus(await request(signed.url,{method:'GET',headers:signed.headers},signal),200);result=parseS3List(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,parseXml);if(result.next&&result.next===pageCursor)throw Error('Repeated S3 page token');}
-  else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';let response;try{response=await request(target,{method:'PROPFIND',headers,body},signal);}catch(error){if(!signal?.aborted&&error instanceof TypeError)throw new Error('WebDAV PROPFIND blocked: check CORS (OPTIONS, Authorization, Depth, Content-Type), HTTPS/TLS, redirects and network access',{cause:error});throw error;}const r=await requireStatus(response,207);result=parseDavList(await (await readBoundedBlob(r,maxListBytes,signal)).text(),target,origin,parseXml);}
-  check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>Object.freeze({...e,readable:!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&e.size<=sourceLimit(e.name)&&strongTag(e.etag)}));entries=new Set(rows);if(walk)for(const item of rows)if(item.folder)walk.set(item,[...trail]);
+  else{const headers=new Headers(auth);headers.set('Depth','1');headers.set('Content-Type','application/xml; charset=utf-8');const body='<?xml version="1.0"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getetag/></prop></propfind>';let response;try{response=await request(target,{method:'PROPFIND',headers,body},signal);}catch(error){if(!signal?.aborted&&error instanceof TypeError)throw new Error('WebDAV PROPFIND blocked: check CORS (OPTIONS, Authorization, Depth, Content-Type), HTTPS/TLS, redirects and network access',{cause:error});throw error;}const r=await requireStatus(response,207);let xml;try{xml=await (await readBoundedBlob(r,DAV_LIST_BYTES,signal)).text();}catch(e){if(!signal.aborted&&/exceeds transfer limit/.test(String(e?.message)))throw Error('WebDAV listing exceeds 32 MiB; use a smaller folder',{cause:e});throw e;}result=parseDavList(xml,target,origin,parseXml);}
+  check(signal);if(gen!==generation)throw Error('Remote listing superseded');current=target;folders=trail;cursor=result.next;const rows=result.entries.map(e=>{const valid=!e.folder&&Number.isSafeInteger(e.size)&&e.size>0&&strongTag(e.etag),full=valid&&e.size<=sourceLimit(e.name),ranged=valid&&isRangeSource(e.name)&&e.size<=(s3?sourceLimit(e.name):remoteReadLimit(e.name));return Object.freeze({...e,readable:full||ranged,...(ranged&&!full?{fullReadable:false}:{})});});entries=new Set(rows);if(walk)for(const item of rows)if(item.folder)walk.set(item,[...trail]);
   return {entries:rows,hasNext:!!cursor,canUp:trail.length>1,path:s3?current:decode(new URL(current).pathname),trail:trail.slice(1),...(result.complete===false?{complete:false}:{})};
  }
  // A bounded scan can revisit only folder objects issued by this scan, never a saved route.
@@ -117,7 +122,7 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  function beginTraversal(){return createTraversal({check,generation:()=>generation,list:listInternal});}
  function read(entry,{signal}={}){return davOperation(signal,120000,active=>readCore(entry,{signal:active}));}
  async function readCore(entry,{signal}={}){
-  check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable)throw Error('Remote file cannot be read: size or strong ETag unavailable');const gen=generation;
+  check(signal);if(range||!entries.has(entry)||entry.folder||!entry.readable||entry.fullReadable===false)throw Error('Remote file cannot be read in full: size or strong ETag unavailable');const gen=generation;
   const url=objectUrl(entry);let headers=new Headers({'If-Match':entry.etag});
   if(s3)headers=await signS3({url,method:'GET',headers,credentials:auth,origin,signal});else for(const [k,v] of auth)headers.set(k,v);
   const response=await requireStatus(await request(url,{method:'GET',headers},signal),200);
@@ -129,6 +134,38 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
  function readStable(entry,{signal}={}){return davOperation(signal,120000,async active=>{
   const gen=generation,file=await readCore(entry,{signal:active}),hash=await hashBlob(file,active);check(active);const token=await remoteToken('snapshot',objectUrl(entry),hash,file.size,scope);check(active);if(gen!==generation||!entries.has(entry))throw Error('Remote listing superseded');return {file,token};
  });}
+ // Disk transfer is intentionally separate from bounded in-memory reads.
+ function diskEntry(entry,signal){check(signal);if(s3||range||!entries.has(entry)||entry.folder||!entry.readable||!isRangeSource(entry.name)||entry.size>remoteReadLimit(entry.name))throw Error('Remote disk transfer unavailable');}
+ async function rangeIdentity(entry,{signal}={}){return davOperation(signal,60000,async active=>{
+  diskEntry(entry,active);const gen=generation,url=objectUrl(entry),token=await remoteToken('range',url,entry.etag,entry.size,scope);
+  const probe=createRangeReader({name:entry.name,size:entry.size,etag:entry.etag,token,cacheEnabled:false,request:async(start,end,s)=>{const headers=new Headers(auth);headers.set('If-Match',entry.etag);headers.set('Range',`bytes=${start}-${end-1}`);return request(url,{method:'GET',headers},s);}});
+  try{await probe.readRange(0,1,active);diskEntry(entry,active);if(gen!==generation)throw Error('Remote listing superseded');return {token};}finally{probe.close();}
+ });}
+ async function checkpointIdentity(entry,{signal}={}){
+  if(checkpointScope===null)throw Error('Persistent resume requires named WebDAV Basic authentication');
+  await rangeIdentity(entry,{signal});diskEntry(entry,signal);
+  return remoteToken('range',objectUrl(entry),entry.etag,entry.size,checkpointScope);
+ }
+ function streamTo(entry,write,{signal,onProgress=()=>{},startOffset=0}={}){return davOperation(signal,1800000,async active=>{
+  diskEntry(entry,active);if(!Number.isSafeInteger(startOffset)||startOffset<0||startOffset>entry.size)throw Error('Invalid download offset');const gen=generation;let loaded=startOffset,retries=0;
+  const ensureLive=()=>{diskEntry(entry,active);if(gen!==generation)throw Error('Remote listing superseded');};
+  // Retry only a transport failure, never a failed write, integrity check,
+  // cancelled operation, or clean EOF with the wrong length. The writer is
+  // still open and loaded is the number of bytes actually committed to it.
+  const retry=async error=>{ensureLive();if(!(error instanceof TypeError)||retries>=2||loaded===entry.size)throw error;const delay=250*2**retries++;await new Promise((resolve,reject)=>{const abort=()=>{clearTimeout(timer);reject(active.reason);};const timer=setTimeout(()=>{active.removeEventListener('abort',abort);resolve();},delay);active.addEventListener('abort',abort,{once:true});});ensureLive();};
+  onProgress(loaded,entry.size);if(loaded===entry.size)return loaded;
+  for(;;){ensureLive();const start=loaded,headers=new Headers(auth);headers.set('If-Match',entry.etag);if(start)headers.set('Range',`bytes=${start}-${entry.size-1}`);
+   let response;try{response=await request(objectUrl(entry),{method:'GET',headers},active);}catch(error){await retry(error);continue;}
+   await requireStatus(response,start?206:200);
+   const length=response.headers.get('content-length'),encoding=response.headers.get('content-encoding'),rangeHeader=response.headers.get('content-range');
+   if(response.headers.get('etag')!==entry.etag||length!==null&&Number(length)!==entry.size-start||encoding&&encoding.toLowerCase()!=='identity'||start&&rangeHeader!==`bytes ${start}-${entry.size-1}/${entry.size}`){await response.body?.cancel().catch(()=>{});throw Error('Remote file changed or encoded; refresh the listing');}
+   const reader=response.body?.getReader();if(!reader)throw Error('Remote response body unavailable');
+   const abort=()=>{void reader.cancel().catch(()=>{});};active.addEventListener('abort',abort,{once:true});let transportError;
+   try{active.throwIfAborted();for(;;){let packet;try{packet=await reader.read();}catch(error){transportError=error;break;}ensureLive();const {done,value}=packet;if(done)break;if(loaded+value.byteLength>entry.size)throw Error('Remote file size changed');for(let at=0;at<value.byteLength;at+=1024**2){const part=value.subarray(at,at+1024**2);await write(part);ensureLive();loaded+=part.byteLength;onProgress(loaded,entry.size);}}}
+   finally{active.removeEventListener('abort',abort);await reader.cancel().catch(()=>{});reader.releaseLock();}
+   if(transportError){await retry(transportError);continue;}ensureLive();if(loaded!==entry.size)throw Error('Remote file size changed');return loaded;
+  }
+ });}
  async function openRange(entry,{signal}={}){
   check(signal);if(range||!entries.has(entry)||!entry.readable||!isRangeSource(entry.name))throw Error('Remote range source unavailable');
   const gen=generation,url=objectUrl(entry),token=await remoteToken('range',url,entry.etag,entry.size,scope);check(signal);if(gen!==generation||range)throw Error('Remote listing superseded');
@@ -138,5 +175,5 @@ export function createRemoteLibrary({provider,endpoint,prefix='',credentials={},
    return request(url,{method:'GET',headers},signal);
   }});return range;
  }
- return Object.freeze({list,beginTraversal,read,readStable,openRange,close,supportsRange:true});
+ return Object.freeze({list,beginTraversal,read,readStable,openRange,close,supportsRange:true,...(!s3?{streamTo,rangeIdentity,...(checkpointScope!==null?{checkpointIdentity}:{})}:{})});
 }

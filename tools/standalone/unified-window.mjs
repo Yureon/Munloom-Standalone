@@ -20,6 +20,21 @@ export function planUnifiedWindow({start,end,total,pageSize=UNIFIED_PAGE_SIZE,ma
  if(direction==='previous'&&start>0){const nextStart=Math.max(0,start-pageSize),nextEnd=Math.min(end,nextStart+pageSize*maxPages);return {start:nextStart,end:nextEnd,offset:nextStart,count:start-nextStart,dropStart:0,dropEnd:end-nextEnd};}
  return null;
 }
+// Page eviction normally removes a complete grid. Release covers first, then
+// detach that grid once instead of removing each mounted card individually.
+// Unexpected/partial pages retain the conservative per-card path.
+export function pruneUnifiedWindowCards(results,remove){
+ const wanted=new Set(remove),parents=new Set(remove.map(card=>card.parentElement));
+ let pages=0,cards=0;
+ for(const page of parents){
+  if(page?.parentElement===results&&page.dataset?.unifiedPageOffset!==undefined&&page.childElementCount&&[...page.children].every(card=>wanted.has(card))){
+   for(const card of page.children)wanted.delete(card);page.remove();pages++;
+  }
+ }
+ for(const card of wanted){card.remove();cards++;}
+ for(const page of results.querySelectorAll('[data-unified-page-offset]'))if(!page.childElementCount)page.remove();
+ return {pages,cards};
+}
 // The only live DOM mutations are synchronous commits. Build an incoming page
 // off-DOM, verify that it still belongs to the same query, and only then prune.
 export function installUnifiedWindow({box,results,paging,status,total,offset,count,fetchPage,make,covers,current,onRange,onError=()=>{}}){
@@ -49,7 +64,7 @@ export function installUnifiedWindow({box,results,paging,status,total,offset,cou
    const remove=plan.dropStart?old.slice(0,plan.dropStart):plan.dropEnd?old.slice(-plan.dropEnd):[];
    const anchor=captureShelfScrollView(box,remove.map(cardIdentity),anchorOptions);
    const focused=document.activeElement,evictFocus=remove.some(card=>card.contains(focused));
-   covers.remove(remove);remove.forEach(card=>card.remove());for(const page of results.querySelectorAll('[data-unified-page-offset]'))if(!page.childElementCount)page.remove();
+   covers.remove(remove);pruneUnifiedWindowCards(results,remove);
    incoming.forEach((card,i)=>setPosition(card,plan.offset+i));
    const newPage=makePage(incoming,plan.offset);
    if(direction==='previous')previousNav.after(newPage);else results.append(newPage);

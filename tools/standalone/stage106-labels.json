@@ -1,0 +1,100 @@
+{
+  "source": {
+    "기기 저장본 있음": "Device copy available",
+    "기기 저장본 열기": "Open device copy"
+  },
+  "locales": {
+    "ar": {
+      "기기 저장본 있음": "توجد نسخة على الجهاز",
+      "기기 저장본 열기": "فتح نسخة الجهاز"
+    },
+    "cs": {
+      "기기 저장본 있음": "Kopie v zařízení je k dispozici",
+      "기기 저장본 열기": "Otevřít kopii v zařízení"
+    },
+    "de": {
+      "기기 저장본 있음": "Gerätekopie vorhanden",
+      "기기 저장본 열기": "Gerätekopie öffnen"
+    },
+    "el": {
+      "기기 저장본 있음": "Διαθέσιμο αντίγραφο στη συσκευή",
+      "기기 저장본 열기": "Άνοιγμα αντιγράφου συσκευής"
+    },
+    "es": {
+      "기기 저장본 있음": "Copia en el dispositivo disponible",
+      "기기 저장본 열기": "Abrir copia del dispositivo"
+    },
+    "fr": {
+      "기기 저장본 있음": "Copie sur l’appareil disponible",
+      "기기 저장본 열기": "Ouvrir la copie sur l’appareil"
+    },
+    "hi": {
+      "기기 저장본 있음": "डिवाइस पर प्रति उपलब्ध है",
+      "기기 저장본 열기": "डिवाइस की प्रति खोलें"
+    },
+    "id": {
+      "기기 저장본 있음": "Salinan di perangkat tersedia",
+      "기기 저장본 열기": "Buka salinan di perangkat"
+    },
+    "it": {
+      "기기 저장본 있음": "Copia sul dispositivo disponibile",
+      "기기 저장본 열기": "Apri copia sul dispositivo"
+    },
+    "ja": {
+      "기기 저장본 있음": "端末に保存済みのコピーあり",
+      "기기 저장본 열기": "端末のコピーを開く"
+    },
+    "ms": {
+      "기기 저장본 있음": "Salinan pada peranti tersedia",
+      "기기 저장본 열기": "Buka salinan pada peranti"
+    },
+    "nl": {
+      "기기 저장본 있음": "Kopie op apparaat beschikbaar",
+      "기기 저장본 열기": "Kopie op apparaat openen"
+    },
+    "pl": {
+      "기기 저장본 있음": "Dostępna kopia na urządzeniu",
+      "기기 저장본 열기": "Otwórz kopię na urządzeniu"
+    },
+    "pt-br": {
+      "기기 저장본 있음": "Cópia no dispositivo disponível",
+      "기기 저장본 열기": "Abrir cópia no dispositivo"
+    },
+    "ro": {
+      "기기 저장본 있음": "Copie disponibilă pe dispozitiv",
+      "기기 저장본 열기": "Deschide copia de pe dispozitiv"
+    },
+    "ru": {
+      "기기 저장본 있음": "Копия на устройстве доступна",
+      "기기 저장본 열기": "Открыть копию на устройстве"
+    },
+    "sv": {
+      "기기 저장본 있음": "Kopia på enheten finns",
+      "기기 저장본 열기": "Öppna kopia på enheten"
+    },
+    "th": {
+      "기기 저장본 있음": "มีสำเนาบนอุปกรณ์",
+      "기기 저장본 열기": "เปิดสำเนาบนอุปกรณ์"
+    },
+    "tr": {
+      "기기 저장본 있음": "Cihazda kopya var",
+      "기기 저장본 열기": "Cihazdaki kopyayı aç"
+    },
+    "uk": {
+      "기기 저장본 있음": "Є копія на пристрої",
+      "기기 저장본 열기": "Відкрити копію на пристрої"
+    },
+    "vi": {
+      "기기 저장본 있음": "Có bản sao trên thiết bị",
+      "기기 저장본 열기": "Mở bản sao trên thiết bị"
+    },
+    "zh-cn": {
+      "기기 저장본 있음": "设备副本可用",
+      "기기 저장본 열기": "打开设备副本"
+    },
+    "zh-tw": {
+      "기기 저장본 있음": "裝置副本可用",
+      "기기 저장본 열기": "開啟裝置副本"
+    }
+  }
+}

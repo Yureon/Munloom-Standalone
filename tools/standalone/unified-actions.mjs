@@ -12,6 +12,7 @@ export function unifiedActionItems(row,actions){
   {key:'rename',label:'이름 변경',run:row.kind==='ordinary'?actions.rename:null},
   {key:'move',label:'이동',run:row.kind==='ordinary'?actions.move:null},
   {key:'copy',label:'일반 서재에 복사',run:actions.copy},
+  {key:'stored-copy',label:'기기 저장본 열기',run:row.kind==='remote'&&row.hasStoredCopy?actions.storedCopy:null},
   {key:'remove',label:row.kind==='ordinary'?'휴지통으로 이동':row.kind==='opfs'?'보관본 삭제':'연결 기록 제거',run:['ordinary','linked','opfs','remote'].includes(row.kind)?actions.remove:null,danger:true},
  ].filter(item=>typeof item.run==='function');
 }

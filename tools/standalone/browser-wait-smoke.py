@@ -240,11 +240,22 @@ class TextEntry(unittest.TestCase):
             enter_text(field,'fixture-secret')
         self.assertNotIn('fixture-secret',str(result.exception))
 
+    def test_remote_status_selectors_are_scoped(self):
+        here=pathlib.Path(__file__).resolve().parent
+        for name,count in [('browser-smoke.py',1),('browser_device_fixture.py',4)]:
+            tree=ast.parse((here/name).read_text())
+            selectors=[n.args[0].value for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='locator' and n.args and isinstance(n.args[0],ast.Constant)]
+            self.assertNotIn('[role=status]',selectors,name)
+            self.assertEqual(selectors.count('[data-remote-status]'),count,name)
+        ui=(here/'remote-library-ui.mjs').read_text()
+        self.assertEqual(ui.count("status.dataset.remoteStatus='true'"),1)
+        self.assertIn("downloadInfo.setAttribute('role','status')",ui)
+
     def test_browser_harness_uses_trusted_input(self):
         tree=ast.parse(pathlib.Path(__file__).with_name('browser-smoke.py').read_text())
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
         trusted=[n for n in calls if isinstance(n.func,ast.Name) and n.func.id=='enter_text']
-        self.assertEqual(len(trusted),13)
+        self.assertEqual(len(trusted),18)
 
 if __name__=='__main__': unittest.main()

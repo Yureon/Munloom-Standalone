@@ -18,9 +18,82 @@ export function unifiedFolderMatcher(key){
 }
 export function matchesUnifiedFolder(row,key){return unifiedFolderMatcher(key)(row);}
 export function unifiedSourceMatches(row,kind){if(kind.startsWith('origin:'))return !!row.origins?.includes(kind.slice(7));return kind==='all'||kind===row.kind||kind==='stored'&&(row.kind==='ordinary'||row.kind==='opfs')||kind==='remote-all'&&(row.kind==='remote'||row.kind==='remote-index');}
+// Folder and facet projections are derived from a policy-filtered immutable
+// snapshot. Keep at most two source views, bounded by item count; a single
+// large current view may exceed the budget rather than losing functionality.
+const PROJECTION_LIMIT=25000;
+function projectionGet(cache,index,kind){const plans=cache.get(index),entry=plans?.get(kind);if(!entry)return;plans.delete(kind);plans.set(kind,entry);return entry.value;}
+function projectionPut(cache,index,kind,value,size){let plans=cache.get(index);if(!plans){plans=new Map();cache.set(index,plans);}plans.delete(kind);plans.set(kind,{value,size});let total=[...plans.values()].reduce((n,p)=>n+p.size,0);while(plans.size>1&&(plans.size>2||total>PROJECTION_LIMIT)){const key=plans.keys().next().value;total-=plans.get(key).size;plans.delete(key);}return value;}
+// Only snapshots published by the unified index builder may share aggregates.
+// Weak links do not retain a chain of obsolete catalog snapshots.
+const aggregateLineage=new WeakMap(),aggregateState=new WeakMap(),aggregateStats=new WeakMap();
+export function createUnifiedAggregationTracker(){
+ let previous=null;return {clear(){previous=null;},publish(index){
+  // Hold the current bounded snapshot through the debounce/invalidation gap;
+  // the new snapshot links weakly to it, never forming a retained chain.
+  if(typeof WeakRef==='function'&&index.length<=PROJECTION_LIMIT){aggregateLineage.set(index,previous?new WeakRef(previous):null);previous=index;}else previous=null;
+  return index;
+ }};
+}
+export function unifiedAggregateStats(index){return {...(aggregateStats.get(index)||{})};}
+// A contribution carries a count key and, optionally, a visible representative.
+// The representative is the first in catalog order, not an arbitrary spelling.
+function aggregate(index,kind,cache,describe,type,groupOf=()=>'all'){
+ const priorIndex=aggregateLineage.get(index)?.deref(),prior=priorIndex&&cache.get(priorIndex)?.get(kind)?.value,old=prior&&aggregateState.get(prior);
+ const currentRows=index.filter(row=>unifiedSourceMatches(row,kind));
+ let counts=new Map(),first=new Map(),mode='full',updates=0,added=currentRows,removed=[],ranks=null,repairRows=0;
+ if(old&&priorIndex!==index){
+  const previousRows=priorIndex.filter(row=>unifiedSourceMatches(row,kind)),before=new Map(previousRows.map((row,i)=>[row,i]));
+  ranks=new Map(currentRows.map((row,i)=>[row,i]));
+  if(before.size===previousRows.length&&ranks.size===currentRows.length){
+   // Stable relative order of surviving rows is required for first-label reuse.
+   // Changed rows can appear anywhere; an arbitrary reorder uses the cold path.
+   let last=-1,ordered=true;const plus=[],minus=[];
+   for(const row of currentRows){const i=before.get(row);if(i===undefined)plus.push(row);else{if(i<last)ordered=false;last=i;}}
+   for(const row of previousRows)if(!ranks.has(row))minus.push(row);
+   if(ordered&&plus.length+minus.length<=Math.max(32,currentRows.length/4)){
+    counts=new Map(old.counts);first=new Map(old.first);added=plus;removed=minus;mode='delta';
+   }
+  }
+ }
+ const record=(row,c,ordinal)=>{first.set(c.key,{row,value:c.value,ordinal});};
+ if(mode==='full'){
+  for(const row of currentRows){let ordinal=0;for(const c of describe(row)){counts.set(c.key,(counts.get(c.key)||0)+1);updates++;if(c.value&&!first.has(c.key))record(row,c,ordinal);ordinal++;}}
+ }else{
+  const missing=new Map();
+  for(const row of removed)for(const c of describe(row)){const n=counts.get(c.key)-1;if(n>0)counts.set(c.key,n);else counts.delete(c.key);if(first.get(c.key)?.row===row){first.delete(c.key);missing.set(c.key,groupOf(row));}updates++;}
+  for(const row of added){let ordinal=0;for(const c of describe(row)){counts.set(c.key,(counts.get(c.key)||0)+1);updates++;if(c.value&&!missing.has(c.key)){const previous=first.get(c.key);if(!previous||ranks.get(row)<ranks.get(previous.row))record(row,c,ordinal);}ordinal++;}}
+  for(const key of missing.keys())if(!counts.has(key))missing.delete(key);
+  // Repair only representatives invalidated by removal. Stop as soon as every
+  // affected visible key has a new first row (hidden provider prefixes may not).
+  const groups=new Map();for(const group of missing.values())groups.set(group,(groups.get(group)||0)+1);
+  for(const row of currentRows){if(!missing.size)break;const group=groupOf(row);if(!groups.has(group))continue;repairRows++;let ordinal=0;for(const c of describe(row)){if(c.value&&missing.has(c.key)){const expected=missing.get(c.key);missing.delete(c.key);record(row,c,ordinal);const n=groups.get(expected)-1;if(n)groups.set(expected,n);else groups.delete(expected);}ordinal++;}}
+  // Preserve first-appearance insertion order, including collator ties.
+  first=new Map([...first].sort((a,b)=>ranks.get(a[1].row)-ranks.get(b[1].row)||a[1].ordinal-b[1].ordinal));
+ }
+ const stats=aggregateStats.get(index)||{};stats[type]={mode,added:added.length,removed:removed.length,updates,visible:currentRows.length,repairRows};aggregateStats.set(index,stats);
+ return {counts,first};
+}
+function rememberAggregate(index,result,state){
+ // Keep only bounded distinct keys and representative records, not per-book
+ // descriptors. Existing snapshot caches own the lifetime of these maps.
+ if(aggregateLineage.has(index)&&state.counts.size<=PROJECTION_LIMIT&&state.first.size<=PROJECTION_LIMIT)aggregateState.set(result,state);
+}
 const trees=new WeakMap();
-export function buildUnifiedFolders(index,kind='all'){
- let cached=trees.get(index);if(cached?.kind===kind)return cached.nodes;
+function folderContribution(row){
+ const parts=unifiedFolder(row);if(!parts.length)return [];
+ const root=parts[0]==='remote'?parts.slice(0,2):parts.slice(0,1),out=[];
+ const names=parts[0]==='ordinary'?folderPath(row.folderPath).split('/').filter(Boolean):[];
+ for(let i=root.length;i<=parts.length;i++){
+  const path=parts.slice(0,i),key=encode(path);let node=null;
+  if(i===root.length)node={key,parts:path,label:parts[0]==='remote'?row.source||'원격 서재':({ordinary:'일반 서재',linked:'연결 파일',opfs:'OPFS'}[parts[0]]||parts[0]),localized:parts[0]!=='remote'||!row.source};
+  else if(parts[0]==='ordinary')node={key,parts:path,label:names[i-2],localized:false};
+  else if(row.kind==='remote-index'&&i===parts.length&&row.folderLabel)node={key,parts:path,label:row.folderLabel,localized:false};
+  out.push({key,value:node});
+ }return out;
+}
+function coldUnifiedFolders(index,kind='all'){
+ const cached=projectionGet(trees,index,kind);if(cached)return cached;
  const nodes=new Map(),counts=new Map();
  const add=(parts,label,localized=false)=>{const key=encode(parts);if(!nodes.has(key))nodes.set(key,{key,parts,label,localized,parent:'',children:[],count:0});};
  for(const row of index){if(!unifiedSourceMatches(row,kind))continue;const parts=unifiedFolder(row);if(!parts.length)continue;
@@ -31,9 +104,19 @@ export function buildUnifiedFolders(index,kind='all'){
   if(row.kind==='remote-index'&&parts.length>2&&row.folderLabel)add(parts,row.folderLabel);
   for(let i=root.length;i<=parts.length;i++){const key=encode(parts.slice(0,i));counts.set(key,(counts.get(key)||0)+1);}
  }
+ return finishFolders(index,kind,nodes,counts);
+}
+function finishFolders(index,kind,nodes,counts,state){
  const roots=[];for(const node of nodes.values()){node.count=counts.get(node.key)||0;for(let n=node.parts.length-1;n>=1;n--){const parent=nodes.get(encode(node.parts.slice(0,n)));if(parent){node.parent=parent.key;parent.children.push(node);break;}}if(!node.parent)roots.push(node);}
  const sort=(a,b)=>collator.compare(a.label,b.label)||a.key.localeCompare(b.key);roots.sort(sort);const duplicateCounts=new Map(),ordinal=new Map();for(const node of roots)if(node.parts[0]==='remote')duplicateCounts.set(node.label,(duplicateCounts.get(node.label)||0)+1);for(const node of roots)if(node.parts[0]==='remote'&&duplicateCounts.get(node.label)>1){const n=(ordinal.get(node.label)||0)+1;ordinal.set(node.label,n);node.label+=' ('+n+')';}for(const node of nodes.values())node.children.sort(sort);
- nodes.set('',{key:'',parts:[],children:roots,count:roots.reduce((n,r)=>n+r.count,0),parent:''});trees.set(index,{kind,nodes});return nodes;
+ nodes.set('',{key:'',parts:[],children:roots,count:roots.reduce((n,r)=>n+r.count,0),parent:''});if(state)rememberAggregate(index,nodes,state);return projectionPut(trees,index,kind,nodes,nodes.size);
+}
+export function buildUnifiedFolders(index,kind='all'){
+ if(!aggregateLineage.has(index))return coldUnifiedFolders(index,kind);
+ const cached=projectionGet(trees,index,kind);if(cached)return cached;
+ const state=aggregate(index,kind,trees,folderContribution,'folders',row=>row.kind==='remote-index'?'remote':row.kind),{counts,first}=state,nodes=new Map();
+ for(const [key,{value:node}] of first)nodes.set(key,{...node,parts:node.parts.slice(),parent:'',children:[],count:0});
+ return finishFolders(index,kind,nodes,counts,state);
 }
 export const DETAIL_KEYS=['tag','excludeTag','author','status','excludeStatus'];
 export function unifiedDetailParams(filters={}){const p=new URLSearchParams();for(const key of DETAIL_KEYS)for(const value of (Array.isArray(filters[key])?filters[key]:[]).slice(0,64)){const v=String(value).trim().slice(0,512);if(v)p.append(key,v);}return p;}
@@ -41,11 +124,32 @@ const facetKey=value=>String(value??'').trim().toLocaleLowerCase();
 const facetCache=new WeakMap();
 // Count only rows in the already policy-filtered catalog and current source.
 // A facet is not a new catalog query; counts describe the source before other filters.
-export function unifiedFacets(index,kind='all'){
- let entry=facetCache.get(index);if(entry?.kind===kind)return entry.facets;
+function facetContribution(row){
+ const out=[];for(const [key,values] of [['tag',row.tags||[]],['author',[row.author]],['status',[row.publicationStatus]]]){const seen=new Set();for(const raw of values){const value=String(raw??'').trim(),id=facetKey(value);if(!id||seen.has(id)||value.length>512)continue;seen.add(id);out.push({key:key+'\0'+id,value:{group:key,id,value}});}}return out;
+}
+function coldUnifiedFacets(index,kind='all'){
+ const cached=projectionGet(facetCache,index,kind);if(cached)return cached;
  const groups={tag:new Map(),author:new Map(),status:new Map()};
  for(const row of index){if(!unifiedSourceMatches(row,kind))continue;for(const [key,values] of [['tag',row.tags||[]],['author',[row.author]],['status',[row.publicationStatus]]]){const seen=new Set();for(const raw of values){const value=String(raw??'').trim(),id=facetKey(value);if(!id||seen.has(id)||value.length>512)continue;seen.add(id);const item=groups[key].get(id);if(item)item.count++;else groups[key].set(id,{value,count:1});}}}
- const facets=Object.fromEntries(Object.entries(groups).map(([key,items])=>[key,[...items.values()].sort((a,b)=>b.count-a.count||collator.compare(a.value,b.value))]));facetCache.set(index,{kind,facets});return facets;
+ const facets=Object.fromEntries(Object.entries(groups).map(([key,items])=>[key,[...items.values()].sort((a,b)=>b.count-a.count||collator.compare(a.value,b.value))]));return projectionPut(facetCache,index,kind,facets,Object.values(facets).reduce((n,items)=>n+items.length,0));
+}
+export function unifiedFacets(index,kind='all'){
+ if(!aggregateLineage.has(index))return coldUnifiedFacets(index,kind);
+ const cached=projectionGet(facetCache,index,kind);if(cached)return cached;
+ const state=aggregate(index,kind,facetCache,facetContribution,'facets'),{counts,first}=state;
+ const groups={tag:new Map(),author:new Map(),status:new Map()};
+ for(const [key,{value:{group,id,value}}] of first)groups[group].set(id,{value,count:counts.get(key)});
+ const facets=Object.fromEntries(Object.entries(groups).map(([key,items])=>[key,[...items.values()].sort((a,b)=>b.count-a.count||collator.compare(a.value,b.value))]));rememberAggregate(index,facets,state);return projectionPut(facetCache,index,kind,facets,Object.values(facets).reduce((n,items)=>n+items.length,0));
+}
+// Facet arrays belong to immutable snapshot results. Build their membership
+// index once; render only a bounded page and any explicitly selected extras.
+const facetMembership=new WeakMap();
+export function unifiedFacetPage(values,selected,page=0){
+ let known=facetMembership.get(values);if(!known){known=new Set(values.map(v=>facetKey(v.value)));facetMembership.set(values,known);}
+ const missing=new Map();for(const value of selected){const id=facetKey(value);if(!known.has(id)&&!missing.has(id))missing.set(id,{value,count:0});}
+ const total=values.length+missing.size,safePage=Math.max(0,Math.min(page,Math.max(0,Math.ceil(total/100)-1))),start=safePage*100;
+ const rows=values.slice(start,start+100);if(rows.length<100&&start+100>values.length)rows.push(...[...missing.values()].slice(Math.max(0,start-values.length),Math.max(0,start+100-values.length)));
+ return {rows,total,page:safePage};
 }
 export function normalizedUnifiedDetails(filters={}){const params=unifiedDetailParams(filters);return Object.fromEntries(DETAIL_KEYS.map(key=>[key,[...new Map(params.getAll(key).map(value=>[facetKey(value),value])).values()]]));}
 export function cycleUnifiedFacet(filters,key,value){
@@ -76,8 +180,8 @@ export function installUnifiedFilters(onChange){
  const manual=document.createElement('div');manual.className='standalone-unified-manual-fields';manual.hidden=true;const manualToggle=button('직접 입력',undefined,()=>{manual.hidden=!manual.hidden;manualToggle.setAttribute('aria-expanded',String(!manual.hidden));});manualToggle.className='library-filter-trigger';manualToggle.dataset.unifiedManual='true';manualToggle.setAttribute('aria-expanded','false');body.append(manualToggle,manual);
  const inputs=new Map();for(const [key,ko] of [['tag','태그 (쉼표로 구분)'],['excludeTag','제외'],['author','작가'],['status','연재 상태'],['excludeStatus','제외']]){const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input');labelText(caption,ko);input.type='text';input.maxLength=512;input.dataset.unifiedDetail=key;input.addEventListener('input',()=>{draft=normalizedUnifiedDetails({...draft,[key]:input.value.split(',')});renderFacets();});label.append(caption,input);inputs.set(key,input);manual.append(label);}
  function syncDraft(){draft=normalizedUnifiedDetails(applied);for(const [key,input] of inputs)input.value=draft[key].join(', ');}
- function renderFacets(focus){if(!section.open)return;for(const [key,{group,options,prev,next}] of facetSections){const negative={tag:'excludeTag',status:'excludeStatus'}[key];const values=new Map((facets[key]||[]).map(v=>[facetKey(v.value),v]));for(const value of [...draft[key],...(negative?draft[negative]:[])])if(!values.has(facetKey(value)))values.set(facetKey(value),{value,count:0});const all=[...values.values()],page=Math.max(0,Math.min(facetPage.get(key)||0,Math.max(0,Math.ceil(all.length/100)-1)));facetPage.set(key,page);options.replaceChildren();group.hidden=!all.length;prev.hidden=page===0;next.hidden=(page+1)*100>=all.length;
- for(const {value,count:n} of all.slice(page*100,(page+1)*100)){const id=facetKey(value),excluded=negative&&draft[negative].some(v=>facetKey(v)===id),included=!excluded&&draft[key].some(v=>facetKey(v)===id);const b=document.createElement('button');b.type='button';b.className='library-filter-option';b.classList.toggle('active',included);b.classList.toggle('excluded',!!excluded);b.dataset.unifiedFacet=key;b.dataset.facetValue=value;b.setAttribute('aria-pressed',String(!!(included||excluded)));b.dataset.facetState=excluded?'excluded':included?'included':'neutral';const label=document.createElement('span');displayValue(label,key,value);const tally=document.createElement('small');tally.className='library-filter-option-count';tally.textContent=String(n);b.append(label,tally);b.addEventListener('click',()=>{draft=cycleUnifiedFacet(draft,key,value);for(const [name,input] of inputs)if(name===key||name===negative)input.value=draft[name].join(', ');renderFacets([key,id]);});options.append(b);if(focus?.[0]===key&&focus[1]===id)b.focus({preventScroll:true});}}
+ function renderFacets(focus){if(!section.open)return;for(const [key,{group,options,prev,next}] of facetSections){const negative={tag:'excludeTag',status:'excludeStatus'}[key];const {rows,total,page}=unifiedFacetPage(facets[key],[...draft[key],...(negative?draft[negative]:[])],facetPage.get(key)||0);facetPage.set(key,page);options.replaceChildren();group.hidden=!total;prev.hidden=page===0;next.hidden=(page+1)*100>=total;
+ for(const {value,count:n} of rows){const id=facetKey(value),excluded=negative&&draft[negative].some(v=>facetKey(v)===id),included=!excluded&&draft[key].some(v=>facetKey(v)===id);const b=document.createElement('button');b.type='button';b.className='library-filter-option';b.classList.toggle('active',included);b.classList.toggle('excluded',!!excluded);b.dataset.unifiedFacet=key;b.dataset.facetValue=value;b.setAttribute('aria-pressed',String(!!(included||excluded)));b.dataset.facetState=excluded?'excluded':included?'included':'neutral';const label=document.createElement('span');displayValue(label,key,value);const tally=document.createElement('small');tally.className='library-filter-option-count';tally.textContent=String(n);b.append(label,tally);b.addEventListener('click',()=>{draft=cycleUnifiedFacet(draft,key,value);for(const [name,input] of inputs)if(name===key||name===negative)input.value=draft[name].join(', ');renderFacets([key,id]);});options.append(b);if(focus?.[0]===key&&focus[1]===id)b.focus({preventScroll:true});}}
  }
  function renderActive(){chips.replaceChildren();if(selected){const b=button('',undefined,()=>{selected='';page=0;render();onChange();});b.className='library-active-filter-chip';b.textContent=(nodes.get(selected)?.label||trMissing())+' ×';b.dataset.userContent='';chips.append(b);}for(const key of DETAIL_KEYS)for(const value of applied[key]||[]){const b=document.createElement('button');b.type='button';b.className='library-active-filter-chip';b.classList.toggle('excluded',key.startsWith('exclude'));const label=document.createElement('span');displayValue(label,key==='excludeStatus'?'status':key,value);const x=document.createElement('span');x.textContent=' ×';x.setAttribute('aria-hidden','true');b.append(label,x);b.addEventListener('click',()=>{applied={...applied,[key]:applied[key].filter(v=>v!==value)};syncDraft();syncCount();renderFacets();onChange();});chips.append(b);}chips.hidden=!chips.childElementCount;}
  function trMissing(){return folder.selectedOptions?.[0]?.textContent||'폴더';}

@@ -1,0 +1,244 @@
+{
+  "source": {
+    "같은 파일을 선택하여 재개": "Select the same file to resume",
+    "다른 탭에서 다운로드 중": "Download active in another tab",
+    "다운로드 기록 삭제": "Discard download checkpoint",
+    "다운로드 기록을 읽을 수 없습니다.": "Download checkpoint is unreadable.",
+    "다운로드 일시정지": "Pause download",
+    "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Keep download chunks on this device in plaintext and resume from the same file later?",
+    "부분 다운로드 데이터를 삭제할까요?": "Discard partially downloaded data?",
+    "재개 가능한 OPFS 다운로드": "Resumable OPFS download"
+  },
+  "locales": {
+    "ar": {
+      "같은 파일을 선택하여 재개": "اختر الملف نفسه للاستئناف",
+      "다른 탭에서 다운로드 중": "التنزيل جارٍ في علامة تبويب أخرى",
+      "다운로드 기록 삭제": "حذف نقطة استئناف التنزيل",
+      "다운로드 기록을 읽을 수 없습니다.": "تعذرت قراءة نقطة استئناف التنزيل.",
+      "다운로드 일시정지": "إيقاف التنزيل مؤقتًا",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "هل تريد حفظ أجزاء التنزيل على هذا الجهاز دون تشفير واستئناف تنزيل الملف نفسه لاحقًا؟",
+      "부분 다운로드 데이터를 삭제할까요?": "هل تريد حذف البيانات التي تم تنزيلها جزئيًا؟",
+      "재개 가능한 OPFS 다운로드": "تنزيل OPFS قابل للاستئناف"
+    },
+    "cs": {
+      "같은 파일을 선택하여 재개": "Pro pokračování vyberte stejný soubor",
+      "다른 탭에서 다운로드 중": "Stahování probíhá na jiné kartě",
+      "다운로드 기록 삭제": "Odstranit bod obnovení stahování",
+      "다운로드 기록을 읽을 수 없습니다.": "Bod obnovení stahování nelze přečíst.",
+      "다운로드 일시정지": "Pozastavit stahování",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Uložit části stahování na tomto zařízení bez šifrování a později pokračovat ve stahování stejného souboru?",
+      "부분 다운로드 데이터를 삭제할까요?": "Odstranit částečně stažená data?",
+      "재개 가능한 OPFS 다운로드": "Obnovitelné stahování do OPFS"
+    },
+    "de": {
+      "같은 파일을 선택하여 재개": "Zum Fortsetzen dieselbe Datei auswählen",
+      "다른 탭에서 다운로드 중": "Download läuft in einem anderen Tab",
+      "다운로드 기록 삭제": "Download-Fortschritt verwerfen",
+      "다운로드 기록을 읽을 수 없습니다.": "Der Download-Fortschritt kann nicht gelesen werden.",
+      "다운로드 일시정지": "Download pausieren",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Download-Teile unverschlüsselt auf diesem Gerät speichern und später dieselbe Datei weiter herunterladen?",
+      "부분 다운로드 데이터를 삭제할까요?": "Teilweise heruntergeladene Daten löschen?",
+      "재개 가능한 OPFS 다운로드": "Fortsetzbarer OPFS-Download"
+    },
+    "el": {
+      "같은 파일을 선택하여 재개": "Επιλέξτε το ίδιο αρχείο για συνέχιση",
+      "다른 탭에서 다운로드 중": "Η λήψη εκτελείται σε άλλη καρτέλα",
+      "다운로드 기록 삭제": "Διαγραφή σημείου συνέχισης λήψης",
+      "다운로드 기록을 읽을 수 없습니다.": "Δεν είναι δυνατή η ανάγνωση του σημείου συνέχισης.",
+      "다운로드 일시정지": "Παύση λήψης",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Να αποθηκευτούν τα τμήματα λήψης χωρίς κρυπτογράφηση σε αυτή τη συσκευή και να συνεχιστεί αργότερα η λήψη του ίδιου αρχείου;",
+      "부분 다운로드 데이터를 삭제할까요?": "Να διαγραφούν τα μερικώς ληφθέντα δεδομένα;",
+      "재개 가능한 OPFS 다운로드": "Λήψη OPFS με δυνατότητα συνέχισης"
+    },
+    "es": {
+      "같은 파일을 선택하여 재개": "Selecciona el mismo archivo para continuar",
+      "다른 탭에서 다운로드 중": "Descarga activa en otra pestaña",
+      "다운로드 기록 삭제": "Eliminar el punto de reanudación",
+      "다운로드 기록을 읽을 수 없습니다.": "No se puede leer el punto de reanudación.",
+      "다운로드 일시정지": "Pausar descarga",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "¿Guardar partes de la descarga sin cifrar en este dispositivo y reanudar más tarde el mismo archivo?",
+      "부분 다운로드 데이터를 삭제할까요?": "¿Eliminar los datos descargados parcialmente?",
+      "재개 가능한 OPFS 다운로드": "Descarga OPFS reanudable"
+    },
+    "fr": {
+      "같은 파일을 선택하여 재개": "Sélectionnez le même fichier pour reprendre",
+      "다른 탭에서 다운로드 중": "Téléchargement en cours dans un autre onglet",
+      "다운로드 기록 삭제": "Supprimer le point de reprise",
+      "다운로드 기록을 읽을 수 없습니다.": "Impossible de lire le point de reprise du téléchargement.",
+      "다운로드 일시정지": "Suspendre le téléchargement",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Conserver les fragments téléchargés sans chiffrement sur cet appareil et reprendre le même fichier plus tard ?",
+      "부분 다운로드 데이터를 삭제할까요?": "Supprimer les données partiellement téléchargées ?",
+      "재개 가능한 OPFS 다운로드": "Téléchargement OPFS reprenable"
+    },
+    "hi": {
+      "같은 파일을 선택하여 재개": "जारी रखने के लिए वही फ़ाइल चुनें",
+      "다른 탭에서 다운로드 중": "दूसरे टैब में डाउनलोड जारी है",
+      "다운로드 기록 삭제": "डाउनलोड चेकपॉइंट हटाएँ",
+      "다운로드 기록을 읽을 수 없습니다.": "डाउनलोड चेकपॉइंट पढ़ा नहीं जा सकता।",
+      "다운로드 일시정지": "डाउनलोड रोकें",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "क्या डाउनलोड के हिस्से इस डिवाइस पर बिना एन्क्रिप्शन के रखें और बाद में उसी फ़ाइल का डाउनलोड जारी रखें?",
+      "부분 다운로드 데이터를 삭제할까요?": "आंशिक रूप से डाउनलोड किया गया डेटा हटाएँ?",
+      "재개 가능한 OPFS 다운로드": "फिर से शुरू किया जा सकने वाला OPFS डाउनलोड"
+    },
+    "id": {
+      "같은 파일을 선택하여 재개": "Pilih file yang sama untuk melanjutkan",
+      "다른 탭에서 다운로드 중": "Unduhan aktif di tab lain",
+      "다운로드 기록 삭제": "Hapus titik lanjut unduhan",
+      "다운로드 기록을 읽을 수 없습니다.": "Titik lanjut unduhan tidak dapat dibaca.",
+      "다운로드 일시정지": "Jeda unduhan",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Simpan bagian unduhan tanpa enkripsi di perangkat ini dan lanjutkan file yang sama nanti?",
+      "부분 다운로드 데이터를 삭제할까요?": "Hapus data yang diunduh sebagian?",
+      "재개 가능한 OPFS 다운로드": "Unduhan OPFS yang dapat dilanjutkan"
+    },
+    "it": {
+      "같은 파일을 선택하여 재개": "Seleziona lo stesso file per riprendere",
+      "다른 탭에서 다운로드 중": "Download in corso in un’altra scheda",
+      "다운로드 기록 삭제": "Elimina il punto di ripresa",
+      "다운로드 기록을 읽을 수 없습니다.": "Impossibile leggere il punto di ripresa del download.",
+      "다운로드 일시정지": "Metti in pausa il download",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Conservare le parti scaricate senza crittografia su questo dispositivo e riprendere in seguito lo stesso file?",
+      "부분 다운로드 데이터를 삭제할까요?": "Eliminare i dati scaricati parzialmente?",
+      "재개 가능한 OPFS 다운로드": "Download OPFS riprendibile"
+    },
+    "ja": {
+      "같은 파일을 선택하여 재개": "同じファイルを選択して再開",
+      "다른 탭에서 다운로드 중": "別のタブでダウンロード中",
+      "다운로드 기록 삭제": "ダウンロード再開データを削除",
+      "다운로드 기록을 읽을 수 없습니다.": "ダウンロード再開データを読み取れません。",
+      "다운로드 일시정지": "ダウンロードを一時停止",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "ダウンロード済みの断片をこの端末に暗号化せず保存し、後で同じファイルのダウンロードを再開しますか？",
+      "부분 다운로드 데이터를 삭제할까요?": "部分的にダウンロードしたデータを削除しますか？",
+      "재개 가능한 OPFS 다운로드": "再開可能な OPFS ダウンロード"
+    },
+    "ms": {
+      "같은 파일을 선택하여 재개": "Pilih fail yang sama untuk menyambung",
+      "다른 탭에서 다운로드 중": "Muat turun aktif dalam tab lain",
+      "다운로드 기록 삭제": "Padam titik sambung muat turun",
+      "다운로드 기록을 읽을 수 없습니다.": "Titik sambung muat turun tidak dapat dibaca.",
+      "다운로드 일시정지": "Jeda muat turun",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Simpan bahagian muat turun tanpa penyulitan pada peranti ini dan sambung fail yang sama kemudian?",
+      "부분 다운로드 데이터를 삭제할까요?": "Padam data yang dimuat turun sebahagian?",
+      "재개 가능한 OPFS 다운로드": "Muat turun OPFS yang boleh disambung"
+    },
+    "nl": {
+      "같은 파일을 선택하여 재개": "Selecteer hetzelfde bestand om te hervatten",
+      "다른 탭에서 다운로드 중": "Download actief in een ander tabblad",
+      "다운로드 기록 삭제": "Downloadvoortgang verwijderen",
+      "다운로드 기록을 읽을 수 없습니다.": "De downloadvoortgang kan niet worden gelezen.",
+      "다운로드 일시정지": "Download pauzeren",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Downloadonderdelen onversleuteld op dit apparaat bewaren en later hetzelfde bestand verder downloaden?",
+      "부분 다운로드 데이터를 삭제할까요?": "Gedeeltelijk gedownloade gegevens verwijderen?",
+      "재개 가능한 OPFS 다운로드": "Hervatbare OPFS-download"
+    },
+    "pl": {
+      "같은 파일을 선택하여 재개": "Wybierz ten sam plik, aby wznowić",
+      "다른 탭에서 다운로드 중": "Pobieranie trwa w innej karcie",
+      "다운로드 기록 삭제": "Usuń punkt wznowienia pobierania",
+      "다운로드 기록을 읽을 수 없습니다.": "Nie można odczytać punktu wznowienia pobierania.",
+      "다운로드 일시정지": "Wstrzymaj pobieranie",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Zapisać części pobierania bez szyfrowania na tym urządzeniu i później wznowić pobieranie tego samego pliku?",
+      "부분 다운로드 데이터를 삭제할까요?": "Usunąć częściowo pobrane dane?",
+      "재개 가능한 OPFS 다운로드": "Wznawialne pobieranie do OPFS"
+    },
+    "pt-br": {
+      "같은 파일을 선택하여 재개": "Selecione o mesmo arquivo para retomar",
+      "다른 탭에서 다운로드 중": "Download ativo em outra aba",
+      "다운로드 기록 삭제": "Excluir ponto de retomada",
+      "다운로드 기록을 읽을 수 없습니다.": "Não foi possível ler o ponto de retomada do download.",
+      "다운로드 일시정지": "Pausar download",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Guardar partes do download sem criptografia neste dispositivo e retomar o mesmo arquivo mais tarde?",
+      "부분 다운로드 데이터를 삭제할까요?": "Excluir os dados baixados parcialmente?",
+      "재개 가능한 OPFS 다운로드": "Download OPFS retomável"
+    },
+    "ro": {
+      "같은 파일을 선택하여 재개": "Selectați același fișier pentru a relua",
+      "다른 탭에서 다운로드 중": "Descărcare activă în altă filă",
+      "다운로드 기록 삭제": "Ștergeți punctul de reluare",
+      "다운로드 기록을 읽을 수 없습니다.": "Punctul de reluare a descărcării nu poate fi citit.",
+      "다운로드 일시정지": "Întrerupeți descărcarea temporar",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Păstrați fragmentele descărcate necriptate pe acest dispozitiv și reluați ulterior același fișier?",
+      "부분 다운로드 데이터를 삭제할까요?": "Ștergeți datele descărcate parțial?",
+      "재개 가능한 OPFS 다운로드": "Descărcare OPFS reluabilă"
+    },
+    "ru": {
+      "같은 파일을 선택하여 재개": "Выберите тот же файл для продолжения",
+      "다른 탭에서 다운로드 중": "Загрузка выполняется в другой вкладке",
+      "다운로드 기록 삭제": "Удалить точку возобновления загрузки",
+      "다운로드 기록을 읽을 수 없습니다.": "Не удалось прочитать точку возобновления загрузки.",
+      "다운로드 일시정지": "Приостановить загрузку",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Сохранить части загрузки на этом устройстве без шифрования и позднее продолжить загрузку того же файла?",
+      "부분 다운로드 데이터를 삭제할까요?": "Удалить частично загруженные данные?",
+      "재개 가능한 OPFS 다운로드": "Возобновляемая загрузка OPFS"
+    },
+    "sv": {
+      "같은 파일을 선택하여 재개": "Välj samma fil för att fortsätta",
+      "다른 탭에서 다운로드 중": "Nedladdning pågår i en annan flik",
+      "다운로드 기록 삭제": "Ta bort nedladdningens återupptagningspunkt",
+      "다운로드 기록을 읽을 수 없습니다.": "Nedladdningens återupptagningspunkt kan inte läsas.",
+      "다운로드 일시정지": "Pausa nedladdning",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Spara nedladdade delar okrypterat på den här enheten och fortsätta med samma fil senare?",
+      "부분 다운로드 데이터를 삭제할까요?": "Ta bort delvis nedladdade data?",
+      "재개 가능한 OPFS 다운로드": "Återupptagningsbar OPFS-nedladdning"
+    },
+    "th": {
+      "같은 파일을 선택하여 재개": "เลือกไฟล์เดิมเพื่อดาวน์โหลดต่อ",
+      "다른 탭에서 다운로드 중": "กำลังดาวน์โหลดในแท็บอื่น",
+      "다운로드 기록 삭제": "ลบจุดดำเนินการดาวน์โหลดต่อ",
+      "다운로드 기록을 읽을 수 없습니다.": "ไม่สามารถอ่านจุดดำเนินการดาวน์โหลดต่อได้",
+      "다운로드 일시정지": "พักการดาวน์โหลด",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "เก็บส่วนที่ดาวน์โหลดไว้บนอุปกรณ์นี้โดยไม่เข้ารหัสและดาวน์โหลดไฟล์เดิมต่อภายหลังหรือไม่?",
+      "부분 다운로드 데이터를 삭제할까요?": "ลบข้อมูลที่ดาวน์โหลดมาเพียงบางส่วนหรือไม่?",
+      "재개 가능한 OPFS 다운로드": "การดาวน์โหลด OPFS ที่ดำเนินการต่อได้"
+    },
+    "tr": {
+      "같은 파일을 선택하여 재개": "Sürdürmek için aynı dosyayı seçin",
+      "다른 탭에서 다운로드 중": "İndirme başka bir sekmede etkin",
+      "다운로드 기록 삭제": "İndirme devam noktasını sil",
+      "다운로드 기록을 읽을 수 없습니다.": "İndirme devam noktası okunamıyor.",
+      "다운로드 일시정지": "İndirmeyi duraklat",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "İndirme parçaları bu cihazda şifrelenmeden saklansın ve daha sonra aynı dosyanın indirilmesine devam edilsin mi?",
+      "부분 다운로드 데이터를 삭제할까요?": "Kısmen indirilmiş veriler silinsin mi?",
+      "재개 가능한 OPFS 다운로드": "Sürdürülebilir OPFS indirmesi"
+    },
+    "uk": {
+      "같은 파일을 선택하여 재개": "Виберіть той самий файл для продовження",
+      "다른 탭에서 다운로드 중": "Завантаження триває в іншій вкладці",
+      "다운로드 기록 삭제": "Видалити точку відновлення завантаження",
+      "다운로드 기록을 읽을 수 없습니다.": "Не вдалося прочитати точку відновлення завантаження.",
+      "다운로드 일시정지": "Призупинити завантаження",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Зберегти частини завантаження на цьому пристрої без шифрування та пізніше продовжити завантаження того самого файлу?",
+      "부분 다운로드 데이터를 삭제할까요?": "Видалити частково завантажені дані?",
+      "재개 가능한 OPFS 다운로드": "Відновлюване завантаження OPFS"
+    },
+    "vi": {
+      "같은 파일을 선택하여 재개": "Chọn cùng một tệp để tiếp tục",
+      "다른 탭에서 다운로드 중": "Đang tải xuống trong thẻ khác",
+      "다운로드 기록 삭제": "Xóa điểm tiếp tục tải xuống",
+      "다운로드 기록을 읽을 수 없습니다.": "Không thể đọc điểm tiếp tục tải xuống.",
+      "다운로드 일시정지": "Tạm dừng tải xuống",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "Lưu các phần tải xuống không mã hóa trên thiết bị này và tiếp tục tải cùng tệp sau?",
+      "부분 다운로드 데이터를 삭제할까요?": "Xóa dữ liệu đã tải xuống một phần?",
+      "재개 가능한 OPFS 다운로드": "Tải xuống OPFS có thể tiếp tục"
+    },
+    "zh-cn": {
+      "같은 파일을 선택하여 재개": "选择同一文件以继续下载",
+      "다른 탭에서 다운로드 중": "正在其他标签页下载",
+      "다운로드 기록 삭제": "删除下载续传记录",
+      "다운로드 기록을 읽을 수 없습니다.": "无法读取下载续传记录。",
+      "다운로드 일시정지": "暂停下载",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "是否将下载分片以未加密形式保存在此设备上，以便稍后继续下载同一文件？",
+      "부분 다운로드 데이터를 삭제할까요?": "是否删除已下载的部分数据？",
+      "재개 가능한 OPFS 다운로드": "可续传的 OPFS 下载"
+    },
+    "zh-tw": {
+      "같은 파일을 선택하여 재개": "選擇相同檔案以繼續下載",
+      "다른 탭에서 다운로드 중": "正在其他分頁下載",
+      "다운로드 기록 삭제": "刪除下載續傳紀錄",
+      "다운로드 기록을 읽을 수 없습니다.": "無法讀取下載續傳紀錄。",
+      "다운로드 일시정지": "暫停下載",
+      "다운로드 조각을 이 기기에 평문으로 보관하고 나중에 같은 파일에서 재개할까요?": "是否將下載片段以未加密形式儲存在此裝置上，以便稍後繼續下載相同檔案？",
+      "부분 다운로드 데이터를 삭제할까요?": "是否刪除已下載的部分資料？",
+      "재개 가능한 OPFS 다운로드": "可續傳的 OPFS 下載"
+    }
+  }
+}

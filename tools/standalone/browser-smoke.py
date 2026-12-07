@@ -3,7 +3,7 @@
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
-from browser_device_fixture import device_fixture, cloud_recovery_fixture
+from browser_device_fixture import device_fixture, cloud_recovery_fixture, persistent_download_fixture
 from browser_google_fixture import SDK_NAME, GOOGLE_REGISTERED_READY, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -569,7 +569,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 wait_condition(google_popup,'window.__munloomGoogleFixtureInstalled === true && !document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=15000)
                 google_popup.locator('#oauth-connect').click()
                 wait_condition(google_page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
-                google_status=remote_dialog.locator('[role=status]').text_content()
+                # Both status regions exist even while the checkpoint panel is hidden.
+                assert remote_dialog.locator('[data-remote-status][role=status]').count()==1
+                assert remote_dialog.locator('[data-remote-download-checkpoint] [role=status]').count()==1
+                google_status=remote_dialog.locator('[data-remote-status]').text_content()
                 assert remote_dialog.get_attribute('data-remote-state')=='browse',google_status
                 assert remote_dialog.get_by_text('Fixture.txt',exact=False).is_visible()
                 assert remote_dialog.locator('[data-remote-google-id]').count()==0
@@ -677,6 +680,69 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     print(json.dumps({'phase':'stage98-fix5-google-reauth-other-book','browser':args.browser,'newDocument':True,'popups':1,'pickerReselection':False}),flush=True)
                 finally:
                     google_page.remove_listener('popup',track_renewal)
+                # Stage105: copy a registered original via the unified shelf.
+                wait_condition(google_page,"document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false'",timeout=15000)
+                registered_before=google_page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');return createProfileStore().load().recent.find(r=>r.key==='book'&&r.registered);}""",base)
+                assert registered_before
+                copy_popups=[]
+                track_copy=lambda popup:copy_popups.append(popup)
+                google_page.on('popup',track_copy)
+                google_page.on('dialog',accept_registration)
+                try:
+                    remote_card.locator('[data-unified-menu]').click()
+                    google_page.locator('[data-unified-action=copy]').click()
+                    copy_dialog=google_page.locator('.local-import-dialog[open]:not([data-standalone-management])');copy_dialog.wait_for(timeout=30000)
+                    copied_id=wait_condition(google_page,"""async ({base,token})=>{const {listLocalBooks}=await import(base+'scripts/rebuild/local/library-store.mjs');const book=(await listLocalBooks()).find(b=>b.importOrigins?.includes('google')&&b.importRemoteAliases?.includes(token));return book?.id||false;}""",arg={'base':base,'token':registered_before['token']},timeout=30000)
+                    assert not copy_popups, 'Offline copy unnecessarily opened OAuth'
+                    assert google_page.locator('.standalone-temporary[open]').count()==0
+                    assert google_page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');return createProfileStore().load().recent.find(r=>r.key==='book'&&r.registered);}""",base)==registered_before
+                    copy_dialog.locator('#local-add-files').wait_for(state='visible',timeout=15000)
+                    wait_condition(google_page,'document.querySelector("#local-add-files")?.disabled===false',timeout=15000)
+                    copy_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();copy_dialog.wait_for(state='detached',timeout=15000)
+                    local_copy=google_page.locator('[data-standalone-main-shelf] [data-unified-kind=ordinary][data-unified-id="'+copied_id+'"]');local_copy.wait_for(timeout=15000)
+                    print(json.dumps({'phase':'stage105-registered-offline-copy','browser':args.browser,'committed':True,'registrationUnchanged':True,'additionalPopups':0}),flush=True)
+                    # Stage108: explicit transient HTTP failure offers the existing
+                    # independently stored copy; authorization refusal does not.
+                    remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    google_page.evaluate("window.__munloomFixtureMediaStatus=403")
+                    remote_card.locator('[data-unified-open]').click()
+                    direct=google_page.locator('.standalone-google-reopen[open]')
+                    wait_condition(google_page,"document.querySelector('.standalone-google-reopen[open]')?.dataset.remoteReopen==='forbidden'",timeout=15000)
+                    assert not direct.locator('[data-remote-stored-copy]').is_visible()
+                    direct.get_by_role('button',name=re.compile(r'^(취소|Cancel)$')).click()
+                    direct.wait_for(state='detached',timeout=10000)
+                    google_page.evaluate("window.__munloomFixtureMediaStatus=503")
+                    remote_card.locator('[data-unified-open]').click()
+                    direct.locator('[data-remote-stored-copy]').wait_for(timeout=15000)
+                    direct.locator('[data-remote-stored-copy]').click()
+                    google_page.wait_for_url('**/local-reader.html?**',timeout=45000)
+                    wait_condition(google_page,"document.documentElement.dataset.appReady === 'true' && !!window.TxtReaderRebuild?.state?.current && document.querySelector('#content')?.textContent.includes('test')",timeout=45000)
+                    assert google_page.evaluate("new URL(location.href).searchParams.get('novelId')")==copied_id
+                    assert not copy_popups,'Transient failure fallback should not initiate OAuth'
+                    google_page.goto(google_url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+                    wait_condition(google_page,"window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === 'true'",timeout=45000)
+                    print(json.dumps({'phase':'stage108-transient-stored-copy','browser':args.browser,'forbiddenBlocked':True,'transientManualCopy':True}),flush=True)
+                    # Stage106: local-copy menu and offline hint use the same verified route.
+                    remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    for offline_hint in (False,True):
+                        if offline_hint:
+                            # A deterministic route-selection test, not network-offline qualification.
+                            google_page.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,value:false})")
+                            remote_card.locator('[data-unified-open]').click()
+                        else:
+                            remote_card.locator('[data-unified-menu]').click()
+                            google_page.locator('[data-unified-action=stored-copy]').click()
+                        google_page.wait_for_url('**/local-reader.html?**',timeout=45000)
+                        wait_condition(google_page,"document.documentElement.dataset.appReady === 'true' && !!window.TxtReaderRebuild?.state?.current && document.querySelector('#content')?.textContent.includes('test')",timeout=45000)
+                        assert google_page.evaluate("new URL(location.href).searchParams.get('novelId')")==copied_id
+                        assert not copy_popups,'Stored copy should not initiate OAuth'
+                        google_page.goto(google_url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+                        wait_condition(google_page,"window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === 'true'",timeout=45000)
+                        remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    print(json.dumps({'phase':'stage106-stored-copy-routing','browser':args.browser,'explicitLocalCopy':True,'offlineHint':True,'additionalPopups':0}),flush=True)
+                finally:
+                    google_page.remove_listener('dialog',accept_registration)
+                    google_page.remove_listener('popup',track_copy)
                 assert base+SDK_NAME in google_server.fixture_gets,'Local SDK fixture was not served'
                 google_unexpected=unexpected_requests(requests[google_request_start:],(url,None),(google_url,google_allowed))
                 assert not google_unexpected,google_unexpected
@@ -795,6 +861,119 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('window.__stage34Closed')==1
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
             print(json.dumps({'phase':'stage34-remote-dialog','browser':args.browser,'fixtureOnly':True,'credentialsCleared':True}),flush=True)
+            # Stage 118: real DOMParser and local explorer pagination.
+            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary,parseDavList}=await import(base+'remote-library.mjs');const endpoint='https://fixture.invalid/large/',origin=location.origin;const row=(name,size,folder=false)=>`<D:response><D:href>/large/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;const wrap=rows=>`<D:multistatus xmlns:D="DAV:">${rows.join('')}</D:multistatus>`;const large=wrap([row('',0,true),...Array.from({length:12510},(_,i)=>row('long-filename-'+String(i).padStart(5,'0')+'-'.repeat(80)+'.txt',1))]);if(new TextEncoder().encode(large).length<=4*1024**2)throw Error('large XML fixture too small');const testSession=createRemoteLibrary({provider:'dav',endpoint,origin},async()=>new Response(large,{status:207}));try{if((await testSession.list()).entries.length!==12510)throw Error('large XML listing lost entries');}finally{testSession.close();}const xml=wrap([row('',0,true),row('folder/',0,true),...Array.from({length:321},(_,i)=>row('Book-'+String(i).padStart(3,'0')+'.txt',1)),row('Large.cbz',268435456)]);const host=document.createElement('div');host.id='stage118-remote-fixture';document.body.append(host);window.__stage118ListCalls=0;window.__stage118Virtual=false;installRemoteLibrary(host,{}, {createSession:async config=>createRemoteLibrary({...config,origin},async (_url,init)=>{if(init.method!=='PROPFIND')throw Error('unexpected download');window.__stage118ListCalls++;return new Response(window.__stage118Virtual?large:xml,{status:207});})});}""",base)
+            page.locator('#stage118-remote-fixture button').click()
+            explorer=page.locator('.standalone-remote-library[open]')
+            enter_text(explorer.locator('[data-remote-endpoint]'),'https://fixture.invalid/large/')
+            page.once('dialog',lambda d:d.accept())
+            explorer.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
+            wait_condition(page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
+            rows=explorer.locator('.standalone-remote-file-row')
+            assert rows.count()==160
+            assert rows.first.get_attribute('data-remote-entry')=='folder'
+            explorer.locator('[data-remote-batch-check]').first.check()
+            explorer.locator('[data-remote-local-next]').click()
+            assert rows.count()==160
+            explorer.locator('[data-remote-local-prev]').click()
+            assert explorer.locator('[data-remote-batch-check]').first.is_checked()
+            assert page.evaluate('window.__stage118ListCalls')==1
+            enter_text(explorer.locator('input[type=search]'),'Large.cbz')
+            assert rows.count()==1 and rows.first.get_attribute('data-remote-range-only')=='true'
+            rows.first.locator('[data-remote-entry-menu]').click()
+            assert explorer.locator('[data-unified-action=range]').is_visible()
+            assert explorer.locator('[data-unified-action=open]').count()==0
+            assert explorer.locator('[data-unified-action=register]').is_visible()
+            disk_supported=page.evaluate("typeof navigator.storage?.getDirectory==='function' && typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function'")
+            assert explorer.locator('[data-unified-action=copy]').count()==int(disk_supported)
+            assert explorer.locator('[data-unified-action=disk-save]').count()==int(disk_supported)
+            page.keyboard.press('Escape')
+            enter_text(explorer.locator('input[type=search]'),'')
+            assert rows.count()==160
+            assert explorer.locator('.standalone-folder-list').evaluate('el=>el.clientHeight>100 && el.scrollHeight>el.clientHeight')
+            explorer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            explorer.wait_for(state='detached',timeout=10000)
+            # Stage 122: continuous virtual explorer, real browser geometry.
+            page.evaluate('window.__stage118Virtual=true')
+            page.locator('#stage118-remote-fixture button').click()
+            explorer=page.locator('.standalone-remote-library[open]')
+            enter_text(explorer.locator('[data-remote-endpoint]'),'https://fixture.invalid/large/')
+            page.once('dialog',lambda d:d.accept())
+            explorer.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
+            wait_condition(page,'document.querySelector(".standalone-remote-library[open]")?.dataset.remoteState === "browse" && document.querySelector(".standalone-remote-library[open]")?.dataset.remoteBusy === "false"',timeout=20000)
+            virtual_list=explorer.locator('.standalone-folder-list[data-remote-virtual=true]')
+            virtual_list.wait_for(timeout=10000)
+            assert 0<virtual_list.locator('[data-remote-row-index]').count()<=160
+            virtual_list.evaluate('el=>{el.scrollTop=el.scrollHeight}')
+            last=virtual_list.locator('[data-remote-row-index="12509"]')
+            last.wait_for(timeout=10000)
+            assert 0<virtual_list.locator('[data-remote-row-index]').count()<=160
+            last.locator('[data-remote-batch-check]').check()
+            virtual_list.evaluate('el=>{el.scrollTop=0}')
+            virtual_list.locator('[data-remote-row-index="0"]').wait_for(timeout=10000)
+            virtual_list.evaluate('el=>{el.scrollTop=el.scrollHeight}')
+            last.wait_for(timeout=10000)
+            assert last.locator('[data-remote-batch-check]').is_checked()
+            enter_text(explorer.locator('input[type=search]'),'long-filename-12509')
+            assert explorer.locator('.standalone-remote-file-row').count()==1
+            assert virtual_list.count()==0 and page.evaluate('window.__stage118ListCalls')==2
+            explorer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            explorer.wait_for(state='detached',timeout=10000)
+            page.evaluate('document.querySelector("#stage118-remote-fixture").remove();delete window.__stage118ListCalls;delete window.__stage118Virtual')
+            print(json.dumps({'phase':'stage122-virtual-explorer','browser':args.browser,'lastRow':12509,'boundedRows':True,'selectionPreserved':True,'noExtraList':True}),flush=True)
+            print(json.dumps({'phase':'stage118-remote-explorer','browser':args.browser,'realXmlRows':12510,'localPageSize':160,'noExtraList':True,'rangeOnlyAction':True}),flush=True)
+
+            # Stage 119: exercise the actual writable OPFS and native importer when available.
+            # Use a small unique CBZ; the Node fixture covers the 129 MiB transfer.
+            disk_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsRemoteDisk())return {supported:false};
+              const {createRemoteLibrary}=await import(base+'remote-library.mjs'),{importRemoteDiskCopy}=await import(base+'remote-library-ui.mjs'),{writeStoredZip}=await import(base+'scripts/rebuild/local/txt-zip.mjs'),storage=await import(base+'scripts/rebuild/local/library-store.mjs');
+              const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='),c=>c.charCodeAt(0)),parts=[];await writeStoredZip([{name:'stage119-fixture-'+crypto.randomUUID()+'.png',buffer:png}],v=>parts.push(v));const payload=new Blob(parts),endpoint='https://fixture.invalid/disk/';
+              const row=(name,size,folder=false)=>`<D:response><D:href>/disk/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
+              const xml=`<D:multistatus xmlns:D="DAV:">${row('',0,true)}${row('stage119.cbz',payload.size)}</D:multistatus>`;
+              const session=createRemoteLibrary({provider:'dav',endpoint,origin:location.origin},async (_url,init)=>init.method==='PROPFIND'?new Response(xml,{status:207}):new Response(payload,{status:200,headers:{etag:'"v1"','content-length':String(payload.size)}}));
+              const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('munloom-standalone-vault-v1',{create:true});const names=async()=>{const out=[];for await(const [name] of vault.entries())out.push(name);return out.sort().join(',');};const before=await names();let record,book;
+              try{const {entries:[entry]}=await session.list();record=await source.saveRemoteOpfs(session,entry);const saved=await source.sourceFile(record);if(saved.size!==payload.size||await source.hashBlob(saved)!==await source.hashBlob(payload))throw Error('OPFS payload mismatch');await source.removeSource(record);record=null;
+                const abort=new AbortController();let cancelled=false;try{await source.withRemoteDiskFile(session,entry,()=>{throw Error('cancelled transfer consumed');},{signal:abort.signal,onProgress:n=>{if(n>0)abort.abort();}});}catch(e){if(e.name!=='AbortError')throw e;cancelled=true;}if(!cancelled||await names()!==before)throw Error('staging cleanup failed');
+                const imported=await importRemoteDiskCopy(session,entry,{origin:'webdav'});if(imported.duplicate)throw Error('unexpected fixture duplicate');book=imported.book;const committed=await storage.getLocalBookRecord(book.id);if(!committed?.isComic||!committed.importOrigins?.includes('webdav')||await names()!==before)throw Error('ordinary disk copy mismatch');return {supported:true,opfsSaved:true,cancelled:true,ordinaryCopied:true,stagingRemoved:true};
+              }finally{session.close();if(record)await source.removeSource(record);if(book)await storage.deleteLocalBook(book.id);}
+            }""",base)
+            print(json.dumps({'phase':'stage119-remote-disk','browser':args.browser,**disk_result}),flush=True)
+
+            # Stage 120: real Web Locks + OPFS handles; simulate an interrupted
+            # write without terminating the browser or touching existing sources.
+            recovery_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsRemoteDisk()||typeof navigator.locks?.request!=='function')return {supported:false};
+              const root=await navigator.storage.getDirectory(),vault=await root.getDirectoryHandle('munloom-standalone-vault-v1',{create:true}),markers=await root.getDirectoryHandle('munloom-standalone-staging-v1',{create:true});
+              const orphan=source.newToken()+'.txt',unmarked=source.newToken()+'.txt';let record;
+              const exists=async(dir,name)=>{try{await dir.getFileHandle(name);return true;}catch(e){if(e.name==='NotFoundError')return false;throw e;}};
+              try{
+                await markers.getFileHandle(orphan,{create:true});const writer=await (await vault.getFileHandle(orphan,{create:true})).createWritable();await writer.write(new Uint8Array([1,2,3]));await writer.close();
+                await vault.getFileHandle(unmarked,{create:true});record=await source.registerOpfs(new File(['Stage 120 private source'],'stage120.txt'));await markers.getFileHandle(record.vaultName,{create:true});
+                const busy=await navigator.locks.request('munloom-standalone-vault-staging-v1',{mode:'shared'},()=>source.maintainSourceStaging());if(!busy.busy||!await exists(vault,orphan))throw Error('active writer was not protected');
+                const recovered=await source.maintainSourceStaging();if(!recovered.removed||await exists(vault,orphan)||await exists(markers,orphan)||!await exists(vault,unmarked)||!await exists(vault,record.vaultName)||await exists(markers,record.vaultName))throw Error('staging recovery mismatch');
+                return {supported:true,activeProtected:true,orphanRemoved:true,unmarkedProtected:true,committedProtected:true};
+              }finally{if(record){await source.removeSource(record);await markers.removeEntry(record.vaultName).catch(()=>{});}for(const name of [orphan,unmarked]){await vault.removeEntry(name).catch(()=>{});await markers.removeEntry(name).catch(()=>{});}}
+            }""",base)
+            print(json.dumps({'phase':'stage120-opfs-recovery','browser':args.browser,**recovery_result}),flush=True)
+
+            # Stage 121: actual OPFS writable handles and lock lifetime with a
+            # synthetic revision-pinned >32 MiB TXT (no external provider).
+            text_disk_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsDiskText())return {supported:false};
+              const {createRangeReader}=await import(base+'remote-range.mjs'),size=32*1024**2+1,token=source.newToken(),tail=new TextEncoder().encode('\\r\\nEND');
+              const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('munloom-standalone-vault-v1',{create:true});
+              const names=async()=>{const out=[];for await(const [name] of vault.entries())out.push(name);return out.sort().join(',');};const before=await names();let requests=0,snapshot;
+              const range=createRangeReader({name:'stage121.txt',size,token,etag:'"v1"',request:async(start,end)=>{requests++;const bytes=new Uint8Array(end-start);bytes.fill(97);for(let i=Math.max(start,size-tail.length);i<end;i++)bytes[i-start]=tail[i-(size-tail.length)];return new Response(bytes,{status:206,headers:{etag:'"v1"','content-range':`bytes ${start}-${end-1}/${size}`}});}});
+              try{snapshot=await source.parseRemoteSource(range,token);const count=requests,chars=snapshot.book.chars;
+                if(chars!==size-1||snapshot.text!==undefined||await snapshot.readTextRange(0,4)!=='aaaa'||await snapshot.readTextRange(chars-4,chars)!=='\\nEND'||requests!==count)throw Error('disk TXT parity mismatch');
+                if(!(await source.maintainSourceStaging()).busy||await names()===before)throw Error('disk TXT live scratch not protected');
+                await snapshot.close();if(await names()!==before)throw Error('disk TXT scratch cleanup failed');return {supported:true,rawBytes:size,chars,additionalReads:requests-count,cleanup:true};
+              }finally{if(snapshot)await snapshot.close();range.close();}
+            }""",base)
+            print(json.dumps({'phase':'stage121-disk-txt','browser':args.browser,**text_disk_result}),flush=True)
+
+            print(json.dumps({'phase':'stage123-persistent-download','browser':args.browser,**persistent_download_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage90-cloud-reauth','browser':args.browser,**cloud_recovery_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
@@ -1127,6 +1306,79 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Range EPUB uses the actual DOMParser and cross-frame common reader.
             with zipfile.ZipFile(io.BytesIO(epub)) as z:
                 entries={name:z.read(name) for name in z.namelist()}
+            # Stage 109: real browser DOMParser + ZIP fixtures, production IDB import,
+            # provenance and manifest validation, without creating reader history.
+            plain_entries={**entries,'body.xhtml':b'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Stage 109 proof</h1><p>Stage 109 unique text fixture.</p></body></html>'}
+            plain_entries.pop('01.png');plain_entries['book.opf']=plain_entries['book.opf'].replace(b'<item id="image" href="01.png" media-type="image/png"/>',b'')
+            stage109=page.evaluate("""async ({base,epub,cbz})=>{
+              const {parseDirect}=await import(base+'source-store.mjs'),{importLocalEpub}=await import(base+'scripts/rebuild/local/epub-import.mjs'),{importLocalCbz,openLocalComic,localComicContent}=await import(base+'scripts/rebuild/local/cbz-import.mjs'),{getLocalBookRecord,getLocalManifest,getLocalReaderSnapshot,deleteLocalBook}=await import(base+'scripts/rebuild/local/library-store.mjs'),{markRemoteImport,markImportOrigin,recordImportOrigin,verifiedArchiveCopyResume}=await import(base+'shelf-origin.mjs');
+              const run=async(format,bytes,token)=>{const file=new File([new Uint8Array(bytes)],'Stage109-proof.'+format),parsed=await parseDirect(file,token),proof=parsed.book.archiveResumeProof;
+                const saved=await (format==='epub'?importLocalEpub(file):importLocalCbz(file));if(saved.duplicate)throw Error('Stage109 unexpected existing fixture');const id=saved.book.id;
+                try{await recordImportOrigin(saved.book,markImportOrigin(markRemoteImport(file,token),'google'));const book=await getLocalBookRecord(id);let manifest=await getLocalManifest(id),options={},snap={novelId:'local-'+token,ts:1,chunk:1,fileCharIndex:0,archiveResumeProof:proof};
+                  if(format==='epub')snap.chapterAnchor={contentHash:proof.rawHash,preprocessSignature:'local-raw-ep-v1'};
+                  else{const {archive}=await getLocalReaderSnapshot(id,{rangeComic:true}),comic=await openLocalComic(archive,{imageZip:false});options.orderHash=comic.pageOrderHash;manifest=localComicContent(book,comic.count).manifest;snap.globalBlockIndex=0;snap.blockIndex=0;snap.comicHalfCursor={id:'cbz-page-1',contentHash:proof.rawHash,side:'right'};}
+                  const {resolveStoredCopy,buildUnifiedIndex}=await import(base+'unified-search.mjs'),{readLocalSearchHeaders}=await import(base+'scripts/rebuild/local/library-store.mjs');
+                  const remote={profileId:'stage110',key:format,token,registered:true,mode:'full',name:file.name},row={kind:'remote',remote},app={state:{},api:{preference:async()=>({showAdultWorks:true})}};
+                  const projected=await readLocalSearchHeaders({filterBatch:rows=>rows.filter(b=>b.id===id)});if(!buildUnifiedIndex(projected,[],{profiles:[{id:remote.profileId,provider:'google',label:'Fixture'}],recent:[remote]}).some(r=>r.kind==='remote'&&r.hasStoredCopy))throw Error('Stage110 archive header projection');
+                  const copy=await resolveStoredCopy(app,row,{resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(r.id)});if(copy?.row.id!==id||copy.token!==token)throw Error('Stage110 archive offline resolver');
+                  // Stage 111: commit a real catalog change on the disposable EPUB
+                  // fixture and compare the incremental projection to a cold build.
+                  if(format==='epub'){
+                    const {readLocalCatalogSnapshot,mutateLocalBookRecords}=await import(base+'scripts/rebuild/local/library-store.mjs'),{createUnifiedOrdinaryProjection,searchUnifiedIndex}=await import(base+'unified-search.mjs');
+                    const {createUnifiedAggregationTracker,buildUnifiedFolders,unifiedFacets,unifiedAggregateStats}=await import(base+'unified-filters.mjs'),aggregationTracker=createUnifiedAggregationTracker();
+                    const before=await readLocalCatalogSnapshot(),cache=createUnifiedOrdinaryProjection(),make=(snapshot)=>buildUnifiedIndex(snapshot.rows,[],undefined,{},new Map(),()=>true,{ordinaryProjection:cache,snapshot,aggregationTracker});
+                    const old=make(before);searchUnifiedIndex(old,'Stage109',{browse:true});buildUnifiedFolders(old);unifiedFacets(old);const count=cache.diagnostics().projected;
+                    try{
+                      await mutateLocalBookRecords([id],b=>({...b,title:'Stage111 changed fixture',folderPath:'Stage112 fixture',tags:['Stage112 fixture']}));
+                      const next=await readLocalCatalogSnapshot(before),result=make(next),cold=buildUnifiedIndex(next.rows,[]);
+                      if(JSON.stringify(result)!==JSON.stringify(cold)||result.find(r=>r.id===id)?.title!=='Stage111 changed fixture')throw Error('Stage111 incremental result differs');
+                      if(typeof WeakRef==='function'&&(next.deltaFrom?.deref()!==before.rows||cache.diagnostics().projected-count!==1))throw Error('Stage111 journal projection not reused');
+                      if(JSON.stringify([...buildUnifiedFolders(result)])!==JSON.stringify([...buildUnifiedFolders(cold)])||JSON.stringify(unifiedFacets(result))!==JSON.stringify(unifiedFacets(cold)))throw Error('Stage112 incremental aggregates differ');
+                      if(typeof WeakRef==='function'&&result.length<=25000&&(unifiedAggregateStats(result).folders.mode!=='delta'||unifiedAggregateStats(result).facets.mode!=='delta'))throw Error('Stage112 aggregate not reused');
+                    }finally{await mutateLocalBookRecords([id],b=>({...b,title:book.title,folderPath:book.folderPath,tags:book.tags}));cache.clear();aggregationTracker.clear();}
+                  }
+                  // Round-trip only this fixture; no real account or shared library data.
+                  const {createLocalLibraryBackup,restoreLocalLibraryBackup}=await import(base+'scripts/rebuild/local/library-backup.mjs');
+                  const backup=await createLocalLibraryBackup({bookIds:[id]});await deleteLocalBook(id);
+                  const restored=await restoreLocalLibraryBackup(backup,{preserveExisting:true});if(restored.count!==1)throw Error('Stage110 archive fixture restore');
+                  const restoredBook=await getLocalBookRecord(id);if(JSON.stringify(restoredBook?.importArchiveProofs)!==JSON.stringify(book.importArchiveProofs))throw Error('Stage110 archive proof backup roundtrip');
+                  const restoredCopy=await resolveStoredCopy(app,row,{resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(r.id)});if(restoredCopy?.row.id!==id)throw Error('Stage110 restored archive offline resolver');
+                  const result=verifiedArchiveCopyResume(book,manifest,{lastRead:snap},options);return !!result?.archiveCopyResume&&result.chunk===1&&result.charIndex===0&&(format==='epub'||result.comicHalfCursor?.contentHash===book.contentHash)&&verifiedArchiveCopyResume(book,manifest,{lastRead:snap,byNovel:{[id]:{novelId:id}}},options)===null;
+                }finally{await deleteLocalBook(id);}
+              };return {epub:await run('epub',epub,'9'.repeat(64)),cbz:await run('cbz',cbz,'8'.repeat(64))};
+            }""",{'base':base,'epub':list(zipped(plain_entries)),'cbz':list(zipped({'stage109-01.png':png,'stage109-02.png':png}))})
+            assert stage109=={'epub':True,'cbz':True},stage109
+            print(json.dumps({'phase':'stage109-archive-copy-proof','browser':args.browser,**stage109}),flush=True)
+            # Stage116: real browser DOMParser, committed image records and backup.
+            illustrated_entries={**entries,'body.xhtml':b'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Stage 116 proof</h1><p>Unique text for illustrated copy.</p><img src="01.png"/><p>End of fixture.</p></body></html>'}
+            stage116=page.evaluate("""async ({base,bytes})=>{
+              const {parseDirect}=await import(base+'source-store.mjs'),{importLocalEpub}=await import(base+'scripts/rebuild/local/epub-import.mjs');
+              const {getLocalBookRecord,getLocalManifest,deleteLocalBook}=await import(base+'scripts/rebuild/local/library-store.mjs');
+              const {markRemoteImport,markImportOrigin,recordImportOrigin,verifiedArchiveCopyResume,readStoredIllustrationHash,validateIllustratedArchiveIntent}=await import(base+'shelf-origin.mjs');
+              const token='6'.repeat(64),file=new File([new Uint8Array(bytes)],'Stage116-proof.epub'),parsed=await parseDirect(file,token),proof=parsed.book.archiveResumeProof;
+              if(proof?.version!==2)throw Error('Stage116 missing illustrated proof');
+              const saved=await importLocalEpub(file),id=saved.book.id;if(saved.duplicate)throw Error('Stage116 existing fixture');
+              try{
+                await recordImportOrigin(saved.book,markImportOrigin(markRemoteImport(file,token),'google'));
+                const book=await getLocalBookRecord(id),manifest=await getLocalManifest(id),illustrationHash=await readStoredIllustrationHash(book,manifest);
+                if(illustrationHash!==proof.illustrationHash)throw Error('Stage116 image bytes mismatch');
+                const snap={novelId:'local-'+token,ts:100,chunk:1,fileCharIndex:0,chapterAnchor:{contentHash:proof.rawHash,preprocessSignature:'local-raw-ep-v1'},archiveResumeProof:proof};
+                const intent=verifiedArchiveCopyResume(book,manifest,{lastRead:snap},{illustrationHash});
+                if(!intent?.archiveIllustrationHash||!await validateIllustratedArchiveIntent(book,intent))throw Error('Stage116 copy intent rejected');
+                if(verifiedArchiveCopyResume(book,manifest,{lastRead:{...snap,chapterAnchor:{...snap.chapterAnchor,illustration:{id:'epub-0',ratio:.5}}}},{illustrationHash}))throw Error('Stage117 mismatched image anchor accepted');
+                const offset=manifest.illustrations[0].offset,imageSnap={...snap,fileCharIndex:offset,chapterAnchor:{...snap.chapterAnchor,illustration:{id:'epub-0',ratio:.5}}};
+                const imageIntent=verifiedArchiveCopyResume(book,manifest,{lastRead:imageSnap},{illustrationHash});
+                if(imageIntent?.illustrationAnchor?.id!=='epub-0'||!await validateIllustratedArchiveIntent(book,imageIntent))throw Error('Stage117 exact image anchor rejected');
+                const {resolveStoredCopy}=await import(base+'unified-search.mjs'),remote={profileId:'stage117',key:'epub',token,registered:true,mode:'full',name:file.name},row={kind:'remote',remote},app={state:{},api:{preference:async()=>({showAdultWorks:true})}};
+                const deps={resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(id)};
+                if((await resolveStoredCopy(app,row,deps))?.row.id!==id)throw Error('Stage117 offline copy rejected');
+                const {createLocalLibraryBackup,restoreLocalLibraryBackup}=await import(base+'scripts/rebuild/local/library-backup.mjs');
+                const backup=await createLocalLibraryBackup({bookIds:[id]});await deleteLocalBook(id);const result=await restoreLocalLibraryBackup(backup,{preserveExisting:true});
+                if(result.count!==1||!await validateIllustratedArchiveIntent(book,intent)||!await validateIllustratedArchiveIntent(book,imageIntent)||(await resolveStoredCopy(app,row,deps))?.row.id!==id)throw Error('Stage117 restored image proof rejected');return true;
+              }finally{await deleteLocalBook(id);}
+            }""",{'base':base,'bytes':list(zipped(illustrated_entries))})
+            assert stage116
+            print(json.dumps({'phase':'stage116-illustrated-copy-proof','browser':args.browser,'actualIdb':True,'backupRoundtrip':True}),flush=True)
             expanded=zipped({'mimetype':entries.pop('mimetype'),'unused.bin':b'\x00'*(512*1024),**entries})
             page.evaluate("""async ({base,bytes})=>{
               const {createRangeReader,remoteToken}=await import(base+'remote-range.mjs'),blob=new Blob([new Uint8Array(bytes)]),etag='"epub-stage9"';
@@ -1453,6 +1705,22 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             }""",base)
             assert stage11['cold']>100000 and stage11['warm']==4 and stage11['chunk']==7 and stage11['unknownExcluded'] and stage11['favorite'] and stage11['outbound']==7,stage11
             print(json.dumps({'phase':'stage11-idb-cache-and-reading-state','browser':args.browser,**stage11}),flush=True)
+
+            # Stage104: actual IDB cache cleanup after interrupted opt-out.
+            stage104=page.evaluate("""async base=>{
+              const cache=await import(base+'text-cache.mjs'),{textCheckpoint}=await import(base+'text-checkpoint.mjs');
+              const generation=cache.enableTextCache(),id='local-'+'7'.repeat(64),job={id,generation,size:4};
+              try{
+                await cache.textCache.put({id,generation,bytes:12,at:1,hash:'a'.repeat(64)},generation);
+                await textCheckpoint.prepare(job,()=>true);await textCheckpoint.put(job,0,{blob:new Blob(['data']),hash:'fixture'},()=>true);
+                const before=await cache.maintainRemoteTextStorage();
+                cache.disableTextCache(); // simulate a tab closing before cleanup
+                const after=await cache.maintainRemoteTextStorage();
+                return {before,after,entryRemoved:!(await cache.textCache.get(id)),checkpointRemoved:!(await textCheckpoint.get(job,0))};
+              }finally{cache.disableTextCache();await cache.maintainRemoteTextStorage();}
+            }""",base)
+            assert stage104=={'before':{'count':1,'bytes':12,'checkpointBytes':4,'checkpointBlocks':1},'after':{'count':0,'bytes':0,'checkpointBytes':0,'checkpointBlocks':0},'entryRemoved':True,'checkpointRemoved':True},stage104
+            print(json.dumps({'phase':'stage104-disposable-cache-maintenance','browser':args.browser,**stage104}),flush=True)
 
             close_workspace(page)
             # Exercise import while the default unified surface is visible.
