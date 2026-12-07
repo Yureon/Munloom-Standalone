@@ -569,7 +569,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 wait_condition(google_popup,'window.__munloomGoogleFixtureInstalled === true && !document.querySelector("#oauth-connect").disabled && location.hash === ""',timeout=15000)
                 google_popup.locator('#oauth-connect').click()
                 wait_condition(google_page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
-                google_status=remote_dialog.locator('[role=status]').text_content()
+                # Both status regions exist even while the checkpoint panel is hidden.
+                assert remote_dialog.locator('[data-remote-status][role=status]').count()==1
+                assert remote_dialog.locator('[data-remote-download-checkpoint] [role=status]').count()==1
+                google_status=remote_dialog.locator('[data-remote-status]').text_content()
                 assert remote_dialog.get_attribute('data-remote-state')=='browse',google_status
                 assert remote_dialog.get_by_text('Fixture.txt',exact=False).is_visible()
                 assert remote_dialog.locator('[data-remote-google-id]').count()==0

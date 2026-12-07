@@ -48,7 +48,7 @@ def device_fixture(page, base):
         dialog.get_by_role('button',name=re.compile(r'^(새로고침|Refresh)$')).click()
         wait_condition(page,'document.querySelector(".standalone-remote-library[open][data-remote-state=connection][data-remote-busy=false]") !== null',timeout=15000)
         assert page.evaluate('async()=>await window.__stage85.device.peek()') is None
-        assert '401' in dialog.locator('[role=status]').inner_text()
+        assert '401' in dialog.locator('[data-remote-status]').inner_text()
         return {'realIndexedDB':True,'fixtureTransport':True,'startupAutoConnect':True,'credentialRevokedOn401':True,'listingReadiness':True,'actualNAS':False}
     finally:
         page.evaluate('''async()=>{const s=window.__stage85;if(!s)return;s.finishListing?.();document.querySelector('.standalone-remote-library[open]')?.close();await s.device.forget();s.store.remove(s.id);s.host.remove();delete window.__stage85;}''')
@@ -92,10 +92,10 @@ def cloud_recovery_fixture(page, base):
         assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
         page.evaluate('window.__stage90.deny=true')
         dialog.get_by_role('button',name=re.compile(r'^(새로고침|Refresh)$')).click();ready('connection')
-        assert '401' in dialog.locator('[role=status]').inner_text()
+        assert '401' in dialog.locator('[data-remote-status]').inner_text()
         page.evaluate("()=>{const s=window.__stage90;s.deny=false;s.root='different-root';}")
         connect();ready('connection')
-        assert 'different cloud account' in dialog.locator('[role=status]').inner_text()
+        assert 'different cloud account' in dialog.locator('[data-remote-status]').inner_text()
         page.evaluate("window.__stage90.root='root-id'")
         connect();ready('browse')
         assert 'Recovery.txt' in dialog.locator('.standalone-folder-list').inner_text()
