@@ -106,15 +106,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert endpoint.locator('..').locator('span').is_visible()
             # Stage 82: switch every provider, check entire label visibility and
             # confirm optional fields stay collapsed but remain reachable.
-            for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('s3',{'endpoint','user','secret','region'}),('google',set()),('onedrive',set())]:
+            for kind,expected in [('dav-basic',{'endpoint','user','secret'}),('dav-bearer',{'endpoint','secret'}),('s3',{'endpoint','user','secret','region'}),('google',set()),('onedrive',set()),('dropbox',set())]:
                 provider.select_option(kind)
                 # Each provider owns separate DOM controls, even if the semantic role is shared.
                 active=remote_empty.evaluate('''d=>[...d.querySelectorAll('[data-remote-provider-field]:not([hidden])')].map(e=>e.dataset.remoteProviderField)''')
-                assert (not active if kind=='google' else bool(active) and all(v.startswith(kind+':') for v in active)),(kind,active)
+                assert (not active if kind in ('google','dropbox') else bool(active) and all(v.startswith(kind+':') for v in active)),(kind,active)
                 assert all(remote_empty.locator(f'[data-remote-provider-field="{v}"]').count()==1 for v in active)
                 if kind in ('dav-bearer','s3'):
                     assert remote_empty.locator('[data-remote-endpoint]').input_value()=='',kind
-                if kind=='google':assert remote_empty.locator('[data-remote-secret]').count()==0
+                if kind in ('google','dropbox'):assert remote_empty.locator('[data-remote-secret]').count()==0
                 else:assert remote_empty.locator('[data-remote-secret]').input_value()=='',kind
                 actual=remote_empty.evaluate('''d=>Object.fromEntries([...d.querySelectorAll('form .standalone-management-field input')].map(e=>[e.dataset.remoteField,!!e.getClientRects().length]))''')
                 assert {k for k,v in actual.items() if v}==expected,(kind,actual)
@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                 assert remote_empty.locator('[data-remote-field=profile]').is_visible()
                 assert remote_empty.locator('[data-remote-field=prefix]').is_visible()==(kind=='s3')
                 assert remote_empty.locator('[data-remote-field=sessionToken]').is_visible()==(kind=='s3')
-                assert remote_empty.locator('[data-remote-field=secret]').is_visible()==(kind!='google')
+                assert remote_empty.locator('[data-remote-field=secret]').is_visible()==(kind not in ('google','dropbox'))
                 remote_empty.locator('[data-remote-advanced]>summary').click()
             provider.select_option('dav-basic')
             assert endpoint.locator('..').is_visible()
@@ -1005,7 +1005,13 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             importer=open_import(page)
             assert importer.locator('#local-files').count()==1
             assert importer.locator('#standalone-quick-read-btn').is_hidden()
-            assert importer.locator('[data-standalone-import-provider]').count()==4
+            assert importer.locator('[data-standalone-import-provider]').count()==5
+            importer.locator('[data-standalone-import-provider=dropbox]').click()
+            dropbox_dialog=page.locator('.standalone-remote-library[open]');dropbox_dialog.wait_for(timeout=15000)
+            assert dropbox_dialog.locator('form select').first.input_value()=='dropbox'
+            assert dropbox_dialog.locator('[data-remote-dropbox-login]').is_visible()
+            assert dropbox_dialog.locator('[data-remote-secret]').count()==0
+            dropbox_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();dropbox_dialog.wait_for(state='detached',timeout=15000)
             importer.locator('[data-standalone-import-provider=google]').click()
             direct_cloud=page.locator('.standalone-remote-library[open]');direct_cloud.wait_for(timeout=15000)
             assert direct_cloud.locator('form select').first.input_value()=='google'

@@ -79,9 +79,11 @@
   Object.defineProperty(window,'__munloomRemoteLibrary',{value:async config=>{
     const {createRemoteLibrary}=await import(base+'remote-library.mjs');
     const {provider,endpoint,prefix,credentials,identityScope}=config;
+    if(provider==='dropbox')return (await import(base+'dropbox-library.mjs')).createDropboxLibrary({credentials,identityScope},nativeFetch);
     if(['google','onedrive'].includes(provider)){if(provider==='google'&&!Array.isArray(credentials?.pickedIds))throw Error('Select Google Drive files in Google Picker');return (await import(base+'cloud-library.mjs')).createCloudLibrary({provider,credentials,identityScope},nativeFetch);}
     return createRemoteLibrary({provider,endpoint,prefix,credentials,identityScope,origin:location.origin},nativeFetch);
   },writable:false,configurable:false});
+  Object.defineProperty(window,'__munloomDropboxToken',{value:async args=>{const {exchangeDropboxCode}=await import(base+'dropbox-oauth.mjs');return exchangeDropboxCode(args,nativeFetch);},writable:false,configurable:false});
   Object.defineProperty(window,'__munloomMicrosoftToken',{value:async args=>{
     const {exchangeMicrosoftCode}=await import(base+'microsoft-oauth.mjs');
     return exchangeMicrosoftCode(args,nativeFetch,{returnGrant:args.returnGrant===true});

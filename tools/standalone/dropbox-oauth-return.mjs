@@ -1,0 +1,2 @@
+import {parseDropboxReturn} from './dropbox-oauth.mjs';
+const response=parseDropboxReturn(location.search);history.replaceState(null,'',location.pathname);if(response&&window.opener){window.opener.postMessage(response,location.origin);document.getElementById('oauth-status').textContent='Return to Munloom. You may close this window.';}else document.getElementById('oauth-status').textContent='No active Munloom sign-in. Close this window and try again.';

@@ -77,6 +77,7 @@ jobs:
           node tools/standalone/stage122-resume-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage122-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage123-smoke.mjs "$RUNNER_TEMP/standalone-qa"
+          node tools/standalone/stage128-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-qa"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-qa"
@@ -177,6 +178,7 @@ jobs:
           MUNLOOM_GOOGLE_API_KEY: ${{ vars.MUNLOOM_GOOGLE_API_KEY }}
           MUNLOOM_GOOGLE_PROJECT_NUMBER: ${{ vars.MUNLOOM_GOOGLE_PROJECT_NUMBER }}
           MUNLOOM_MICROSOFT_CLIENT_ID: ${{ vars.MUNLOOM_MICROSOFT_CLIENT_ID }}
+          MUNLOOM_DROPBOX_APP_KEY: ${{ vars.MUNLOOM_DROPBOX_APP_KEY }}
         run: |
           repo="${GITHUB_REPOSITORY##*/}"
           base="${REQUESTED_BASE:-/$repo/}"
@@ -218,6 +220,7 @@ jobs:
           node tools/standalone/stage122-resume-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage122-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage123-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          node tools/standalone/stage128-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-site"
           node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-site"
