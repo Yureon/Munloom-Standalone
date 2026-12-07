@@ -1,0 +1,196 @@
+{
+  "source": {
+    "이 기기 전용 파일명": "This device’s filename",
+    "다른 기기 파일명": "Other device’s filename",
+    "백업 암호화 암호 (필수, 12자 이상)": "Backup encryption passphrase (required, 12+ characters)",
+    "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Use a different filename for each device in the same Dropbox folder. Encryption required, up to 2 MiB. Sync every minute while the shelf is visible; tokens and passphrases are not saved.",
+    "자동 독서 기록 동기화": "Automatic reading-state sync",
+    "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Temporary plaintext data is stored on this device during restore."
+  },
+  "locales": {
+    "ar": {
+      "이 기기 전용 파일명": "اسم ملف هذا الجهاز",
+      "다른 기기 파일명": "اسم ملف الجهاز الآخر",
+      "백업 암호화 암호 (필수, 12자 이상)": "عبارة مرور تشفير النسخة الاحتياطية (إلزامية، 12+ حرفًا)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "استخدم اسم ملف مختلفًا لكل جهاز في مجلد Dropbox نفسه. التشفير إلزامي، بحد أقصى 2 MiB. تتم المزامنة كل دقيقة أثناء ظهور المكتبة؛ لا تُحفظ الرموز أو عبارات المرور.",
+      "자동 독서 기록 동기화": "مزامنة حالة القراءة تلقائيًا",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "تُخزن بيانات مؤقتة غير مشفرة على هذا الجهاز أثناء الاستعادة."
+    },
+    "cs": {
+      "이 기기 전용 파일명": "Název souboru tohoto zařízení",
+      "다른 기기 파일명": "Název souboru druhého zařízení",
+      "백업 암호화 암호 (필수, 12자 이상)": "Heslo pro šifrování zálohy (povinné, 12+ znaků)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Pro každé zařízení použijte jiný název souboru ve stejné složce Dropbox. Šifrování je povinné, nejvýše 2 MiB. Synchronizace probíhá každou minutu při zobrazené knihovně; tokeny ani hesla se neukládají.",
+      "자동 독서 기록 동기화": "Automatická synchronizace stavu čtení",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Při obnově se v tomto zařízení ukládají dočasná nešifrovaná data."
+    },
+    "de": {
+      "이 기기 전용 파일명": "Dateiname dieses Geräts",
+      "다른 기기 파일명": "Dateiname des anderen Geräts",
+      "백업 암호화 암호 (필수, 12자 이상)": "Passphrase zur Backup-Verschlüsselung (erforderlich, 12+ Zeichen)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Verwenden Sie für jedes Gerät einen anderen Dateinamen im selben Dropbox-Ordner. Verschlüsselung erforderlich, bis zu 2 MiB. Synchronisierung jede Minute bei sichtbarer Bibliothek; Token und Passphrasen werden nicht gespeichert.",
+      "자동 독서 기록 동기화": "Automatische Lesestatus-Synchronisierung",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Während der Wiederherstellung werden vorübergehend unverschlüsselte Daten auf diesem Gerät gespeichert."
+    },
+    "el": {
+      "이 기기 전용 파일명": "Όνομα αρχείου αυτής της συσκευής",
+      "다른 기기 파일명": "Όνομα αρχείου της άλλης συσκευής",
+      "백업 암호화 암호 (필수, 12자 이상)": "Κωδική φράση κρυπτογράφησης αντιγράφου (απαιτείται, 12+ χαρακτήρες)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Χρησιμοποιήστε διαφορετικό όνομα αρχείου για κάθε συσκευή στον ίδιο φάκελο Dropbox. Απαιτείται κρυπτογράφηση, έως 2 MiB. Συγχρονισμός κάθε λεπτό όσο εμφανίζεται η βιβλιοθήκη· τα διακριτικά και οι κωδικές φράσεις δεν αποθηκεύονται.",
+      "자동 독서 기록 동기화": "Αυτόματος συγχρονισμός κατάστασης ανάγνωσης",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Κατά την επαναφορά αποθηκεύονται προσωρινά μη κρυπτογραφημένα δεδομένα σε αυτή τη συσκευή."
+    },
+    "es": {
+      "이 기기 전용 파일명": "Nombre de archivo de este dispositivo",
+      "다른 기기 파일명": "Nombre de archivo del otro dispositivo",
+      "백업 암호화 암호 (필수, 12자 이상)": "Frase de cifrado de la copia (obligatoria, 12+ caracteres)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Usa un nombre de archivo distinto por dispositivo en la misma carpeta de Dropbox. Cifrado obligatorio, hasta 2 MiB. Sincronización cada minuto mientras la biblioteca esté visible; no se guardan tokens ni frases de cifrado.",
+      "자동 독서 기록 동기화": "Sincronización automática del estado de lectura",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Durante la restauración se almacenan temporalmente datos sin cifrar en este dispositivo."
+    },
+    "fr": {
+      "이 기기 전용 파일명": "Nom de fichier de cet appareil",
+      "다른 기기 파일명": "Nom de fichier de l’autre appareil",
+      "백업 암호화 암호 (필수, 12자 이상)": "Phrase secrète de chiffrement de sauvegarde (obligatoire, 12+ caractères)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Utilisez un nom de fichier distinct par appareil dans le même dossier Dropbox. Chiffrement obligatoire, jusqu’à 2 MiB. Synchronisation chaque minute lorsque la bibliothèque est visible ; jetons et phrases secrètes ne sont pas enregistrés.",
+      "자동 독서 기록 동기화": "Synchronisation automatique de l’état de lecture",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Des données temporaires non chiffrées sont stockées sur cet appareil pendant la restauration."
+    },
+    "hi": {
+      "이 기기 전용 파일명": "इस डिवाइस की फ़ाइल का नाम",
+      "다른 기기 파일명": "दूसरे डिवाइस की फ़ाइल का नाम",
+      "백업 암호화 암호 (필수, 12자 이상)": "बैकअप एन्क्रिप्शन पासफ़्रेज़ (अनिवार्य, 12+ वर्ण)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "उसी Dropbox फ़ोल्डर में हर डिवाइस के लिए अलग फ़ाइल नाम रखें। एन्क्रिप्शन अनिवार्य है, अधिकतम 2 MiB। लाइब्रेरी दिखने पर हर मिनट सिंक होता है; टोकन और पासफ़्रेज़ सहेजे नहीं जाते।",
+      "자동 독서 기록 동기화": "पढ़ने की स्थिति का स्वचालित सिंक",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "पुनर्स्थापना के दौरान इस डिवाइस पर अस्थायी अनएन्क्रिप्टेड डेटा रखा जाता है।"
+    },
+    "id": {
+      "이 기기 전용 파일명": "Nama file perangkat ini",
+      "다른 기기 파일명": "Nama file perangkat lain",
+      "백업 암호화 암호 (필수, 12자 이상)": "Frasa sandi enkripsi cadangan (wajib, 12+ karakter)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gunakan nama file berbeda untuk setiap perangkat di folder Dropbox yang sama. Enkripsi wajib, hingga 2 MiB. Sinkronisasi setiap menit saat pustaka terlihat; token dan frasa sandi tidak disimpan.",
+      "자동 독서 기록 동기화": "Sinkronisasi status baca otomatis",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Data sementara tanpa enkripsi disimpan pada perangkat ini saat pemulihan."
+    },
+    "it": {
+      "이 기기 전용 파일명": "Nome file di questo dispositivo",
+      "다른 기기 파일명": "Nome file dell’altro dispositivo",
+      "백업 암호화 암호 (필수, 12자 이상)": "Passphrase di cifratura del backup (obbligatoria, 12+ caratteri)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Usa un nome file diverso per ogni dispositivo nella stessa cartella Dropbox. Cifratura obbligatoria, fino a 2 MiB. Sincronizzazione ogni minuto mentre la libreria è visibile; token e passphrase non vengono salvati.",
+      "자동 독서 기록 동기화": "Sincronizzazione automatica dello stato di lettura",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Durante il ripristino vengono salvati temporaneamente dati non cifrati su questo dispositivo."
+    },
+    "ja": {
+      "이 기기 전용 파일명": "この端末専用のファイル名",
+      "다른 기기 파일명": "別の端末のファイル名",
+      "백업 암호화 암호 (필수, 12자 이상)": "バックアップ暗号化パスフレーズ（必須、12文字以上）",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "同じ Dropbox フォルダーで端末ごとに異なるファイル名を使用してください。暗号化必須、最大 2 MiB。書庫表示中は毎分同期し、トークンとパスフレーズは保存しません。",
+      "자동 독서 기록 동기화": "読書状態の自動同期",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "復元中は一時的な平文データがこの端末に保存されます。"
+    },
+    "ms": {
+      "이 기기 전용 파일명": "Nama fail peranti ini",
+      "다른 기기 파일명": "Nama fail peranti lain",
+      "백업 암호화 암호 (필수, 12자 이상)": "Frasa laluan penyulitan sandaran (wajib, 12+ aksara)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gunakan nama fail berbeza untuk setiap peranti dalam folder Dropbox yang sama. Penyulitan wajib, sehingga 2 MiB. Segerak setiap minit ketika pustaka kelihatan; token dan frasa laluan tidak disimpan.",
+      "자동 독서 기록 동기화": "Penyegerakan status bacaan automatik",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Data sementara tanpa penyulitan disimpan pada peranti ini semasa pemulihan."
+    },
+    "nl": {
+      "이 기기 전용 파일명": "Bestandsnaam van dit apparaat",
+      "다른 기기 파일명": "Bestandsnaam van het andere apparaat",
+      "백업 암호화 암호 (필수, 12자 이상)": "Wachtzin voor back-upversleuteling (verplicht, 12+ tekens)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gebruik voor elk apparaat een andere bestandsnaam in dezelfde Dropbox-map. Versleuteling verplicht, tot 2 MiB. Synchronisatie elke minuut wanneer de bibliotheek zichtbaar is; tokens en wachtzinnen worden niet opgeslagen.",
+      "자동 독서 기록 동기화": "Automatische synchronisatie van leesstatus",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Tijdens het herstellen worden tijdelijk onversleutelde gegevens op dit apparaat opgeslagen."
+    },
+    "pl": {
+      "이 기기 전용 파일명": "Nazwa pliku tego urządzenia",
+      "다른 기기 파일명": "Nazwa pliku drugiego urządzenia",
+      "백업 암호화 암호 (필수, 12자 이상)": "Hasło szyfrowania kopii zapasowej (wymagane, 12+ znaków)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Użyj innej nazwy pliku dla każdego urządzenia w tym samym folderze Dropbox. Szyfrowanie obowiązkowe, do 2 MiB. Synchronizacja co minutę, gdy biblioteka jest widoczna; tokeny i hasła nie są zapisywane.",
+      "자동 독서 기록 동기화": "Automatyczna synchronizacja stanu czytania",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Podczas przywracania na tym urządzeniu są zapisywane tymczasowe niezaszyfrowane dane."
+    },
+    "pt-br": {
+      "이 기기 전용 파일명": "Nome de arquivo deste dispositivo",
+      "다른 기기 파일명": "Nome de arquivo do outro dispositivo",
+      "백업 암호화 암호 (필수, 12자 이상)": "Frase de criptografia do backup (obrigatória, 12+ caracteres)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Use um nome de arquivo diferente para cada dispositivo na mesma pasta do Dropbox. Criptografia obrigatória, até 2 MiB. Sincronização a cada minuto enquanto a biblioteca estiver visível; tokens e frases secretas não são salvos.",
+      "자동 독서 기록 동기화": "Sincronização automática do estado de leitura",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Dados temporários sem criptografia são armazenados neste dispositivo durante a restauração."
+    },
+    "ro": {
+      "이 기기 전용 파일명": "Numele fișierului acestui dispozitiv",
+      "다른 기기 파일명": "Numele fișierului celuilalt dispozitiv",
+      "백업 암호화 암호 (필수, 12자 이상)": "Frază de criptare a copiei de rezervă (obligatorie, 12+ caractere)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Utilizați nume diferite de fișier pentru fiecare dispozitiv în același dosar Dropbox. Criptare obligatorie, până la 2 MiB. Sincronizare în fiecare minut când biblioteca este vizibilă; tokenurile și frazele secrete nu sunt salvate.",
+      "자동 독서 기록 동기화": "Sincronizare automată a stării de lectură",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "În timpul restaurării se stochează temporar date necriptate pe acest dispozitiv."
+    },
+    "ru": {
+      "이 기기 전용 파일명": "Имя файла этого устройства",
+      "다른 기기 파일명": "Имя файла другого устройства",
+      "백업 암호화 암호 (필수, 12자 이상)": "Пароль шифрования резервной копии (обязательно, 12+ символов)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Используйте разные имена файлов для устройств в одной папке Dropbox. Шифрование обязательно, до 2 MiB. Синхронизация каждую минуту при отображении библиотеки; токены и пароли не сохраняются.",
+      "자동 독서 기록 동기화": "Автоматическая синхронизация состояния чтения",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Во время восстановления на этом устройстве сохраняются временные незашифрованные данные."
+    },
+    "sv": {
+      "이 기기 전용 파일명": "Filnamn för den här enheten",
+      "다른 기기 파일명": "Filnamn för den andra enheten",
+      "백업 암호화 암호 (필수, 12자 이상)": "Lösenfras för säkerhetskopieringens kryptering (obligatorisk, 12+ tecken)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Använd olika filnamn för varje enhet i samma Dropbox-mapp. Kryptering krävs, upp till 2 MiB. Synkronisering varje minut medan biblioteket visas; token och lösenfraser sparas inte.",
+      "자동 독서 기록 동기화": "Automatisk synkronisering av lässtatus",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Tillfälliga okrypterade data sparas på den här enheten under återställningen."
+    },
+    "th": {
+      "이 기기 전용 파일명": "ชื่อไฟล์ของอุปกรณ์นี้",
+      "다른 기기 파일명": "ชื่อไฟล์ของอุปกรณ์อื่น",
+      "백업 암호화 암호 (필수, 12자 이상)": "วลีรหัสผ่านเข้ารหัสข้อมูลสำรอง (จำเป็น, 12+ อักขระ)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "ใช้ชื่อไฟล์ต่างกันสำหรับแต่ละอุปกรณ์ในโฟลเดอร์ Dropbox เดียวกัน ต้องเข้ารหัส สูงสุด 2 MiB ซิงค์ทุกนาทีขณะที่คลังหนังสือแสดงอยู่ โดยไม่บันทึกโทเค็นหรือวลีรหัสผ่าน",
+      "자동 독서 기록 동기화": "ซิงค์สถานะการอ่านอัตโนมัติ",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "ระหว่างการกู้คืนจะเก็บข้อมูลชั่วคราวที่ไม่เข้ารหัสบนอุปกรณ์นี้"
+    },
+    "tr": {
+      "이 기기 전용 파일명": "Bu cihazın dosya adı",
+      "다른 기기 파일명": "Diğer cihazın dosya adı",
+      "백업 암호화 암호 (필수, 12자 이상)": "Yedek şifreleme parolası (zorunlu, 12+ karakter)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Aynı Dropbox klasöründe her cihaz için farklı bir dosya adı kullanın. Şifreleme zorunlu, en fazla 2 MiB. Kitaplık görünürken her dakika eşitlenir; belirteçler ve parolalar kaydedilmez.",
+      "자동 독서 기록 동기화": "Otomatik okuma durumu eşitlemesi",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Geri yükleme sırasında bu cihazda geçici şifrelenmemiş veriler saklanır."
+    },
+    "uk": {
+      "이 기기 전용 파일명": "Назва файлу цього пристрою",
+      "다른 기기 파일명": "Назва файлу іншого пристрою",
+      "백업 암호화 암호 (필수, 12자 이상)": "Пароль шифрування резервної копії (обов’язковий, 12+ символів)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Використовуйте різні назви файлів для пристроїв в одній папці Dropbox. Шифрування обов’язкове, до 2 MiB. Синхронізація щохвилини, коли бібліотеку видно; токени й паролі не зберігаються.",
+      "자동 독서 기록 동기화": "Автоматична синхронізація стану читання",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Під час відновлення на цьому пристрої зберігаються тимчасові незашифровані дані."
+    },
+    "vi": {
+      "이 기기 전용 파일명": "Tên tệp của thiết bị này",
+      "다른 기기 파일명": "Tên tệp của thiết bị khác",
+      "백업 암호화 암호 (필수, 12자 이상)": "Cụm mật khẩu mã hóa bản sao lưu (bắt buộc, 12+ ký tự)",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Dùng tên tệp khác nhau cho mỗi thiết bị trong cùng thư mục Dropbox. Bắt buộc mã hóa, tối đa 2 MiB. Đồng bộ mỗi phút khi thư viện hiển thị; không lưu mã truy cập và cụm mật khẩu.",
+      "자동 독서 기록 동기화": "Tự động đồng bộ trạng thái đọc",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "Dữ liệu tạm thời không mã hóa được lưu trên thiết bị này trong khi khôi phục."
+    },
+    "zh-cn": {
+      "이 기기 전용 파일명": "此设备专用文件名",
+      "다른 기기 파일명": "其他设备的文件名",
+      "백업 암호화 암호 (필수, 12자 이상)": "备份加密口令（必填，12 字符以上）",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "在同一 Dropbox 文件夹中为每台设备使用不同的文件名。必须加密，最多 2 MiB。书库可见时每分钟同步；不保存令牌和口令。",
+      "자동 독서 기록 동기화": "自动同步阅读状态",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "恢复期间，此设备会存储临时明文数据。"
+    },
+    "zh-tw": {
+      "이 기기 전용 파일명": "此裝置專用檔名",
+      "다른 기기 파일명": "其他裝置的檔名",
+      "백업 암호화 암호 (필수, 12자 이상)": "備份加密密碼（必填，12 字元以上）",
+      "같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "在同一 Dropbox 資料夾中為每台裝置使用不同的檔名。必須加密，最多 2 MiB。書庫可見時每分鐘同步；不儲存權杖與密碼。",
+      "자동 독서 기록 동기화": "自動同步閱讀狀態",
+      "복원 중 임시 평문 데이터가 기기에 저장됩니다.": "還原期間，此裝置會儲存暫時的明文資料。"
+    }
+  }
+}

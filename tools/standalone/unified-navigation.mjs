@@ -23,15 +23,15 @@ export function navigationUnifiedConditions(item){
 export function visibleUnifiedFolder(row,nodes){const parts=unifiedFolder(row);while(parts.length){const key=JSON.stringify(parts);if(nodes.has(key))return key;parts.pop();}return '';}
 export function unifiedFolderTrail(nodes,key){const trail=[],seen=new Set();while(key&&nodes.has(key)&&!seen.has(key)){seen.add(key);const node=nodes.get(key);trail.unshift(node);key=node.parent;}return trail;}
 function scrub(root){for(const el of [root,...root.querySelectorAll('*')])for(const name of [...el.getAttributeNames()])if(/^data-(?:novel-id|folder-key|type|library-)/.test(name)||name==='draggable')el.removeAttribute(name);}
-export function renderUnifiedFileRow(app,row,{source,read,menu:openMenu,favorite,adult=false}){
- const wrapper=document.createElement('div');wrapper.className='standalone-unified-entry library-explorer-novel-entry';wrapper.dataset.unifiedKind=row.kind;wrapper.dataset.unifiedId=row.id;wrapper.setAttribute('role','listitem');
+export function renderUnifiedFileRow(app,row,{source,read,menu:openMenu,favorite,adult=false,mode='explorer'}){
+ const wrapper=document.createElement('div');wrapper.className=mode==='files'?'standalone-unified-entry standalone-unified-tree-file':'standalone-unified-entry library-explorer-novel-entry';wrapper.dataset.unifiedKind=row.kind;wrapper.dataset.unifiedId=row.id;wrapper.setAttribute('role','listitem');
  const model={id:row.readingId||row.id,title:row.title,author:row.author,tags:row.tags,isAdult:adult,extent:row.extent,hasIllustrations:row.hasIllustrations,isComic:row.isComic,sourceExtension:row.sourceExtension,comicExtension:row.comicExtension};
  const line=createNovelItem({state:{...app.state,current:null,bookmarks:[]}},model,{bookmarkCountByNovel:new Map()});scrub(line);
- const open=line.querySelector('.novel-open-btn');open.dataset.unifiedOpen='true';open.addEventListener('click',read);if(row.kind==='remote-index')open.setAttribute('aria-label',row.title+' · '+tr('폴더로 이동','Go to folder'));
+ const open=line.querySelector('.novel-open-btn');if(mode==='files'){const glyph=document.createElement('span');glyph.className='standalone-tree-file-icon';glyph.setAttribute('aria-hidden','true');glyph.textContent='▤';open.prepend(glyph);}open.dataset.unifiedOpen='true';open.addEventListener('click',read);if(row.kind==='remote-index')open.setAttribute('aria-label',row.title+' · '+tr('폴더로 이동','Go to folder'));
  line.querySelectorAll('.library-title-track,.novel-title').forEach(el=>el.dataset.userContent='');
  const menu=line.querySelector('.novel-action-btn');if(openMenu){menu.dataset.unifiedMenu='true';menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',()=>openMenu(menu));}else menu.remove();
  const footer=document.createElement('div');footer.className='standalone-unified-footer';const storage=document.createElement('small');storage.dataset.storageKind=row.kind;labelText(storage,storageLabel(row));footer.append(storage);if(row.hasStoredCopy){const copy=document.createElement('small');copy.dataset.unifiedStoredCopy='true';labelText(copy,'기기 저장본 있음');footer.append(copy);}const name=document.createElement('small');name.textContent=source;name.dataset.userContent='';footer.append(name);for(const key of row.origins||[]){const badge=document.createElement('small');badge.className='standalone-origin-tag';badge.dataset.origin=key;labelText(badge,originName(key),originName(key,true));footer.append(badge);}
- if(favorite){const star=button('즐겨찾기',undefined,()=>favorite(star));star.dataset.unifiedFavorite='true';star.setAttribute('aria-pressed',String(!!row.favorite));footer.append(star);}
+ if(favorite){const star=button('즐겨찾기',undefined,()=>favorite(star));star.className='library-filter-trigger standalone-unified-row-favorite';star.dataset.unifiedFavorite='true';star.setAttribute('aria-pressed',String(!!row.favorite));footer.append(star);}
  if(row.kind==='remote-index'){const note=document.createElement('small');labelText(note,'폴더로 이동');footer.append(note);}
  wrapper.append(line,footer);return wrapper;
 }
@@ -41,8 +41,8 @@ export function createUnifiedScopeTabs(scope){
  for(const [value,ko] of [['all','전체'],['favorites','즐겨찾기'],['recent','최근']]){const tab=button(ko,undefined,()=>{if(scope.value===value)return;scope.value=value;scope.dispatchEvent(new Event('change'));});tab.className='library-scope-tab';tab.dataset.unifiedScopeTab=value;element.append(tab);}
  function sync(){for(const tab of element.children){const selected=tab.dataset.unifiedScopeTab===scope.value;tab.classList.toggle('active',selected);tab.setAttribute('aria-pressed',String(selected));}}sync();return {element,sync};
 }
-export function createUnifiedToolbar({scope,filter,scopeTabs,detail,status,remember,refresh}){
- const controls=document.createElement('div');controls.className='standalone-unified-controls';const actions=document.createElement('div');actions.className='standalone-unified-actions';const reload=button('검색 목록 새로고침','Refresh search list',refresh);reload.className='library-filter-trigger standalone-unified-refresh';actions.append(reload,remember);controls.append(scope,filter,scopeTabs,actions);const toolbar=document.createElement('div');toolbar.className='standalone-unified-toolbar';toolbar.append(controls,detail,status);return toolbar;
+export function createUnifiedToolbar({scope,scopeTabs,detail,status,refresh}){
+ const controls=document.createElement('div');controls.className='standalone-unified-controls';const actions=document.createElement('div');actions.className='standalone-unified-actions';const reload=button('검색 목록 새로고침','Refresh search list',refresh);reload.className='library-filter-trigger standalone-unified-refresh';actions.append(reload);controls.append(scope,scopeTabs,actions);const toolbar=document.createElement('div');toolbar.className='standalone-unified-toolbar';toolbar.append(controls,detail,status);return toolbar;
 }
 // A bounded visible tree, not a recursive DOM of every catalog folder.
 export function planUnifiedFolderTree(nodes,expanded,selected='',page=0,size=100){

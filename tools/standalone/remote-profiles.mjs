@@ -1,6 +1,6 @@
 import {s3BucketUrl,s3KeyPath} from './s3-storage.mjs';
 // Local, opt-in connection metadata. Whitelist fields, never serialize credentials.
-const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','s3','google','onedrive']);
+const UUID=/^[a-f0-9-]{36}$/i,HEX=/^[a-f0-9]{64}$/,PROVIDERS=new Set(['dav-basic','dav-bearer','s3','google','onedrive','dropbox']);
 const key='munloom-remote-profiles-v1';
 export const REMOTE_REGISTERED_LIMIT=100,REMOTE_RECENT_LIMIT=100,REMOTE_ID_LIMIT=REMOTE_REGISTERED_LIMIT+REMOTE_RECENT_LIMIT;
 const partition=rows=>({registered:rows.filter(r=>r.registered===true),recent:rows.filter(r=>r.registered!==true)});
@@ -31,7 +31,7 @@ export function normalizeS3Prefix(value=''){
 }
 export function normalizeProfile(value,origin){
  if(!value||!UUID.test(value.id)||!PROVIDERS.has(value.provider)||!clean(value.label,120)||!value.label.trim()||!clean(value.scope,128))throw Error('Invalid connection profile');
- const cloud=['google','onedrive'].includes(value.provider);let endpoint='',prefix='',region='';
+ const cloud=['google','onedrive','dropbox'].includes(value.provider);let endpoint='',prefix='',region='';
  if(!cloud){const u=normalizeRemoteEndpoint(value.provider,value.endpoint,origin);if(u.protocol!=='https:'||u.origin===origin||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/')||u.href.length>2048)throw Error('Invalid profile endpoint');endpoint=u.href;
  if(value.provider==='s3'){if(!clean(value.prefix,1024)||!clean(value.region,63)||!/^[a-z0-9][a-z0-9-]*$/.test(value.region))throw Error('Invalid S3 profile');prefix=normalizeS3Prefix(value.prefix);region=value.region;}}
  return {id:value.id,provider:value.provider,label:value.label.trim(),scope:value.scope,endpoint,prefix,region};
@@ -39,7 +39,7 @@ export function normalizeProfile(value,origin){
 function normalizeRecent(r,profiles){if(!r||!profiles.some(p=>p.id===r.profileId)||!HEX.test(r.token)||!['range','full'].includes(r.mode)||!clean(r.name,512)||!r.name||!clean(r.key,4096)||!r.key||!Array.isArray(r.trail)||r.trail.length>32||!r.trail.every(k=>clean(k,4096)&&k)||!Number.isSafeInteger(r.at)||r.at<0)throw Error('Invalid recent remote item');
  // DAV keys contain a path, never credentials or query; cloud IDs and S3 keys
  // are opaque names and are never used directly as a network URL by reopen.
- const p=profiles.find(p=>p.id===r.profileId);if(p.provider.startsWith('dav-'))for(const k of [...r.trail,r.key]){const u=new URL(k);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.origin!==new URL(p.endpoint).origin||!u.pathname.startsWith(new URL(p.endpoint).pathname))throw Error('Invalid recent path');}
+ const p=profiles.find(p=>p.id===r.profileId);if(p.provider==='dropbox'&&![...r.trail,r.key].every(k=>/^id:[A-Za-z0-9_-]{1,508}$/.test(k)))throw Error('Invalid Dropbox reference');if(p.provider.startsWith('dav-'))for(const k of [...r.trail,r.key]){const u=new URL(k);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.origin!==new URL(p.endpoint).origin||!u.pathname.startsWith(new URL(p.endpoint).pathname))throw Error('Invalid recent path');}
  return {profileId:r.profileId,token:r.token,mode:r.mode,name:r.name,key:r.key,trail:[...r.trail],at:r.at,...(r.registered===true?{registered:true}:{})};}
 export function createProfileStore({storage=localStorage,origin=location.origin,base=new URL('.',location.href).pathname}={}){
  const storageKey=key+':'+base;

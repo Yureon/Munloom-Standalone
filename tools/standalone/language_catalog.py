@@ -155,6 +155,10 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(copy106['locales'])!=set(legacy) or any(set(row)!=set(copy106['source']) for row in copy106['locales'].values()) or any(english.get(k)!=v for k,v in copy106['source'].items()):raise ValueError('stage106 copy labels mismatch')
  download123=json.loads((HERE/'stage123-labels.json').read_text())
  if set(download123['locales'])!=set(legacy) or any(set(row)!=set(download123['source']) for row in download123['locales'].values()) or any(english.get(k)!=v for k,v in download123['source'].items()):raise ValueError('stage123 download labels mismatch')
+ cloud131=json.loads((HERE/'stage131-labels.json').read_text())
+ if set(cloud131['locales'])!=set(legacy) or any(set(row)!=set(cloud131['source']) for row in cloud131['locales'].values()) or any(english.get(k)!=v for k,v in cloud131['source'].items()):raise ValueError('stage131 cloud labels mismatch')
+ cloud132=json.loads((HERE/'stage132-labels.json').read_text())
+ if set(cloud132['locales'])!=set(legacy) or any(set(row)!=set(cloud132['source']) for row in cloud132['locales'].values()) or any(english.get(k)!=v for k,v in cloud132['source'].items()):raise ValueError('stage132 Dropbox labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -265,6 +269,14 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value
   for ko,value in download123['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in cloud131['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in cloud132['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value

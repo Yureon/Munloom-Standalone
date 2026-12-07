@@ -97,8 +97,8 @@ class Polling(unittest.TestCase):
         self.assertNotIn(".fill('Stage10 Remote Fixture')",s)
     def test_unified_search_uses_single_source_entry(self):
         source=pathlib.Path(__file__).with_name('browser-smoke.py').read_text()
-        self.assertIn("source_select.select_option('ordinary')",source)
-        self.assertIn("source_select.select_option('all')",source)
+        self.assertIn("select_source(page,'ordinary')",source)
+        self.assertIn("select_source(page,'all')",source)
         self.assertNotIn("search.locator(':scope > summary')",source)
         self.assertNotIn("menu_action(page,'search')",source)
         self.assertNotIn("search.locator('[data-unified-filter]')",source)
@@ -256,6 +256,6 @@ class TextEntry(unittest.TestCase):
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
         trusted=[n for n in calls if isinstance(n.func,ast.Name) and n.func.id=='enter_text']
-        self.assertEqual(len(trusted),18)
+        self.assertEqual(len(trusted),23)
 
 if __name__=='__main__': unittest.main()
