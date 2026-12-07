@@ -526,6 +526,29 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .local-import-dialog .standalone-import-source-hidden{display:none!important}
 .standalone-import-source-tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.standalone-import-source-tabs>button{min-height:44px;flex:1 1 100px;overflow-wrap:anywhere}
 
+/* Compact import: three primary local actions; secondary operations stay in
+   the existing collapsed advanced disclosure. Icons are local, decorative
+   CSS masks, so the language runtime can replace button text safely. */
+.local-import-dialog .standalone-import-advanced:not([open])>:not(summary){display:none!important}
+.local-import-dialog .standalone-import-advanced[open]{display:grid;gap:10px}
+.local-import-dialog .standalone-import-advanced>button{width:100%;text-align:start}
+.local-import-dialog .standalone-provider-list{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px}
+.local-import-dialog .standalone-provider-list>button{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:start;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog .standalone-provider-list>button::before{content:"";flex:none;width:24px;height:24px;background:currentColor;mask:var(--provider-icon) center/contain no-repeat;-webkit-mask:var(--provider-icon) center/contain no-repeat}
+.local-import-dialog .standalone-provider-list>[data-standalone-remote-library]{--provider-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M3 6h7l2 3h9v11H3z M3 6V4h8l2 2h6'/%3E%3C/svg%3E")}
+.local-import-dialog .standalone-provider-list>[data-standalone-import-provider=google]{--provider-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3h6l8 14-3 5H4l-3-5zm3 5-5 9h10z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.local-import-dialog .standalone-provider-list>[data-standalone-import-provider=onedrive]{--provider-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 20a5 5 0 0 1-1-10 7 7 0 0 1 13-1 6 6 0 0 1 0 11z'/%3E%3C/svg%3E")}
+.local-import-dialog .standalone-provider-list>[data-standalone-import-provider=dav-basic]{--provider-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' d='M3 4h18v7H3z M3 13h18v7H3z M6 7.5h1 M6 16.5h1 M11 7.5h7 M11 16.5h7'/%3E%3C/svg%3E")}
+.local-import-dialog .standalone-provider-list>[data-standalone-import-provider=s3]{--provider-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M3 5v14c0 4 18 4 18 0V5 M3 12c0 4 18 4 18 0'/%3E%3C/svg%3E")}
+@media(max-width:480px){.local-import-dialog .local-import-drop .local-import-actions>button{flex:1 1 100%}}
+/* The connection form is its own clipped scrolling surface. No scrolling
+   content can pass through the padding above a sticky header. */
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=connection][open]{display:flex;flex-direction:column;gap:10px;overflow:hidden;max-height:calc(100dvh - 2 * max(14px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));isolation:isolate}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=connection]>.standalone-management-header{position:static;flex:none;z-index:auto;margin:0;padding:0 0 10px;background:var(--bg2)}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=connection]>[data-remote-view=connection]:not([hidden]){display:grid;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px 4px 8px;align-content:start}
+.standalone-remote-library[data-remote-state=connection]>[data-remote-status]{flex:none;max-height:3.6em;overflow:auto;margin:0}
+.standalone-remote-library[data-remote-state=connection]>.standalone-remote-actions{position:static;flex:none}
+
 /* Stage 118: connected remote explorer. Keep the connection form compact;
    the connected view owns a large, independently scrolling file pane. */
 .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse][open]{

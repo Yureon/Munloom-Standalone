@@ -237,12 +237,18 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert importer.locator('.local-import-drop').is_hidden() and importer.locator('[data-standalone-remote-library]').is_visible()
             source_tabs.locator('[data-import-source=all]').click()
             assert importer.locator('[data-standalone-temporary]').is_visible()
+            assert importer.locator('.local-import-drop .local-import-actions > button:visible').count()==(3 if importer.locator('#local-add-folder').is_visible() else 2)
+            assert importer.locator('#standalone-quick-read-btn').is_hidden()
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
             assert importer.locator('[data-standalone-remote-library]').is_visible()
             assert page.locator('[data-standalone-import-actions]').count()==1
             # One real registration block moves between native import and source management.
             registration=page.locator('[data-standalone-registration-actions]')
             assert registration.count()==1
             assert importer.locator('[data-standalone-registration-actions]').count()==1
+            assert registration.is_hidden()
+            advanced.locator('summary').click()
             page.evaluate('window.__stage72Registration=document.querySelector("[data-standalone-registration-actions]")')
             if importer.locator('[data-standalone-link-file]').count():
                 # Simulate only cancellation of the OS picker, not persistence.
@@ -998,11 +1004,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Stage 15: common import dialog and recent reconnect shortcut.
             importer=open_import(page)
             assert importer.locator('#local-files').count()==1
-            assert importer.locator('#standalone-quick-read-btn').is_visible()
+            assert importer.locator('#standalone-quick-read-btn').is_hidden()
             assert importer.locator('[data-standalone-import-provider]').count()==4
             importer.locator('[data-standalone-import-provider=google]').click()
             direct_cloud=page.locator('.standalone-remote-library[open]');direct_cloud.wait_for(timeout=15000)
             assert direct_cloud.locator('form select').first.input_value()=='google'
+            assert direct_cloud.evaluate('d=>{const h=d.querySelector(":scope > header"),c=d.querySelector("[data-remote-view=connection]");const a=h.getBoundingClientRect();c.scrollTop=c.scrollHeight;const b=h.getBoundingClientRect();return getComputedStyle(d).overflowY==="hidden"&&getComputedStyle(c).overflowY==="auto"&&Math.abs(a.top-b.top)<1&&c.getBoundingClientRect().top>=b.bottom-1}')
             direct_cloud.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();direct_cloud.wait_for(state='detached',timeout=15000)
             assert page.locator('#standalone-import-and-read').count()==1
             importer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
