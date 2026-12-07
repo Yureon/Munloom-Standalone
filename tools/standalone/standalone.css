@@ -682,3 +682,40 @@ body[data-client-profile="library"] .standalone-unified-file-results[data-unifie
  grid-column:2!important;grid-row:3!important;display:flex!important;flex-wrap:wrap;align-items:center;
  justify-content:flex-start;min-width:0;width:100%;max-width:100%;box-sizing:border-box;
 }
+
+/* Stage 132 Fix4: compact shelf actions and two import source tabs. */
+body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:not([hidden]){
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px 10px!important;
+ width:100%;min-width:0;max-width:100%;margin:0;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-controls{
+ display:flex!important;flex:0 1 auto!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;
+ width:auto!important;max-width:100%!important;min-width:0;margin:0;gap:6px 10px!important;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-controls>.standalone-unified-scope-tabs{
+ flex:0 1 300px!important;width:300px!important;max-width:300px!important;min-width:0;margin:0!important;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-controls>.standalone-unified-actions{
+ display:flex!important;flex:0 0 auto!important;width:auto!important;max-width:100%;min-width:0;align-items:center;justify-content:flex-start!important;gap:6px!important;margin:0!important;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-actions>.standalone-unified-refresh{
+ flex:0 1 auto!important;width:auto!important;max-width:100%;min-height:36px;white-space:normal;overflow-wrap:anywhere;margin:0!important;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-filters{
+ flex:0 0 auto!important;width:auto!important;max-width:100%;min-width:0;margin:0!important;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-filters>summary{min-height:36px;margin:0!important}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-status{
+ flex:0 1 auto!important;width:auto!important;max-width:100%;margin:0 0 0 auto!important;text-align:end;overflow-wrap:anywhere;
+}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>:is(.standalone-unified-active-filters,.standalone-unified-bulk){flex:1 1 100%;min-width:0;max-width:100%}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-filters[open]:has(>.standalone-unified-filter-body:not([hidden])):not(:has(dialog[open])){flex:1 1 100%!important;order:2}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar [hidden]{display:none!important}
+@media(max-width:700px){
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-controls{flex:1 1 100%!important;flex-wrap:wrap!important}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-controls>.standalone-unified-scope-tabs{flex:1 1 145px!important;width:auto!important}
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-controls .standalone-unified-refresh,
+ body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-toolbar>.standalone-unified-filters>summary{min-height:44px}
+}
+body[data-client-profile="library"] .local-import-dialog .standalone-import-source-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin:0;min-width:0}
+.local-import-dialog .standalone-import-source-tabs>button{width:100%;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}

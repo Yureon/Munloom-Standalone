@@ -201,6 +201,11 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert abs(geometry['left']-native_geometry['left'])<=2 and abs(geometry['width']-native_geometry['width'])<=2,(width,height,kind,native_geometry,geometry)
                     assert geometry['height']>80 and not geometry['overflow'] and 0<geometry['scopeWidth']<=301 and geometry['insideHeader'],(width,height,kind,geometry)
                     assert geometry['filterLeft']>=geometry['toolbarLeft']-1 and geometry['filterRight']<=geometry['toolbarLeft']+geometry['toolbarWidth']+1,(width,height,kind,geometry)
+                    if width>=820:
+                        boxes=page.locator('.sb-header .standalone-unified-toolbar').evaluate('''el=>{const r=s=>{const n=el.querySelector(s),b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};return [r('.standalone-unified-scope-tabs'),r('.standalone-unified-refresh'),r('.standalone-unified-filters>summary'),r('.standalone-unified-status')];}''')
+                        assert boxes[0]['width']<=301 and all(b['width']>0 and b['height']>0 for b in boxes[:3]),(width,kind,boxes)
+                        boxes=boxes if boxes[3]['width']>0 and boxes[3]['height']>0 else boxes[:3]
+                        assert max(b['y'] for b in boxes)<min(b['bottom'] for b in boxes) and all(a['right']<=b['x']+2 for a,b in zip(boxes,boxes[1:])),(width,kind,boxes)
                     assert page.locator('.sb-header [data-unified-scope]').is_hidden()
                     assert page.locator('.sb-header [data-unified-scope-tab=all]').get_attribute('aria-pressed')=='true'
                     geometry_cases.append({'viewport':[width,height],'kind':kind,'width':geometry['width']})
@@ -236,17 +241,20 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             advanced.locator('summary').click();assert advanced.locator('select').is_visible()
             advanced.locator('summary').click();assert advanced.locator('select').is_hidden()
             source_tabs=importer.locator('[data-standalone-source-tabs]')
-            source_tabs.locator('[data-import-source=device]').click()
+            assert source_tabs.locator('button').evaluate_all('nodes=>nodes.map(n=>n.dataset.importSource)')==['device','remote']
+            assert source_tabs.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
             assert importer.locator('.local-import-drop').is_visible() and importer.locator('[data-standalone-remote-library]').is_hidden()
             source_tabs.locator('[data-import-source=remote]').click()
             assert importer.locator('.local-import-drop').is_hidden() and importer.locator('[data-standalone-remote-library]').is_visible()
-            source_tabs.locator('[data-import-source=all]').click()
+            assert source_tabs.locator('[data-import-source=remote]').get_attribute('aria-pressed')=='true'
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
+            source_tabs.locator('[data-import-source=device]').click()
             assert importer.locator('[data-standalone-temporary]').is_visible()
             assert importer.locator('.local-import-drop .local-import-actions > button:visible').count()==(3 if importer.locator('#local-add-folder').is_visible() else 2)
             assert importer.locator('#standalone-quick-read-btn').is_hidden()
-            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
-            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
-            assert importer.locator('[data-standalone-remote-library]').is_visible()
+            assert importer.locator('[data-standalone-remote-library]').is_hidden()
+            assert source_tabs.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
             assert page.locator('[data-standalone-import-actions]').count()==1
             # One real registration block moves between native import and source management.
             registration=page.locator('[data-standalone-registration-actions]')
@@ -1064,6 +1072,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})
             # Stage 15: common import dialog and recent reconnect shortcut.
             importer=open_import(page)
+            assert importer.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
+            importer.locator('[data-import-source=remote]').click()
             assert importer.locator('#local-files').count()==1
             assert importer.locator('#standalone-quick-read-btn').is_hidden()
             assert importer.locator('[data-standalone-import-provider]').count()==5
