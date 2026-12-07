@@ -2,6 +2,7 @@ import {cloudRequestOptions as options,validCloudId as validId,validCloudToken a
 // Explicit, manual create-new and read-by-ID cloud adapters. No update/delete.
 import {readBoundedBlob} from './remote-crypto.mjs';
 import {dropboxContentHash,validDropboxId as dropboxId,validDropboxHash as hex} from './dropbox-protocol.mjs';
+import {boxBackupTransfer} from './box-snapshot.mjs';
 import {uploadCloudSession} from './cloud-upload.mjs';
 export const CLOUD_MAX_BYTES=64*1024**2;
 const google='https://www.googleapis.com',graph='https://graph.microsoft.com/v1.0';
@@ -36,7 +37,8 @@ async function dropboxBackupTransfer({method,token,id,body,signal,kind},fetcher)
  verifyDropboxBackup(meta,{name,suffix,maxBytes});if(meta.size!==body.size||meta.content_hash!==hash||meta.path_lower!=='/'+name.toLowerCase())throw Error('Dropbox backup upload identity mismatch');signal?.throwIfAborted();return meta.id;
 }
 export async function cloudTransfer({provider,method,token,id='',body,signal,kind='portable'},fetcher){
- if(!['portable','reading'].includes(kind)||kind==='reading'&&provider!=='dropbox'||!['GET','PUT'].includes(method)||!validToken(token))throw Error('Invalid cloud backup request');
+ if(!['portable','reading'].includes(kind)||kind==='reading'&&!['dropbox','box'].includes(provider)||!['GET','PUT'].includes(method)||!validToken(token))throw Error('Invalid cloud backup request');
+ if(provider==='box')return boxBackupTransfer({method,token,id,body,signal,kind},fetcher);
  if(provider==='dropbox')return dropboxBackupTransfer({method,token,id,body,signal,kind},fetcher);
  if(!['google','onedrive'].includes(provider)||!['GET','PUT'].includes(method)||!validToken(token)||method==='GET'&&(body||!validId(id))||method==='PUT'&&(id||!(body instanceof Blob)||body.size<=0||body.size>CLOUD_MAX_BYTES))throw Error('Invalid cloud backup request');
  const request=(url,init)=>{signal?.throwIfAborted();return fetcher(url,{...options,...init,signal});};

@@ -1,0 +1,76 @@
+{
+  "source": {
+    "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Use a different filename for each device in the same Dropbox / Box folder. Encryption required, up to 2 MiB. Sync every minute while the shelf is visible; tokens and passphrases are not saved."
+  },
+  "locales": {
+    "ar": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "استخدم اسم ملف مختلفًا لكل جهاز في مجلد Dropbox / Box نفسه. التشفير إلزامي، بحد أقصى 2 MiB. تتم المزامنة كل دقيقة أثناء ظهور المكتبة؛ لا تُحفظ الرموز أو عبارات المرور."
+    },
+    "cs": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Pro každé zařízení použijte jiný název souboru ve stejné složce Dropbox / Box. Šifrování je povinné, nejvýše 2 MiB. Synchronizace probíhá každou minutu při zobrazené knihovně; tokeny ani hesla se neukládají."
+    },
+    "de": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Verwenden Sie für jedes Gerät einen anderen Dateinamen im selben Dropbox / Box-Ordner. Verschlüsselung erforderlich, bis zu 2 MiB. Synchronisierung jede Minute bei sichtbarer Bibliothek; Token und Passphrasen werden nicht gespeichert."
+    },
+    "el": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Χρησιμοποιήστε διαφορετικό όνομα αρχείου για κάθε συσκευή στον ίδιο φάκελο Dropbox / Box. Απαιτείται κρυπτογράφηση, έως 2 MiB. Συγχρονισμός κάθε λεπτό όσο εμφανίζεται η βιβλιοθήκη· τα διακριτικά και οι κωδικές φράσεις δεν αποθηκεύονται."
+    },
+    "es": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Usa un nombre de archivo distinto por dispositivo en la misma carpeta de Dropbox / Box. Cifrado obligatorio, hasta 2 MiB. Sincronización cada minuto mientras la biblioteca esté visible; no se guardan tokens ni frases de cifrado."
+    },
+    "fr": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Utilisez un nom de fichier distinct par appareil dans le même dossier Dropbox / Box. Chiffrement obligatoire, jusqu’à 2 MiB. Synchronisation chaque minute lorsque la bibliothèque est visible ; jetons et phrases secrètes ne sont pas enregistrés."
+    },
+    "hi": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "उसी Dropbox / Box फ़ोल्डर में हर डिवाइस के लिए अलग फ़ाइल नाम रखें। एन्क्रिप्शन अनिवार्य है, अधिकतम 2 MiB। लाइब्रेरी दिखने पर हर मिनट सिंक होता है; टोकन और पासफ़्रेज़ सहेजे नहीं जाते।"
+    },
+    "id": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gunakan nama file berbeda untuk setiap perangkat di folder Dropbox / Box yang sama. Enkripsi wajib, hingga 2 MiB. Sinkronisasi setiap menit saat pustaka terlihat; token dan frasa sandi tidak disimpan."
+    },
+    "it": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Usa un nome file diverso per ogni dispositivo nella stessa cartella Dropbox / Box. Cifratura obbligatoria, fino a 2 MiB. Sincronizzazione ogni minuto mentre la libreria è visibile; token e passphrase non vengono salvati."
+    },
+    "ja": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "同じ Dropbox / Box フォルダーで端末ごとに異なるファイル名を使用してください。暗号化必須、最大 2 MiB。書庫表示中は毎分同期し、トークンとパスフレーズは保存しません。"
+    },
+    "ms": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gunakan nama fail berbeza untuk setiap peranti dalam folder Dropbox / Box yang sama. Penyulitan wajib, sehingga 2 MiB. Segerak setiap minit ketika pustaka kelihatan; token dan frasa laluan tidak disimpan."
+    },
+    "nl": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Gebruik voor elk apparaat een andere bestandsnaam in dezelfde Dropbox / Box-map. Versleuteling verplicht, tot 2 MiB. Synchronisatie elke minuut wanneer de bibliotheek zichtbaar is; tokens en wachtzinnen worden niet opgeslagen."
+    },
+    "pl": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Użyj innej nazwy pliku dla każdego urządzenia w tym samym folderze Dropbox / Box. Szyfrowanie obowiązkowe, do 2 MiB. Synchronizacja co minutę, gdy biblioteka jest widoczna; tokeny i hasła nie są zapisywane."
+    },
+    "pt-br": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Use um nome de arquivo diferente para cada dispositivo na mesma pasta do Dropbox / Box. Criptografia obrigatória, até 2 MiB. Sincronização a cada minuto enquanto a biblioteca estiver visível; tokens e frases secretas não são salvos."
+    },
+    "ro": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Utilizați nume diferite de fișier pentru fiecare dispozitiv în același dosar Dropbox / Box. Criptare obligatorie, până la 2 MiB. Sincronizare în fiecare minut când biblioteca este vizibilă; tokenurile și frazele secrete nu sunt salvate."
+    },
+    "ru": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Используйте разные имена файлов для устройств в одной папке Dropbox / Box. Шифрование обязательно, до 2 MiB. Синхронизация каждую минуту при отображении библиотеки; токены и пароли не сохраняются."
+    },
+    "sv": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Använd olika filnamn för varje enhet i samma Dropbox / Box-mapp. Kryptering krävs, upp till 2 MiB. Synkronisering varje minut medan biblioteket visas; token och lösenfraser sparas inte."
+    },
+    "th": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "ใช้ชื่อไฟล์ต่างกันสำหรับแต่ละอุปกรณ์ในโฟลเดอร์ Dropbox / Box เดียวกัน ต้องเข้ารหัส สูงสุด 2 MiB ซิงค์ทุกนาทีขณะที่คลังหนังสือแสดงอยู่ โดยไม่บันทึกโทเค็นหรือวลีรหัสผ่าน"
+    },
+    "tr": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Aynı Dropbox / Box klasöründe her cihaz için farklı bir dosya adı kullanın. Şifreleme zorunlu, en fazla 2 MiB. Kitaplık görünürken her dakika eşitlenir; belirteçler ve parolalar kaydedilmez."
+    },
+    "uk": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Використовуйте різні назви файлів для пристроїв в одній папці Dropbox / Box. Шифрування обов’язкове, до 2 MiB. Синхронізація щохвилини, коли бібліотеку видно; токени й паролі не зберігаються."
+    },
+    "vi": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "Dùng tên tệp khác nhau cho mỗi thiết bị trong cùng thư mục Dropbox / Box. Bắt buộc mã hóa, tối đa 2 MiB. Đồng bộ mỗi phút khi thư viện hiển thị; không lưu mã truy cập và cụm mật khẩu."
+    },
+    "zh-cn": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "在同一 Dropbox / Box 文件夹中为每台设备使用不同的文件名。必须加密，最多 2 MiB。书库可见时每分钟同步；不保存令牌和口令。"
+    },
+    "zh-tw": {
+      "같은 Dropbox / Box 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.": "在同一 Dropbox / Box 資料夾中為每台裝置使用不同的檔名。必須加密，最多 2 MiB。書庫可見時每分鐘同步；不儲存權杖與密碼。"
+    }
+  }
+}
