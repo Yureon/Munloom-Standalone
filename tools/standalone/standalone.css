@@ -650,3 +650,6 @@ body[data-client-profile="library"] .sb-header #library-scope-tabs{width:min(100
 
 .standalone-unified-filters .standalone-unified-filter-body>p{grid-column:1/-1;margin:0}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters{flex:1 0 100%}
+
+/* Stage 132 Fix2: shared filter badge display must respect hidden. */
+.sb-header [data-unified-filter-count][hidden]{display:none!important}
