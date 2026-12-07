@@ -8,7 +8,7 @@ import {sortSources,sourcePage,SOURCE_PAGE_SIZE} from './shelf-tools.mjs';
 import {cacheSetting,enableTextCache,disableTextCache,maintainRemoteTextStorage} from './text-cache.mjs';
 import {standaloneLabel} from './labels.mjs';
 import {t,currentSiteLanguage,setSiteLanguageText,setSiteLanguageAttribute} from './scripts/rebuild/features/settings/site-language-runtime.mjs';
-import {newToken,isDirectSource,sourceLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission,readLinkedFileForSession} from './source-store.mjs';
+import {newToken,isDirectSource,sourceLimit,rangeSourceLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission,readLinkedFileForSession} from './source-store.mjs';
 import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
 import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity} from './scripts/rebuild/local/storage-capacity.mjs';
 export const tr=(ko,en)=>{const lang=currentSiteLanguage();if(lang==='ko')return ko;const key=ko.trim(),translated=t(key,lang),value=translated!==key?translated:standaloneLabel(key,lang)||en.trim();return (ko.match(/^\s*/)?.[0]||'')+value+(ko.match(/\s*$/)?.[0]||'');};
@@ -44,7 +44,7 @@ export function checkpointTemporaryReader(app){
 export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false,expectedHash='',onRecover=null}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
- if(file.size>sourceLimit(file.name))throw Error('Direct file size limit');
+ if(file.size>(file.kind==='remote-range'?rangeSourceLimit(file.name):sourceLimit(file.name)))throw Error('Direct file size limit');
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
  if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');

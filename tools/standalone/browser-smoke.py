@@ -858,6 +858,37 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.evaluate('window.__stage34Closed')==1
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
             print(json.dumps({'phase':'stage34-remote-dialog','browser':args.browser,'fixtureOnly':True,'credentialsCleared':True}),flush=True)
+            # Stage 118: real DOMParser and local explorer pagination.
+            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary,parseDavList}=await import(base+'remote-library.mjs');const endpoint='https://fixture.invalid/large/',origin=location.origin;const row=(name,size,folder=false)=>`<D:response><D:href>/large/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;const wrap=rows=>`<D:multistatus xmlns:D="DAV:">${rows.join('')}</D:multistatus>`;const large=wrap([row('',0,true),...Array.from({length:12510},(_,i)=>row('long-filename-'+String(i).padStart(5,'0')+'-'.repeat(80)+'.txt',1))]);if(new TextEncoder().encode(large).length<=4*1024**2)throw Error('large XML fixture too small');const testSession=createRemoteLibrary({provider:'dav',endpoint,origin},async()=>new Response(large,{status:207}));try{if((await testSession.list()).entries.length!==12510)throw Error('large XML listing lost entries');}finally{testSession.close();}const xml=wrap([row('',0,true),row('folder/',0,true),...Array.from({length:321},(_,i)=>row('Book-'+String(i).padStart(3,'0')+'.txt',1)),row('Large.cbz',268435456)]);const host=document.createElement('div');host.id='stage118-remote-fixture';document.body.append(host);window.__stage118ListCalls=0;installRemoteLibrary(host,{}, {createSession:async config=>createRemoteLibrary({...config,origin},async (_url,init)=>{if(init.method!=='PROPFIND')throw Error('unexpected download');window.__stage118ListCalls++;return new Response(xml,{status:207});})});}""",base)
+            page.locator('#stage118-remote-fixture button').click()
+            explorer=page.locator('.standalone-remote-library[open]')
+            enter_text(explorer.locator('[data-remote-endpoint]'),'https://fixture.invalid/large/')
+            page.once('dialog',lambda d:d.accept())
+            explorer.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
+            wait_condition(page,'document.querySelector(".standalone-remote-library")?.dataset.remoteState === "browse"',timeout=15000)
+            rows=explorer.locator('.standalone-remote-file-row')
+            assert rows.count()==160
+            assert rows.first.get_attribute('data-remote-entry')=='folder'
+            explorer.locator('[data-remote-batch-check]').first.check()
+            explorer.locator('[data-remote-local-next]').click()
+            assert rows.count()==160
+            explorer.locator('[data-remote-local-prev]').click()
+            assert explorer.locator('[data-remote-batch-check]').first.is_checked()
+            assert page.evaluate('window.__stage118ListCalls')==1
+            enter_text(explorer.locator('input[type=search]'),'Large.cbz')
+            assert rows.count()==1 and rows.first.get_attribute('data-remote-range-only')=='true'
+            rows.first.locator('[data-remote-entry-menu]').click()
+            assert explorer.locator('[data-unified-action=range]').is_visible()
+            assert explorer.locator('[data-unified-action=open]').count()==0 and explorer.locator('[data-unified-action=copy]').count()==0
+            page.keyboard.press('Escape')
+            enter_text(explorer.locator('input[type=search]'),'')
+            assert rows.count()==160
+            assert explorer.locator('.standalone-folder-list').evaluate('el=>el.clientHeight>100 && el.scrollHeight>el.clientHeight')
+            explorer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            explorer.wait_for(state='detached',timeout=10000)
+            page.evaluate('document.querySelector("#stage118-remote-fixture").remove();delete window.__stage118ListCalls')
+            print(json.dumps({'phase':'stage118-remote-explorer','browser':args.browser,'realXmlRows':12510,'localPageSize':160,'noExtraList':True,'rangeOnlyAction':True}),flush=True)
+
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage90-cloud-reauth','browser':args.browser,**cloud_recovery_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,

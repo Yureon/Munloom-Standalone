@@ -543,3 +543,53 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 
 .local-import-dialog .standalone-import-source-hidden{display:none!important}
 .standalone-import-source-tabs{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.standalone-import-source-tabs>button{min-height:44px;flex:1 1 100px;overflow-wrap:anywhere}
+
+/* Stage 118: connected remote explorer. Keep the connection form compact;
+   the connected view owns a large, independently scrolling file pane. */
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse][open]{
+ width:min(74rem,calc(100vw - 28px));height:min(90dvh,calc(100dvh - 28px));
+ display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:14px;
+}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse]>.standalone-management-header{position:static;flex:none;margin:0;padding:0 0 8px}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse]>[data-remote-view=browse]:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:6px;overflow:hidden}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-connection-info{padding:0;border:0;border-radius:0;font-size:.78rem;line-height:1.3;flex:none;max-height:2.6em;overflow:auto}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-path{border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:7px 10px;font-size:.85rem;line-height:1.35;max-height:3.5em;overflow:auto;flex:none;overflow-wrap:anywhere}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-nav{flex:none;gap:4px}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-nav button{flex:0 1 auto;min-height:40px;padding:5px 9px;font-size:.82rem}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;flex:none;max-height:25dvh;overflow:auto}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-search>details{grid-column:1/-1;margin:0;padding:2px 8px;border-radius:8px;font-size:.82rem}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-search>button{min-height:40px;font-size:.82rem;padding:5px 9px}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] [data-remote-view=browse]>.standalone-folder-list:not([hidden]){display:block;flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:0;padding:0 6px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row{display:grid;grid-template-columns:24px minmax(0,1fr) 88px auto;gap:6px;padding:2px 0;min-height:44px;align-items:center;box-sizing:border-box}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row:last-child{border-bottom:0}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-batch-check]{grid-column:1;grid-row:1;margin:auto}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-name{grid-column:2;grid-row:1;min-width:0;max-width:100%;font-size:.9rem;font-weight:500;line-height:1.35;text-align:start;white-space:normal;overflow-wrap:anywhere;padding:6px 4px;min-height:40px;border:0;background:transparent;color:var(--text)}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-file-name:is(button):hover{background:var(--bg3)}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-size{grid-column:3;grid-row:1;font-size:.75rem;font-weight:400;text-align:end;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-entry-menu]{grid-column:4;grid-row:1;min-height:44px}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-folder-copy]{grid-column:3/5;grid-row:1;justify-self:end;font-size:.8rem;padding:5px 8px}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-reason{grid-column:2/5;grid-row:2;font-weight:400;font-size:.75rem;color:var(--text2);padding:0 4px 4px;line-height:1.3}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-pages{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-pages button{font-size:.8rem;min-height:40px;padding:4px 10px}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-batch{flex:none;margin:0;padding:4px 8px;font-size:.8rem;gap:4px}
+.standalone-remote-library[data-remote-state=browse] .standalone-remote-batch button{min-height:40px;padding:5px 8px;font-size:.8rem}
+.standalone-remote-library[data-remote-state=browse]>[role=status]{flex:none;max-height:3em;overflow:auto;font-size:.78rem;line-height:1.3}
+.standalone-remote-library[data-remote-state=browse]>.standalone-remote-actions{position:static;flex:none;padding:0}
+.standalone-remote-library[data-remote-state=browse] [data-remote-action-open]>.standalone-remote-pages{display:none!important}
+.standalone-remote-library[data-remote-state=browse] .standalone-source-action-view:not([hidden]){flex:1 1 0;min-height:0;overflow:auto}
+@media(max-width:600px){
+ .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse][open]{width:calc(100vw - 16px);max-width:calc(100vw - 2 * max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)));height:calc(100dvh - 16px);max-height:calc(100dvh - 2 * max(8px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));padding:9px;gap:5px}
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-nav button{min-height:44px;flex:1 1 auto}
+ .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row{grid-template-columns:22px minmax(0,1fr) 44px;gap:3px 4px}
+ .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-name{grid-column:2;min-height:44px}
+ .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-size{grid-column:2;grid-row:2;text-align:start;padding:0 4px 4px}
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-entry-menu]{grid-column:3;grid-row:1/3}
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-folder-copy]{grid-column:2/4;grid-row:2;justify-self:end;font-size:.72rem}
+ .local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>.standalone-remote-file-reason{grid-column:2/4;grid-row:3}
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-pages button{min-height:44px}
+}
+@media(max-height:500px){.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse][open]{overflow:auto}.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse]>[data-remote-view=browse]:not([hidden]){flex:1 0 auto;min-height:260px}.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] [data-remote-view=browse]>.standalone-folder-list:not([hidden]){min-height:140px;max-height:48dvh}}
+@media(max-width:600px){
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row[data-remote-entry=folder]{grid-template-columns:22px minmax(0,1fr) auto}
+ .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-folder-copy]{grid-column:3;grid-row:1;max-width:7em;min-height:44px}
+}

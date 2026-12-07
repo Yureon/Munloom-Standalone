@@ -12,6 +12,10 @@ export const isDirectTxt=name=>/\.te?xt$/i.test(name||'');
 export const isDirectSource=name=>/\.(?:te?xt|epub|cbz|zip)$/i.test(name||'');
 export const ARCHIVE_LIMIT=128*1024**2;
 export const sourceLimit=name=>isDirectTxt(name)?DIRECT_LIMIT:ARCHIVE_LIMIT;
+// Range-only archive reads do not allocate the complete compressed file.
+// Keep the raw TXT and illustrated-TXT internal parser budgets unchanged.
+export const RANGE_ARCHIVE_LIMIT=1024**3;
+export const rangeSourceLimit=name=>isRangeComic(name)||isRangeEpub(name)||isRangeIllustrated(name)?RANGE_ARCHIVE_LIMIT:sourceLimit(name);
 // A picker File may belong to the parent iframe realm. Blob.stream() can
 // deliver a foreign Uint8Array (WebKit), which the strict SHA kernel rejects.
 // Materialize bounded slices as views in this realm; keep raw-byte hashing.
@@ -135,7 +139,7 @@ export async function removeSource(record){
  if(record.kind==='opfs')try{await (await vault()).removeEntry(vaultName(record));}catch(e){if(e.name!=='NotFoundError')throw Error('Catalog entry removed; OPFS cleanup failed. The original import is unaffected.',{cause:e});}
 }
 export async function parseRemoteComic(file,token,{signal}={}){
- nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeComic(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote comic source');
+ nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeComic(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>rangeSourceLimit(file.name))throw Error('Invalid remote comic source');
  // This hash-shaped value is a revision identity, NOT a digest of unread bytes.
  const {openLocalComic,localComicContent}=await import('./scripts/rebuild/local/cbz-import.mjs');
  const id='local-'+token,imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip,dimensionRevision:token});
@@ -144,7 +148,7 @@ export async function parseRemoteComic(file,token,{signal}={}){
 }
 // Text and illustrated ZIP preserve the exact local parser and UTF-16 offsets.
 export async function parseRemoteSource(file,token,{signal,onProgress,progressive=false}={}){
- nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeSource(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid remote source');
+ nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeSource(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>rangeSourceLimit(file.name))throw Error('Invalid remote source');
  if(isRangeComic(file.name))return parseRemoteComic(file,token,{signal});
  const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:0,addedAt:0,metadataVersion:0,storageMode:'standalone-remote-range'};
  if(isRangeText(file.name)){
