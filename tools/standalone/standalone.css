@@ -130,9 +130,6 @@ html[data-standalone-provisional] :is(#menu-btn,#offline-ready-btn,#bookmark-btn
 @media(max-width:480px){.standalone-workspace-head {padding:12px 14px}}
 
 /* Match the common search field and lock control, not the old standalone panel. */
-.library-search-wrap:has(>.standalone-source-select){display:flex;align-items:center;gap:6px;min-width:0}
-.library-search-wrap:has(>.standalone-source-select)>:is(#search,.standalone-main-query){flex:1 1 0;min-width:0;width:auto;box-sizing:border-box}
-.library-search-wrap>.standalone-source-select{flex:0 1 clamp(92px,35%,180px);width:clamp(92px,35%,180px);min-width:92px;max-width:min(42%,180px);min-height:44px;box-sizing:border-box;padding:0 8px;border:1px solid var(--border,#8885);border-radius:10px;background:var(--surface,var(--bg,#fff));color:var(--text,#222);font:inherit;font-size:.8rem;text-overflow:ellipsis}
 .standalone-source-select:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
 .standalone-main-query[hidden]{display:none!important}
 .standalone-import-extras .standalone-quick-actions button {flex:1 1 10rem;min-width:0;white-space:normal}
@@ -227,7 +224,6 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 /* Use common filter trigger/commit controls; keep the combined shelf's
    source-qualified folder selector outside the native mutation handlers. */
 .standalone-unified-filters{margin:.4rem 0;min-width:0}
-.standalone-unified-filters>summary{min-height:40px;max-width:100%;width:max-content;cursor:pointer;box-sizing:border-box}
 .standalone-unified-filter-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.6rem;border:1px solid var(--border,#8885);border-radius:10px;min-width:0}
 .standalone-unified-filter-body>label{display:grid;gap:4px;min-width:0;font-size:.8rem}
 .standalone-unified-filter-body :is(input,select){box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:40px;background:var(--surface,var(--bg));color:var(--text);border:1px solid var(--border,#8885);border-radius:8px;padding:6px;font:inherit}
@@ -279,8 +275,6 @@ body[data-standalone-main-active]:has(.standalone-main-shelf[data-unified-view]:
 .standalone-smart-pins .library-smart-shelf-tab{grid-column:auto;min-height:44px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading" "search" "view" "pins" "status"!important}
 @media(min-width:641px){body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading" "search view" "pins pins" "status status"!important}}
-.standalone-remember-shelf{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;font-size:.8rem;cursor:pointer}
-.standalone-remember-shelf input{width:auto;min-width:18px;min-height:18px;flex:none}
 
 /* Stage 68: match the native fluid workspace instead of centering an old
    1180px dialog layout inside a full-width shelf. Own safe-area gutters. */
@@ -296,10 +290,7 @@ body[data-client-profile="library"][data-standalone-main-active] #library-view-t
 .standalone-unified-controls [data-unified-scope][hidden]{display:none!important}
 .standalone-unified-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px 12px;flex-wrap:wrap;min-width:0}
 .standalone-unified-controls .standalone-unified-refresh{min-height:36px;border-radius:999px;font-weight:600}
-.standalone-unified-toolbar .standalone-unified-filters{grid-area:filter;margin:0;min-width:0}
 .standalone-unified-toolbar .standalone-unified-status{grid-area:status;margin:0;max-width:100%;overflow-wrap:anywhere;text-align:end;font-size:12px;justify-self:end}
-.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls" "status status" "filter filter"}
-.standalone-unified-toolbar .standalone-unified-filter-body{margin-top:8px;background:var(--surface);max-width:100%;box-sizing:border-box}
 .standalone-main-shelf .standalone-unified-policy{margin:0 0 10px;box-sizing:border-box}
 .standalone-main-shelf .standalone-unified-results{margin-top:0;min-width:0;box-sizing:border-box}
 .standalone-unified-folder-tree .standalone-tree-row{display:flex;align-items:center;gap:4px;min-width:0}
@@ -320,17 +311,11 @@ body[data-client-profile="library"][data-standalone-main-active] .standalone-uni
  body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto!important;grid-template-areas:"heading heading heading" "search view status"!important}
  body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading heading" "search view status" "pins pins pins"!important}
  .standalone-unified-toolbar{grid-template-columns:minmax(0,1fr) auto minmax(0,auto);grid-template-areas:"controls filter status"}
- .standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls status" "filter filter filter"}
 }
 
 /* Keep the filter trigger and status within the same content gutter even when
    native compact-header state is still set from the ordinary shelf. */
 body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{display:flex!important}
-.standalone-unified-toolbar .standalone-unified-filters>summary{list-style:none;margin:0}
-.standalone-unified-toolbar .standalone-unified-filters>summary::-webkit-details-marker{display:none}
-.standalone-unified-toolbar .standalone-unified-filters>p{margin:8px 0 0;padding-inline:4px}
-.standalone-unified-toolbar .standalone-unified-filters:not([open])>p{display:none}
-.standalone-unified-toolbar .standalone-unified-filter-body .library-filter-commit-actions{position:static}
 .standalone-unified-folder-tree .standalone-tree-row .library-explorer-nav-item{box-sizing:border-box;max-width:none;padding-inline-start:calc(8px + var(--explorer-depth,0) * 10px);grid-template-columns:22px minmax(0,1fr) auto}
 
 /* Smart-shelf editing stays inside the common manager. Keep actions compact
@@ -451,14 +436,11 @@ body[data-client-profile="library"] .sb-header>.standalone-unified-toolbar[hidde
 body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"heading" "search" "view" "unified" "status"!important}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading" "search" "view" "unified" "pins" "status"!important}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar{grid-area:unified;margin:0;width:100%;max-width:100%;box-sizing:border-box;min-width:0;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"controls controls" "filter status";gap:6px 10px}
-body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls" "status status" "filter filter"}
 @media(min-width:701px){
  body[data-client-profile="library"][data-standalone-main-active] .sb-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;grid-template-areas:"heading heading" "search view" "unified unified" "status status"!important}
  body[data-client-profile="library"][data-standalone-main-active] .sb-header:has(.standalone-smart-pins:not([hidden])){grid-template-areas:"heading heading" "search view" "unified unified" "pins pins" "status status"!important}
  body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"controls filter status"}
- body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:has(.standalone-unified-filters[open]){grid-template-areas:"controls controls status" "filter filter filter"}
 }
-body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-filter-body{max-height:min(36dvh,360px);overflow:auto;overscroll-behavior:contain}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-scope-tabs{width:100%;max-width:none}
 .standalone-unified-empty>.library-shelf-retry-btn{width:auto;max-width:100%;min-width:min(12rem,100%);min-height:44px;margin:4px 0 0;white-space:normal;overflow-wrap:anywhere}
 /* Shared management-dialog rhythm. Use gap on real layout containers rather
@@ -610,3 +592,37 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .standalone-remote-library>[data-remote-download-checkpoint]{position:static;flex:none;justify-content:space-between;border-top:1px solid var(--border);gap:6px;font-size:.8rem;min-width:0}
 .standalone-remote-library>[data-remote-download-checkpoint]>span{flex:1 1 12rem;min-width:0;max-height:3em;overflow:auto;overflow-wrap:anywhere}
 .standalone-remote-library>[data-remote-download-checkpoint][hidden]{display:none!important}
+
+/* Stage 126: compact unified shelf chrome; filtering is a modal, not header content. */
+body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-controls{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:6px 10px;min-width:0}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-scope-tabs{width:min(100%,300px);max-width:300px;flex:0 1 300px;grid-template-columns:repeat(3,minmax(0,1fr));}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-status{margin-inline-start:auto;min-width:0}
+.standalone-unified-toolbar>.standalone-unified-filter-trigger{flex:0 0 auto;min-height:40px}
+body[data-client-profile="library"] .sb-header #library-scope-tabs{width:min(100%,300px);max-width:300px;justify-self:start}
+.standalone-unified-filters.local-import-dialog{width:min(560px,calc(100% - 24px));max-width:560px;max-height:min(86dvh,760px);margin:auto;padding:16px;box-sizing:border-box;overflow:hidden;overscroll-behavior:contain;color:var(--text);background:var(--surface,var(--bg));border:1px solid var(--border);border-radius:16px}
+.standalone-unified-filters.local-import-dialog[open]{display:flex!important;flex-direction:column;gap:12px}
+.standalone-unified-filters::backdrop{background:rgba(0,0,0,.5)}
+.standalone-unified-filters>.library-filter-panel-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.standalone-unified-filters>.standalone-unified-source-field{display:grid;gap:6px;flex:none;min-width:0;color:var(--text2);font-size:.85rem}
+.standalone-unified-filters .standalone-source-select{width:100%;max-width:100%;min-height:44px;padding:8px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}
+.standalone-unified-filters>.standalone-unified-filter-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px;max-height:none}
+.standalone-unified-filters>.library-filter-commit-actions{display:flex;position:static;flex:none;margin:0;padding:10px 0 0;border-top:1px solid var(--border);background:transparent}
+.standalone-unified-filters .standalone-unified-filter-body>p{font-size:.8rem;color:var(--text2);overflow-wrap:anywhere}
+.standalone-unified-bulk[hidden]{display:none!important}
+.standalone-main-shelf .standalone-unified-bulk:not([hidden]){padding:8px 0;margin-bottom:8px;border-bottom:1px solid var(--border)}
+.standalone-unified-file-results .standalone-unified-row-favorite{appearance:none;min-height:36px;min-width:44px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface,var(--bg));color:var(--text2);font:600 .78rem/1.2 var(--font-ui,system-ui);cursor:pointer}
+.standalone-unified-file-results .standalone-unified-row-favorite[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.standalone-unified-row-favorite:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.standalone-unified-tree-file{position:relative;min-width:0;border-inline-start:1px solid var(--border);padding-inline-start:14px;margin-inline-start:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px}
+.standalone-unified-tree-file::before{content:"";position:absolute;inset-inline-start:0;top:26px;width:12px;border-top:1px solid var(--border);pointer-events:none}
+.standalone-unified-file-results .standalone-unified-tree-file .novel-item{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px;min-height:48px;padding-block:5px}
+.standalone-unified-tree-file .novel-open-btn{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:3px 8px;text-align:start}
+.standalone-tree-file-icon{grid-row:1/4;align-self:start;color:var(--text3);font-size:1rem}
+.standalone-unified-tree-file .novel-title-line,.standalone-unified-tree-file .novel-meta,.standalone-unified-tree-file .progress-bar{grid-column:2;min-width:0}
+.standalone-unified-file-results .standalone-unified-tree-file .standalone-unified-footer{padding:4px 0;justify-content:flex-end;max-width:220px}
+.standalone-unified-tree-file>.standalone-unified-select{grid-column:1/-1}
+@media(max-width:700px){.standalone-unified-tree-file{grid-template-columns:minmax(0,1fr);gap:0;margin-inline-start:4px;padding-inline-start:10px}.standalone-unified-file-results .standalone-unified-tree-file .standalone-unified-footer{justify-content:flex-start;max-width:none;padding-inline-start:38px}.standalone-unified-file-results .standalone-unified-row-favorite{min-height:44px}.standalone-unified-filters.local-import-dialog{padding:12px;max-height:90dvh}}
+
+.standalone-unified-filters .standalone-unified-filter-body>p{grid-column:1/-1;margin:0}
+body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters{flex:1 0 100%}

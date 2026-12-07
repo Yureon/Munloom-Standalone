@@ -166,6 +166,8 @@ export function installStandaloneLibrary(app){
     add('recent','최근 독서 및 이어 읽기','Recent reading & resume',()=>openWorkspace('recent',trigger));
     add('backup','백업 및 기기 동기화','Backups & device sync',()=>openWorkspace('backup',trigger));
     add('jobs','작업 관리','Job management',()=>openWorkspace('jobs',trigger));
+    add('search-source','검색 대상','Search source',()=>app.standaloneOpenUnifiedFilters?.(trigger));
+    if(app.standaloneUnifiedViewMode?.()){add('selection','선택',undefined,()=>app.standaloneToggleUnifiedSelection?.());add('trash','휴지통 열기',undefined,()=>app.standaloneOpenUnifiedTrash?.());add('remember','검색 결과 다시 열기',undefined,()=>app.standaloneToggleRememberShelf?.());list.lastElementChild.setAttribute('aria-pressed',String(app.standaloneRemembersShelf?.()===true));}
     menuStatus=document.createElement('p');menuStatus.className='standalone-menu-status';menuStatus.setAttribute('role','status');menuStatus.textContent=offline.textContent;list.append(menuStatus);
   }
   app.standaloneInstallDataActions=root=>{

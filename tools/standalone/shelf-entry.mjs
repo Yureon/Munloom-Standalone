@@ -8,7 +8,7 @@ export function mountShelfEntry({initialSource='ordinary',app,unified,nativeList
  const mainShelf=document.createElement('section');mainShelf.className='standalone-main-shelf';mainShelf.dataset.standaloneMainShelf='true';mainShelf.id='standalone-main-shelf';mainShelf.hidden=true;
  nativeList.after(mainShelf);mainShelf.append(section);section.open=false;
  filter.classList.add('standalone-source-select');filter.dataset.standaloneSourceSelect='true';filter.value='ordinary';filter.setAttribute('aria-controls',nativeList.id);
- input.classList.add('standalone-main-query');input.hidden=true;searchWrap.append(input,filter);
+ input.classList.add('standalone-main-query');input.hidden=true;searchWrap.append(input);
  let active=false,source='ordinary';
  const busy=()=>!!(app.state?.libraryBulkSelectionMode||app.state?.libraryBulkSelectionBusy||bulkBar&&!bulkBar.hidden);
  // The visible bar drives disabled state. The live state guard below also
@@ -40,7 +40,7 @@ export function mountShelfEntry({initialSource='ordinary',app,unified,nativeList
  // pre-smart-shelf value as an input to the next search.
  app.standaloneSelectSource=next=>select(next);
  app.standaloneSyncSource=()=>{if(active&&filter.value!=='ordinary')source=filter.value;};
- filter.addEventListener('change',()=>select(filter.value));
+ filter.addEventListener('change',()=>{if(select(filter.value))app.standaloneCloseUnifiedFilters?.();});
  window.addEventListener('pagehide',event=>{if(!event.persisted)observer.disconnect();});
  const remembered=unified.readNavigation?.();if(remembered)select(remembered.conditions.kind,remembered);else if(initialSource!=='ordinary')select(initialSource);
  return {mainShelf,filter,select,get active(){return active;}};
