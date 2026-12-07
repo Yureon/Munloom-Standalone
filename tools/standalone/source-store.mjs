@@ -382,8 +382,12 @@ export async function downloadCheckpointStatus(){if(!supportsDiskText())return n
 export async function discardDownloadCheckpoint(){if(!supportsDiskText())throw Error('Persistent downloads unavailable');return lockManager().request(DOWNLOAD_LOCK,{mode:'exclusive',ifAvailable:true},async lock=>{if(!lock)throw Error('Download in use in another tab');await removeDownload(await downloadRoot());});}
 export async function saveResumableRemoteOpfs(active,entry,{signal,onProgress=()=>{},onVerify=()=>{}}={}){
  if(!supportsDiskText()||typeof active?.checkpointIdentity!=='function'||typeof active?.streamTo!=='function'||!isDirectSource(entry?.name)||entry.name.length>1024||!Number.isSafeInteger(entry.size)||entry.size<=0||entry.size>remoteReadLimit(entry.name))throw Error('Persistent download unavailable');
- return lockManager().request(DOWNLOAD_LOCK,{mode:'exclusive',ifAvailable:true,...(signal?{signal}:{})},async lock=>{
-  if(!lock)throw Error('Download in use in another tab');signal?.throwIfAborted();const identity=await active.checkpointIdentity(entry,{signal});signal?.throwIfAborted();if(!tokenPattern.test(identity))throw Error('Invalid remote download identity');
+ // Web Locks forbids combining ifAvailable with signal. Try immediately,
+ // check cancellation on both sides of lock acquisition, and keep passing
+ // the signal to the actual transfer/verification work. Never wait in line.
+ signal?.throwIfAborted();
+ return lockManager().request(DOWNLOAD_LOCK,{mode:'exclusive',ifAvailable:true},async lock=>{
+  signal?.throwIfAborted();if(!lock)throw Error('Download in use in another tab');const identity=await active.checkpointIdentity(entry,{signal});signal?.throwIfAborted();if(!tokenPattern.test(identity))throw Error('Invalid remote download identity');
   const root=await downloadRoot();let dir=await downloadDir(root),m,owned=false;
   try{
    if(dir){m=await downloadMeta(dir);if(m.identity!==identity||m.name!==entry.name||m.size!==entry.size)throw Error('A different download is retained; resume that file or discard it first');owned=true;}

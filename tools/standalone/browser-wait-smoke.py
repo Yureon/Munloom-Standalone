@@ -242,7 +242,7 @@ class TextEntry(unittest.TestCase):
 
     def test_remote_status_selectors_are_scoped(self):
         here=pathlib.Path(__file__).resolve().parent
-        for name,count in [('browser-smoke.py',1),('browser_device_fixture.py',3)]:
+        for name,count in [('browser-smoke.py',1),('browser_device_fixture.py',4)]:
             tree=ast.parse((here/name).read_text())
             selectors=[n.args[0].value for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='locator' and n.args and isinstance(n.args[0],ast.Constant)]
             self.assertNotIn('[role=status]',selectors,name)

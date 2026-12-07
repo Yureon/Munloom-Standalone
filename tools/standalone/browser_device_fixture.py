@@ -165,7 +165,13 @@ def persistent_download_fixture(page, base):
         dialog.wait_for(state='detached')
     try:
         open_dialog();connect();start()
-        wait_condition(page,'document.querySelector("[data-remote-transfer-progress]")?.value===4194304',timeout=30000)
+        # Detect an early failure rather than waiting until timeout and losing
+        # the connection status when the finally block closes the dialog.
+        try:
+            wait_condition(page,'document.querySelector("[data-remote-transfer-progress]")?.value===4194304 || document.querySelector(".standalone-remote-library[open][data-remote-busy=false]")!==null',timeout=30000)
+            assert dialog.locator('[data-remote-transfer-progress]').evaluate('p=>!p.hidden && p.value===4194304')
+        except (AssertionError, TimeoutError) as exc:
+            raise AssertionError('Persistent download did not commit first chunk: '+dialog.locator('[data-remote-status]').inner_text()) from exc
         dialog.locator('[data-remote-download-pause]').click()
         checkpoint=dialog.locator('[data-remote-download-checkpoint]')
         checkpoint.wait_for(timeout=30000)
