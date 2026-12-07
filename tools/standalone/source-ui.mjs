@@ -8,9 +8,9 @@ import {sortSources,sourcePage,SOURCE_PAGE_SIZE} from './shelf-tools.mjs';
 import {cacheSetting,enableTextCache,disableTextCache,maintainRemoteTextStorage} from './text-cache.mjs';
 import {standaloneLabel} from './labels.mjs';
 import {t,currentSiteLanguage,setSiteLanguageText,setSiteLanguageAttribute} from './scripts/rebuild/features/settings/site-language-runtime.mjs';
-import {newToken,isDirectSource,sourceLimit,rangeSourceLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission,readLinkedFileForSession} from './source-store.mjs';
+import {newToken,isDirectSource,sourceLimit,remoteReadLimit,listSources,registerLinked,registerFolder,registerOpfs,removeSource,sourceFile,permission,readLinkedFileForSession,maintainSourceStaging,summarizeOpfsSources} from './source-store.mjs';
 import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
-import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity} from './scripts/rebuild/local/storage-capacity.mjs';
+import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity,formatLocalStorageBytes} from './scripts/rebuild/local/storage-capacity.mjs';
 export const tr=(ko,en)=>{const lang=currentSiteLanguage();if(lang==='ko')return ko;const key=ko.trim(),translated=t(key,lang),value=translated!==key?translated:standaloneLabel(key,lang)||en.trim();return (ko.match(/^\s*/)?.[0]||'')+value+(ko.match(/\s*$/)?.[0]||'');};
 // Retain the Korean source in the common runtime so an already-mounted
 // control can be translated again when the user changes language or the
@@ -44,7 +44,7 @@ export function checkpointTemporaryReader(app){
 export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosition=false,expectedHash='',onRecover=null}={}){
  if(!isDirectSource(file?.name))throw Error('Unsupported reading file');
  if(document.querySelector('.standalone-temporary'))throw Error('Close the current reader first');
- if(file.size>(file.kind==='remote-range'?rangeSourceLimit(file.name):sourceLimit(file.name)))throw Error('Direct file size limit');
+ if(file.size>(file.kind==='remote-range'?remoteReadLimit(file.name):sourceLimit(file.name)))throw Error('Direct file size limit');
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
  if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
  const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');
@@ -333,9 +333,9 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
  let cacheEpoch=0;const cacheRefresh=async()=>{const mine=++cacheEpoch;try{const v=await maintainRemoteTextStorage();if(mine!==cacheEpoch)return;cacheToggle.checked=!!cacheSetting();if(!v){cacheStatus.textContent='—';return;}cacheStatus.textContent=`TXT: ${v.count} · ${(v.bytes/1024**2).toFixed(2)} MiB / 64 MiB · ${tr('전송 재개용 원본','Raw download checkpoint')}: ${(v.checkpointBytes/1024**2).toFixed(2)} MiB / 32 MiB`;}catch{if(mine===cacheEpoch)labelText(cacheStatus,'캐시 용량 확인 불가','Cache size unavailable');}};
  cacheToggle.onchange=()=>{if(busy||gate.busy){cacheToggle.checked=!!cacheSetting();return;}void run(async()=>{if(cacheToggle.checked){if(!confirm(tr('원격 소설 본문을 이 기기에 평문으로 보관할까요? 최대 64 MiB, 4개 작품 및 전송 재개용 원본 최대 32 MiB. 연결 인증은 계속 필요합니다.','Store remote novel text in plaintext on this device? Up to 64 MiB and 4 books plus one raw download checkpoint up to 32 MiB. Remote authentication is still required.'))){cacheToggle.checked=false;return;}enableTextCache();}else{disableTextCache();}await cacheRefresh();});};
  const cacheControls=document.createElement('section');cacheControls.className='local-import-section standalone-cache-controls';cacheControls.append(cacheLabel,button('원격 본문 캐시 비우기','Clear remote text cache',()=>void run(async()=>{disableTextCache();cacheToggle.checked=false;await cacheRefresh();})),cacheStatus);section.append(cacheControls);
- const capacity=document.createElement('p'),count=document.createElement('p'),paging=document.createElement('div');count.setAttribute('role','status');paging.className='standalone-source-paging';
+ const capacity=document.createElement('p'),opfsUsage=document.createElement('p'),count=document.createElement('p'),paging=document.createElement('div');opfsUsage.dataset.sourceOpfsUsage='true';count.setAttribute('role','status');paging.className='standalone-source-paging';
  const previous=button('이전','Previous',()=>{offset-=SOURCE_PAGE_SIZE;render();}),next=button('다음','Next',()=>{offset+=SOURCE_PAGE_SIZE;render();});paging.append(previous,next);paging.hidden=true;
- section.append(button('저장소 영속성 요청','Request persistent storage',()=>run(async()=>{const r=await requestLocalPersistence();status.textContent=r.granted?tr('영속성 허용됨','Persistence granted'):tr('영속성 미허용 또는 미지원','Persistence unavailable or declined');})),capacity,search,button('목록 새로고침','Refresh list',()=>void app.standaloneRefreshSources()),count,list,paging,actionView,status);
+ section.append(button('저장소 영속성 요청','Request persistent storage',()=>run(async()=>{const r=await requestLocalPersistence();status.textContent=r.granted?tr('영속성 허용됨','Persistence granted'):tr('영속성 미허용 또는 미지원','Persistence unavailable or declined');})),capacity,opfsUsage,search,button('목록 새로고침','Refresh list',()=>void app.standaloneRefreshSources()),count,list,paging,actionView,status);
  function render(){
   closeAction({restore:false});if(!active()||!rows)return;
   const found=sourcePage(rows,search.value,{offset});offset=found.offset;
@@ -351,12 +351,12 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
  async function refresh(){
   closeAction();if(!active())return;
   clearTimeout(searchTimer);const epoch=++refreshEpoch;loading=true;syncMenus();const capacityRead=localStorageCapacity().catch(()=>({}));let snapshot;try{snapshot=await listSources();}catch(error){if(epoch===refreshEpoch&&active()){rows=null;list.replaceChildren();count.textContent='';paging.hidden=true;}throw error;}finally{if(epoch===refreshEpoch){loading=false;syncMenus();}}if(epoch!==refreshEpoch||!active())return;
-  rows=sortSources(snapshot);render();
+  rows=sortSources(snapshot);render();const usage=summarizeOpfsSources(snapshot);opfsUsage.textContent=`OPFS: ${usage.count} · ${formatLocalStorageBytes(usage.bytes)}${usage.unknown?` + ? (${usage.unknown})`:""}`;
   const c=await capacityRead,f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!active())return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
  }
  search.addEventListener('input',()=>{closeAction({restore:false});clearTimeout(searchTimer);offset=0;searchTimer=setTimeout(render,120);});
  app.standaloneRefreshSources=()=>refresh().catch(e=>{if(section.open)status.textContent=String(e.message||e);});app.standaloneOpenTemporary=openTemporary;
- section.addEventListener('toggle',()=>{visit++;closeAction({restore:false});if(active()){void app.standaloneRefreshSources();void cacheRefresh();}else{refreshEpoch++;loading=false;clearTimeout(searchTimer);rows=null;offset=0;list.replaceChildren();count.textContent='';paging.hidden=true;}});
+ section.addEventListener('toggle',()=>{visit++;closeAction({restore:false});if(active()){void app.standaloneRefreshSources();void cacheRefresh();void maintainSourceStaging().then(r=>{if(r.removed&&active())void app.standaloneRefreshSources();}).catch(()=>{});}else{refreshEpoch++;loading=false;clearTimeout(searchTimer);rows=null;offset=0;list.replaceChildren();count.textContent='';paging.hidden=true;}});
  window.addEventListener('storage',event=>{if((event.key==='munloom-remote-text-cache-v1'||event.key===null)&&active())void cacheRefresh();});
  window.addEventListener('munloom-source-change',()=>{sourceRevision++;closeAction();if(active()&&!busy&&!gate.busy)void app.standaloneRefreshSources();});
  panel.append(section);

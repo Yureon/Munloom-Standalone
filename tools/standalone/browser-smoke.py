@@ -3,7 +3,7 @@
 import argparse, json, pathlib, tempfile, threading, io, zipfile, struct, zlib, re, socket
 from functools import partial
 from browser_wait import wait_condition, enter_text, click_reader_back, wait_stable_reader_position
-from browser_device_fixture import device_fixture, cloud_recovery_fixture
+from browser_device_fixture import device_fixture, cloud_recovery_fixture, persistent_download_fixture
 from browser_google_fixture import SDK_NAME, GOOGLE_REGISTERED_READY, prepare_google_fixture_site, unexpected_requests
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -859,7 +859,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
             print(json.dumps({'phase':'stage34-remote-dialog','browser':args.browser,'fixtureOnly':True,'credentialsCleared':True}),flush=True)
             # Stage 118: real DOMParser and local explorer pagination.
-            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary,parseDavList}=await import(base+'remote-library.mjs');const endpoint='https://fixture.invalid/large/',origin=location.origin;const row=(name,size,folder=false)=>`<D:response><D:href>/large/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;const wrap=rows=>`<D:multistatus xmlns:D="DAV:">${rows.join('')}</D:multistatus>`;const large=wrap([row('',0,true),...Array.from({length:12510},(_,i)=>row('long-filename-'+String(i).padStart(5,'0')+'-'.repeat(80)+'.txt',1))]);if(new TextEncoder().encode(large).length<=4*1024**2)throw Error('large XML fixture too small');const testSession=createRemoteLibrary({provider:'dav',endpoint,origin},async()=>new Response(large,{status:207}));try{if((await testSession.list()).entries.length!==12510)throw Error('large XML listing lost entries');}finally{testSession.close();}const xml=wrap([row('',0,true),row('folder/',0,true),...Array.from({length:321},(_,i)=>row('Book-'+String(i).padStart(3,'0')+'.txt',1)),row('Large.cbz',268435456)]);const host=document.createElement('div');host.id='stage118-remote-fixture';document.body.append(host);window.__stage118ListCalls=0;installRemoteLibrary(host,{}, {createSession:async config=>createRemoteLibrary({...config,origin},async (_url,init)=>{if(init.method!=='PROPFIND')throw Error('unexpected download');window.__stage118ListCalls++;return new Response(xml,{status:207});})});}""",base)
+            page.evaluate("""async base=>{const {installRemoteLibrary}=await import(base+'remote-library-ui.mjs'),{createRemoteLibrary,parseDavList}=await import(base+'remote-library.mjs');const endpoint='https://fixture.invalid/large/',origin=location.origin;const row=(name,size,folder=false)=>`<D:response><D:href>/large/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;const wrap=rows=>`<D:multistatus xmlns:D="DAV:">${rows.join('')}</D:multistatus>`;const large=wrap([row('',0,true),...Array.from({length:12510},(_,i)=>row('long-filename-'+String(i).padStart(5,'0')+'-'.repeat(80)+'.txt',1))]);if(new TextEncoder().encode(large).length<=4*1024**2)throw Error('large XML fixture too small');const testSession=createRemoteLibrary({provider:'dav',endpoint,origin},async()=>new Response(large,{status:207}));try{if((await testSession.list()).entries.length!==12510)throw Error('large XML listing lost entries');}finally{testSession.close();}const xml=wrap([row('',0,true),row('folder/',0,true),...Array.from({length:321},(_,i)=>row('Book-'+String(i).padStart(3,'0')+'.txt',1)),row('Large.cbz',268435456)]);const host=document.createElement('div');host.id='stage118-remote-fixture';document.body.append(host);window.__stage118ListCalls=0;window.__stage118Virtual=false;installRemoteLibrary(host,{}, {createSession:async config=>createRemoteLibrary({...config,origin},async (_url,init)=>{if(init.method!=='PROPFIND')throw Error('unexpected download');window.__stage118ListCalls++;return new Response(window.__stage118Virtual?large:xml,{status:207});})});}""",base)
             page.locator('#stage118-remote-fixture button').click()
             explorer=page.locator('.standalone-remote-library[open]')
             enter_text(explorer.locator('[data-remote-endpoint]'),'https://fixture.invalid/large/')
@@ -879,16 +879,98 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert rows.count()==1 and rows.first.get_attribute('data-remote-range-only')=='true'
             rows.first.locator('[data-remote-entry-menu]').click()
             assert explorer.locator('[data-unified-action=range]').is_visible()
-            assert explorer.locator('[data-unified-action=open]').count()==0 and explorer.locator('[data-unified-action=copy]').count()==0
+            assert explorer.locator('[data-unified-action=open]').count()==0
+            assert explorer.locator('[data-unified-action=register]').is_visible()
+            disk_supported=page.evaluate("typeof navigator.storage?.getDirectory==='function' && typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function'")
+            assert explorer.locator('[data-unified-action=copy]').count()==int(disk_supported)
+            assert explorer.locator('[data-unified-action=disk-save]').count()==int(disk_supported)
             page.keyboard.press('Escape')
             enter_text(explorer.locator('input[type=search]'),'')
             assert rows.count()==160
             assert explorer.locator('.standalone-folder-list').evaluate('el=>el.clientHeight>100 && el.scrollHeight>el.clientHeight')
             explorer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
             explorer.wait_for(state='detached',timeout=10000)
-            page.evaluate('document.querySelector("#stage118-remote-fixture").remove();delete window.__stage118ListCalls')
+            # Stage 122: continuous virtual explorer, real browser geometry.
+            page.evaluate('window.__stage118Virtual=true')
+            page.locator('#stage118-remote-fixture button').click()
+            explorer=page.locator('.standalone-remote-library[open]')
+            enter_text(explorer.locator('[data-remote-endpoint]'),'https://fixture.invalid/large/')
+            page.once('dialog',lambda d:d.accept())
+            explorer.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).click()
+            wait_condition(page,'document.querySelector(".standalone-remote-library[open]")?.dataset.remoteState === "browse" && document.querySelector(".standalone-remote-library[open]")?.dataset.remoteBusy === "false"',timeout=20000)
+            virtual_list=explorer.locator('.standalone-folder-list[data-remote-virtual=true]')
+            virtual_list.wait_for(timeout=10000)
+            assert 0<virtual_list.locator('[data-remote-row-index]').count()<=160
+            virtual_list.evaluate('el=>{el.scrollTop=el.scrollHeight}')
+            last=virtual_list.locator('[data-remote-row-index="12509"]')
+            last.wait_for(timeout=10000)
+            assert 0<virtual_list.locator('[data-remote-row-index]').count()<=160
+            last.locator('[data-remote-batch-check]').check()
+            virtual_list.evaluate('el=>{el.scrollTop=0}')
+            virtual_list.locator('[data-remote-row-index="0"]').wait_for(timeout=10000)
+            virtual_list.evaluate('el=>{el.scrollTop=el.scrollHeight}')
+            last.wait_for(timeout=10000)
+            assert last.locator('[data-remote-batch-check]').is_checked()
+            enter_text(explorer.locator('input[type=search]'),'long-filename-12509')
+            assert explorer.locator('.standalone-remote-file-row').count()==1
+            assert virtual_list.count()==0 and page.evaluate('window.__stage118ListCalls')==2
+            explorer.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click()
+            explorer.wait_for(state='detached',timeout=10000)
+            page.evaluate('document.querySelector("#stage118-remote-fixture").remove();delete window.__stage118ListCalls;delete window.__stage118Virtual')
+            print(json.dumps({'phase':'stage122-virtual-explorer','browser':args.browser,'lastRow':12509,'boundedRows':True,'selectionPreserved':True,'noExtraList':True}),flush=True)
             print(json.dumps({'phase':'stage118-remote-explorer','browser':args.browser,'realXmlRows':12510,'localPageSize':160,'noExtraList':True,'rangeOnlyAction':True}),flush=True)
 
+            # Stage 119: exercise the actual writable OPFS and native importer when available.
+            # Use a small unique CBZ; the Node fixture covers the 129 MiB transfer.
+            disk_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsRemoteDisk())return {supported:false};
+              const {createRemoteLibrary}=await import(base+'remote-library.mjs'),{importRemoteDiskCopy}=await import(base+'remote-library-ui.mjs'),{writeStoredZip}=await import(base+'scripts/rebuild/local/txt-zip.mjs'),storage=await import(base+'scripts/rebuild/local/library-store.mjs');
+              const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII='),c=>c.charCodeAt(0)),parts=[];await writeStoredZip([{name:'stage119-fixture-'+crypto.randomUUID()+'.png',buffer:png}],v=>parts.push(v));const payload=new Blob(parts),endpoint='https://fixture.invalid/disk/';
+              const row=(name,size,folder=false)=>`<D:response><D:href>/disk/${name}</D:href><D:propstat><D:prop><D:resourcetype>${folder?'<D:collection/>':''}</D:resourcetype><D:getcontentlength>${size}</D:getcontentlength><D:getetag>&quot;v1&quot;</D:getetag></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>`;
+              const xml=`<D:multistatus xmlns:D="DAV:">${row('',0,true)}${row('stage119.cbz',payload.size)}</D:multistatus>`;
+              const session=createRemoteLibrary({provider:'dav',endpoint,origin:location.origin},async (_url,init)=>init.method==='PROPFIND'?new Response(xml,{status:207}):new Response(payload,{status:200,headers:{etag:'"v1"','content-length':String(payload.size)}}));
+              const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('munloom-standalone-vault-v1',{create:true});const names=async()=>{const out=[];for await(const [name] of vault.entries())out.push(name);return out.sort().join(',');};const before=await names();let record,book;
+              try{const {entries:[entry]}=await session.list();record=await source.saveRemoteOpfs(session,entry);const saved=await source.sourceFile(record);if(saved.size!==payload.size||await source.hashBlob(saved)!==await source.hashBlob(payload))throw Error('OPFS payload mismatch');await source.removeSource(record);record=null;
+                const abort=new AbortController();let cancelled=false;try{await source.withRemoteDiskFile(session,entry,()=>{throw Error('cancelled transfer consumed');},{signal:abort.signal,onProgress:n=>{if(n>0)abort.abort();}});}catch(e){if(e.name!=='AbortError')throw e;cancelled=true;}if(!cancelled||await names()!==before)throw Error('staging cleanup failed');
+                const imported=await importRemoteDiskCopy(session,entry,{origin:'webdav'});if(imported.duplicate)throw Error('unexpected fixture duplicate');book=imported.book;const committed=await storage.getLocalBookRecord(book.id);if(!committed?.isComic||!committed.importOrigins?.includes('webdav')||await names()!==before)throw Error('ordinary disk copy mismatch');return {supported:true,opfsSaved:true,cancelled:true,ordinaryCopied:true,stagingRemoved:true};
+              }finally{session.close();if(record)await source.removeSource(record);if(book)await storage.deleteLocalBook(book.id);}
+            }""",base)
+            print(json.dumps({'phase':'stage119-remote-disk','browser':args.browser,**disk_result}),flush=True)
+
+            # Stage 120: real Web Locks + OPFS handles; simulate an interrupted
+            # write without terminating the browser or touching existing sources.
+            recovery_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsRemoteDisk()||typeof navigator.locks?.request!=='function')return {supported:false};
+              const root=await navigator.storage.getDirectory(),vault=await root.getDirectoryHandle('munloom-standalone-vault-v1',{create:true}),markers=await root.getDirectoryHandle('munloom-standalone-staging-v1',{create:true});
+              const orphan=source.newToken()+'.txt',unmarked=source.newToken()+'.txt';let record;
+              const exists=async(dir,name)=>{try{await dir.getFileHandle(name);return true;}catch(e){if(e.name==='NotFoundError')return false;throw e;}};
+              try{
+                await markers.getFileHandle(orphan,{create:true});const writer=await (await vault.getFileHandle(orphan,{create:true})).createWritable();await writer.write(new Uint8Array([1,2,3]));await writer.close();
+                await vault.getFileHandle(unmarked,{create:true});record=await source.registerOpfs(new File(['Stage 120 private source'],'stage120.txt'));await markers.getFileHandle(record.vaultName,{create:true});
+                const busy=await navigator.locks.request('munloom-standalone-vault-staging-v1',{mode:'shared'},()=>source.maintainSourceStaging());if(!busy.busy||!await exists(vault,orphan))throw Error('active writer was not protected');
+                const recovered=await source.maintainSourceStaging();if(!recovered.removed||await exists(vault,orphan)||await exists(markers,orphan)||!await exists(vault,unmarked)||!await exists(vault,record.vaultName)||await exists(markers,record.vaultName))throw Error('staging recovery mismatch');
+                return {supported:true,activeProtected:true,orphanRemoved:true,unmarkedProtected:true,committedProtected:true};
+              }finally{if(record){await source.removeSource(record);await markers.removeEntry(record.vaultName).catch(()=>{});}for(const name of [orphan,unmarked]){await vault.removeEntry(name).catch(()=>{});await markers.removeEntry(name).catch(()=>{});}}
+            }""",base)
+            print(json.dumps({'phase':'stage120-opfs-recovery','browser':args.browser,**recovery_result}),flush=True)
+
+            # Stage 121: actual OPFS writable handles and lock lifetime with a
+            # synthetic revision-pinned >32 MiB TXT (no external provider).
+            text_disk_result=page.evaluate("""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsDiskText())return {supported:false};
+              const {createRangeReader}=await import(base+'remote-range.mjs'),size=32*1024**2+1,token=source.newToken(),tail=new TextEncoder().encode('\\r\\nEND');
+              const vault=await (await navigator.storage.getDirectory()).getDirectoryHandle('munloom-standalone-vault-v1',{create:true});
+              const names=async()=>{const out=[];for await(const [name] of vault.entries())out.push(name);return out.sort().join(',');};const before=await names();let requests=0,snapshot;
+              const range=createRangeReader({name:'stage121.txt',size,token,etag:'"v1"',request:async(start,end)=>{requests++;const bytes=new Uint8Array(end-start);bytes.fill(97);for(let i=Math.max(start,size-tail.length);i<end;i++)bytes[i-start]=tail[i-(size-tail.length)];return new Response(bytes,{status:206,headers:{etag:'"v1"','content-range':`bytes ${start}-${end-1}/${size}`}});}});
+              try{snapshot=await source.parseRemoteSource(range,token);const count=requests,chars=snapshot.book.chars;
+                if(chars!==size-1||snapshot.text!==undefined||await snapshot.readTextRange(0,4)!=='aaaa'||await snapshot.readTextRange(chars-4,chars)!=='\\nEND'||requests!==count)throw Error('disk TXT parity mismatch');
+                if(!(await source.maintainSourceStaging()).busy||await names()===before)throw Error('disk TXT live scratch not protected');
+                await snapshot.close();if(await names()!==before)throw Error('disk TXT scratch cleanup failed');return {supported:true,rawBytes:size,chars,additionalReads:requests-count,cleanup:true};
+              }finally{if(snapshot)await snapshot.close();range.close();}
+            }""",base)
+            print(json.dumps({'phase':'stage121-disk-txt','browser':args.browser,**text_disk_result}),flush=True)
+
+            print(json.dumps({'phase':'stage123-persistent-download','browser':args.browser,**persistent_download_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage90-cloud-reauth','browser':args.browser,**cloud_recovery_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,

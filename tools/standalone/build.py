@@ -467,15 +467,15 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
                     text=patch(text,'const {book,manifest,text}=await this.book(id,signal);','const {book,manifest,text,readTextRange,chapterIndex}=await this.book(id,signal);')
                     text=patch(text,'   const parser=createLocalChapterParser(pattern);','   let result;\n   if(book.storageMode==="standalone-provisional"&&typeof chapterIndex==="function"){\n    result=await chapterIndex(pattern,{rebuild,check:()=>this.assertActive(signal)});\n   }else{\n   const parser=createLocalChapterParser(pattern);')
                     text=patch(text,'   const result=parser.finish();','   result=parser.finish();\n   }')
-                    text=patch(text,'const part=text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);','const part=readTextRange?readTextRange(start,end):text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);')
+                    text=patch(text,'const part=text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);','const part=readTextRange?await readTextRange(start,end):text!==undefined?text.slice(start,end):await readLocalRange(id,start,end,book);')
                     text=patch(text,'const {book,text,manifest,comic}=await this.book(match[1],options.signal);','const {book,text,manifest,comic,readTextRange}=await this.book(match[1],options.signal);')
-                    text=patch(text,'const content=chunk?(text!==undefined?',"const content=readTextRange?readTextRange(chunk?.charStart||0,chunk?.charEnd??book.chars):chunk?(text!==undefined?")
+                    text=patch(text,'const content=chunk?(text!==undefined?',"const content=readTextRange?await readTextRange(chunk?.charStart||0,chunk?.charEnd??book.chars):chunk?(text!==undefined?")
                     text=patch(text,'readIllustration(id,index,revision){return readLocalIllustration(id,index,revision);}', '''async readIllustration(id,index,revision){
   if(this.standaloneDirect){const snapshot=await this.standaloneDirect;this.assertActive();if(snapshot.book.id!==id||localIllustrationRevision(snapshot.book)!==revision)throw failure('Direct illustration mismatch');return snapshot.assetSource?.read(index)||null;}
   return readLocalIllustration(id,index,revision);
  }''')
                     text=patch(text,'this.comicRead=createOfflineImageReadGate(1);}', 'this.comicRead=createOfflineImageReadGate(1);this.standaloneComicJobs=new Map();}')
-                    text=patch(text,'dispose(){this.disposed=true;', 'dispose(){this.standaloneDirect=null;this.standaloneProvisionalCandidate=null;this.disposed=true;this.illustrationRead.close();this.comicRead.close();for(const job of this.standaloneComicJobs.values())job.cancel();this.standaloneComicJobs.clear();')
+                    text=patch(text,'dispose(){this.disposed=true;', 'dispose(){this.standaloneSourceController?.abort();this.standaloneDirect?.then(snapshot=>snapshot.close?.()).catch(()=>{});this.standaloneDirect=null;this.standaloneProvisionalCandidate=null;this.disposed=true;this.illustrationRead.close();this.comicRead.close();for(const job of this.standaloneComicJobs.values())job.cancel();this.standaloneComicJobs.clear();')
                     text=patch(text,'  if(!pages?.length)return;\n  const app=this.app;\n  const active=()=>!this.disposed&&!signal?.aborted&&app?.state.loadedChunks.get(chunk.chunk)===chunk;', '''  if(!pages?.length||this.disposed||signal?.aborted||this.standaloneComicJobs.has(chunk))return;
   const app=this.app;
   // Each committed chunk owns at most one deferred job. Cancel scheduled work
@@ -500,7 +500,7 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
   if(direct && location.pathname.endsWith('/local-reader.html')){
    this.assertActive(signal);
    if(direct==='provisional'&&this.standaloneProvisionalCandidate?.book.id===id)return this.standaloneProvisionalCandidate;
-   if(!this.standaloneDirect)this.standaloneDirect=import('../../../source-store.mjs').then(m=>m.readerSource(id));
+   if(!this.standaloneDirect){this.standaloneSourceController=new AbortController();this.standaloneDirect=import('../../../source-store.mjs').then(m=>m.readerSource(id,{signal:this.standaloneSourceController.signal}));}
    const snapshot=await this.standaloneDirect;this.assertActive(signal);
    if(snapshot.book.id!==id)throw failure('Direct source mismatch');return snapshot;
   }""")
@@ -616,6 +616,7 @@ async function startLocalReader(){""")
                     # Even a duplicate-only batch must refresh the visible shelf.
                     text=patch(text,"changed ||= entry.state==='added';","changed ||= entry.state==='added'||entry.state==='duplicate';")
                 if name=='scripts/rebuild/local/import-dialog.mjs':
+                    text=patch(text,'async function importFile(file,encoding,options){','export async function importFile(file,encoding,options){')
                     text=patch(text,'createLocalImportDialog({refresh,isDisposed,readBooks=', 'createLocalImportDialog({app,refresh,isDisposed,readBooks=')
                     text="import {recordImportOrigin} from '../../../shelf-origin.mjs';\nimport {beginBackupJob} from '../../../backup-jobs.mjs';\nimport {buildReaderPageUrl} from '../features/library-navigation-actions.mjs';\n"+text
                     text=patch(text,'   const job=maintenance=new AbortController();syncControls();cancelBackup.hidden=false;let lastProgress=0,completedParts=0;', '   const job=maintenance=new AbortController();syncControls();cancelBackup.hidden=false;let lastProgress=0,completedParts=0,release;')

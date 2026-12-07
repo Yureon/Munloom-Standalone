@@ -4,7 +4,7 @@ import {filterLocalCatalog,localCatalogQuery} from './scripts/rebuild/local/cata
 import {createProfileStore} from './remote-profiles.mjs';
 import {createRemoteIndexStore,REMOTE_INDEX_CHANGE} from './remote-index.mjs';
 import {readLocalSearchHeaders,mutateLocalBookRecords,getLocalBookRecord,subscribeLocalLibraryChanges,loadLocalStates,readRecentBookRecords,getLocalCover,getLocalManifest,getLocalReaderSnapshot} from './scripts/rebuild/local/library-store.mjs';
-import {listSources,getSource,removeSource} from './source-store.mjs';
+import {listSources,getSource,removeSource,supportsRemoteDisk,sourceRevision,sameSourceRevision} from './source-store.mjs';
 import {button,tr,openSaved,copySavedToLibrary,labelText,labelAttr,labelOption} from './source-ui.mjs';
 import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
 import {createShelfSnapshot} from './shelf-tools.mjs';
@@ -156,7 +156,7 @@ export function buildUnifiedIndex(books,sources,remote={profiles:[],recent:[],in
  const projectBook=b=>project({kind:'ordinary',id:b.id,importOrigins:b.importOrigins,title:b.title||b.fileName||b.id,author:b.author||'',folderPath:b.folderPath||'',addedAt:b.addedAt,publicationStatus:b.publicationStatus||'',tags:[...(b.tags||[]),...(b.genres||[])],extent:b.extent,hasIllustrations:b.hasIllustrations,isComic:b.isComic,comicExtension:b.comicExtension,sourceExtension:b.sourceExtension,hasLocalCover:!!b.hasLocalCover,coverKey:b.hasLocalCover?b.localCoverKey||'':''},[b.title,b.fileName,b.path,b.author,b.folderPath,b.localRelativePath]);
  const ordinary=ordinaryProjection?ordinaryProjection.build(books,snapshot,{tags:history.novelUserTags,stamps,positions,favorites},projectBook,allowRow):null;
  if(!ordinary)for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt){const row=projectBook(b);if(row)rows.push(row);}
- for(const s of sources)if(s.kind==='linked'||s.kind==='opfs')add({kind:s.kind,id:s.token,title:s.name,addedAt:s.createdAt},[s.name]);
+ for(const s of sources)if(s.kind==='linked'||s.kind==='opfs')add({kind:s.kind,id:s.token,title:s.name,addedAt:s.createdAt,sourceRevision:sourceRevision(s)},[s.name]);
  for(const r of remote.recent)if(profiles.has(r.profileId)){const label=profiles.get(r.profileId).label;add({kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,provider:profiles.get(r.profileId).provider,source:label,remote:r,...(copies.get(registeredFullToken(r))?{hasStoredCopy:true}:{})},[r.name,label,r.key]);}
  for(const index of remote.indexes||[]){const p=profiles.get(index.profileId);if(!p)continue;for(const r of index.rows)add({kind:'remote-index',id:JSON.stringify([p.id,r.trail,r.key]),title:r.name,provider:p.provider,source:p.label,folderLabel:r.path,hit:{profileId:p.id,identity:index.identity,key:r.key,trail:r.trail,name:r.name},indexAt:index.at,partial:index.truncated},[r.name,p.label,r.path,r.key]);}
  rows.sort(unifiedOrder);externalTextCache?.end();externalProjection?.end();const index=ordinary?mergeUnifiedRows(ordinary,rows):rows;return aggregationTracker?aggregationTracker.publish(index):index;
@@ -239,13 +239,16 @@ export function buildRecentReadingRows(books,sources,remote,history={},limit=20,
  const rows=new Map();
  const add=(id,row,at=0)=>{const ts=Math.max(stamps.get(id)||0,at);if(!ts)return;const entry={...annotateExternal(row,metadata),origins:rowOrigins(row),readingId:id,at:ts,hasPosition:positions.has(id)};if(!allow(entry))return;const old=rows.get(id);if(!old||preferReadingRoute(entry,old))rows.set(id,entry);};
  for(const b of books)if(!b.localDeletedAt&&!b.localHiddenAt)add(b.id,{kind:'ordinary',id:b.id,importOrigins:b.importOrigins,title:b.title||b.fileName||b.id});
- for(const s of sources)if((s.kind==='linked'||s.kind==='opfs')&&/^[a-f0-9]{64}$/.test(s.token))add('local-'+s.token,{kind:s.kind,id:s.token,title:s.name});
+ for(const s of sources)if((s.kind==='linked'||s.kind==='opfs')&&/^[a-f0-9]{64}$/.test(s.token))add('local-'+s.token,{kind:s.kind,id:s.token,title:s.name,sourceRevision:sourceRevision(s)});
  const profiles=new Map(remote.profiles.map(p=>[p.id,p]));
  // Multiple connection profiles can reference the same revision. Keep the
  // newest route, not duplicate entries for the same reading identity.
  for(const r of [...remote.recent].sort((a,b)=>b.at-a.at))if(profiles.has(r.profileId)&&/^[a-f0-9]{64}$/.test(r.token))add('local-'+r.token,{kind:'remote',id:JSON.stringify([r.profileId,r.key,r.mode]),title:r.name,provider:profiles.get(r.profileId).provider,source:profiles.get(r.profileId).label,remote:r},r.at);
  return [...rows.values()].sort((a,b)=>b.at-a.at||a.readingId.localeCompare(b.readingId)).slice(0,Math.max(1,Math.min(50,Number.isSafeInteger(limit)?limit:20)));
 }
+// Retain the catalog revision that was actually displayed, not just its token.
+// A backup may restore the same token while a selection or dialog is open.
+export async function resolveUnifiedSource(row,read=getSource){const current=await read(row.id);if(!current||current.kind!==row.kind||!sameSourceRevision(row.sourceRevision,current))throw Error(tr('연결이 변경되었거나 제거되었습니다.','Source changed or removed.'));return current;}
 async function resolveRow(app,row){
  const preference=await app.api.preference();
  const key=externalMetadataKey(row);const actual=key&&preference.showAdultWorks!==true?{...row,externalMetadata:await getExternalMetadata(key)}:row;
@@ -257,7 +260,7 @@ async function resolveRow(app,row){
   return current;
  }
  if(row.kind==='ordinary'){const current=await getLocalBookRecord(row.id);if(!current||!filterLocalCatalog([current],new URLSearchParams(),app.state,{...preference,skipSort:true}).length)throw Error(tr('작품이 제거되었거나 숨겨졌습니다.','Book was removed or hidden.'));return current;}
- const current=await getSource(row.id);if(!current||current.kind!==row.kind)throw Error(tr('연결이 변경되었거나 제거되었습니다.','Source changed or removed.'));return current;
+ return resolveUnifiedSource(row);
 }
 export async function mutateUnifiedOrdinary(app,row,action,{resolve=resolveRow,prompt=showPromptDialog}={}){
  if(row.kind!=='ordinary'||!['rename','move'].includes(action))return false;
@@ -421,7 +424,7 @@ export function installUnifiedSearch(panel,app){
  const read=()=>{checkpointNavigation();return openRow(app,row).catch(e=>{status.textContent=e.message;snapshot.invalidate();});};
  const favorite=row.readingId?async b=>{if(favoriteBusy)return;favoriteBusy=true;b.disabled=true;try{if(await setUnifiedFavorite(app,row,!row.favorite))changed();else labelText(status,'저장 실패');}catch(e){status.textContent=String(e.message||e);}finally{favoriteBusy=false;b.disabled=false;}}:null;
  const info=row.kind==='ordinary'||externalMetadataKey(row)?async()=>{try{if(row.kind==='ordinary')await showLocalBookInfo(await resolveRow(app,row));else await showExternalBookInfo(row,{resolve:()=>resolveRow(app,row),changed});}catch(e){status.textContent=String(e.message||e);}}:null;
- const copy=row.kind==='remote'&&row.remote?.registered===true&&row.remote.mode==='full'?async b=>{b.disabled=true;try{const current=await resolveRow(app,row);if(current.registered!==true)throw Error('Remote entry changed');if(confirm(row.title+'\n'+tr('일반 서재에 복사','Copy to local library')))app.standaloneCopyRemote(current);}catch(e){status.textContent=String(e.message||e);}finally{b.disabled=false;}}:row.kind==='linked'||row.kind==='opfs'?async b=>{b.disabled=true;try{const current=await resolveRow(app,row);await copySavedToLibrary(app,current);}catch(e){status.textContent=String(e.message||e);}finally{b.disabled=false;}}:null;
+ const copy=row.kind==='remote'&&row.remote?.registered===true&&(row.remote.mode==='full'||row.remote.mode==='range'&&['dav-basic','dav-bearer'].includes(row.provider)&&supportsRemoteDisk())?async b=>{b.disabled=true;try{const current=await resolveRow(app,row);if(current.registered!==true)throw Error('Remote entry changed');if(confirm(row.title+'\n'+tr('일반 서재에 복사','Copy to local library')))app.standaloneCopyRemote(current);}catch(e){status.textContent=String(e.message||e);}finally{b.disabled=false;}}:row.kind==='linked'||row.kind==='opfs'?async b=>{b.disabled=true;try{const current=await resolveRow(app,row);await copySavedToLibrary(app,current);}catch(e){status.textContent=String(e.message||e);}finally{b.disabled=false;}}:null;
  const remove=removalPolicy(row.kind)?async()=>{try{if(bulk.busy)return;await resolveRow(app,row);if(!confirm(row.title+'\n'+(row.kind==='ordinary'?tr('휴지통으로 이동','Move to trash'):row.kind==='opfs'?tr('보관본 삭제','Delete stored copy'):tr('연결 기록 제거','Forget connection'))))return;await removeRow(row);changed();}catch(e){status.textContent=String(e.message||e);}}:null;
  const edit=action=>row.kind==='ordinary'?async()=>{if(bulk.busy||!current())return;try{if(await mutateUnifiedOrdinary(app,row,action))changed();}catch(e){status.textContent=String(e.message||e);}}:null;
  const storedCopy=row.hasStoredCopy?async()=>{if(bulk.busy||!current())return;try{checkpointNavigation();await openStoredCopy(app,row);}catch(e){status.textContent=String(e.message||e);snapshot.invalidate();}}:null;

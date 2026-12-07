@@ -593,3 +593,20 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
  .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row[data-remote-entry=folder]{grid-template-columns:22px minmax(0,1fr) auto}
  .standalone-remote-library[data-remote-state=browse] .standalone-remote-file-row>[data-remote-folder-copy]{grid-column:3;grid-row:1;max-width:7em;min-height:44px}
 }
+
+.standalone-remote-library>[data-remote-transfer-progress]{flex:none;width:100%;height:8px;accent-color:var(--accent)}
+
+/* Large-folder continuous virtualization. The spacers represent omitted rows;
+   clamp only virtual filenames and retain their full title for inspection. */
+.standalone-remote-library .standalone-folder-list[data-remote-virtual=true]{--remote-row-height:80px;overflow-anchor:none}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-folder-list[data-remote-virtual=true] .standalone-remote-file-row{height:var(--remote-row-height);min-height:var(--remote-row-height);max-height:var(--remote-row-height);margin:0;overflow:hidden;grid-template-rows:minmax(0,1fr) auto}
+.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-folder-list[data-remote-virtual=true] .standalone-remote-file-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0;max-height:3.5em}
+.standalone-remote-library .standalone-remote-virtual-spacer{display:block;min-height:0;margin:0;padding:0;pointer-events:none}
+.standalone-remote-library .standalone-folder-list[data-remote-virtual=true] .standalone-remote-file-reason{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.standalone-remote-library .standalone-folder-list[data-remote-virtual=true]{--remote-row-height:104px}.local-import-dialog[data-standalone-management].standalone-remote-library[data-remote-state=browse] .standalone-folder-list[data-remote-virtual=true] .standalone-remote-file-row{grid-template-rows:minmax(0,1fr) auto auto}}
+
+/* A retained transfer is independent of the explorer session. Keep its
+   summary compact and separate from the active transfer controls. */
+.standalone-remote-library>[data-remote-download-checkpoint]{position:static;flex:none;justify-content:space-between;border-top:1px solid var(--border);gap:6px;font-size:.8rem;min-width:0}
+.standalone-remote-library>[data-remote-download-checkpoint]>span{flex:1 1 12rem;min-width:0;max-height:3em;overflow:auto;overflow-wrap:anywhere}
+.standalone-remote-library>[data-remote-download-checkpoint][hidden]{display:none!important}
