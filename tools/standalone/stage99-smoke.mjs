@@ -28,5 +28,5 @@ const read=opts=>readRegisteredGoogle(session,p,reg,credential,{store:proofStore
 assert.equal((await read()).token,reg.token);assert.equal(closed,1);account='wrong';await assert.rejects(read(),/different Google account/);account='account';token='f'.repeat(64);await assert.rejects(read(),/revision or account changed/);token=reg.token;removed=true;await assert.rejects(read(),/entry or connection changed/);removed=false;
 for(const status of [401,403]){denial=status;await assert.rejects(read(),new RegExp('HTTP '+status));}denial=0;
 const abort=new AbortController();abort.abort();await assert.rejects(read({signal:abort.signal}),{name:'AbortError'});assert.equal(closed,7);
-const ui=fs.readFileSync(resolve(root,'remote-library-ui.mjs'),'utf8');assert(ui.includes('return directGoogle(store,p,r)'));assert(ui.includes('delay=setTimeout(show,300)'));assert(ui.includes('standaloneGoogleReopenDiagnostics'));
+const ui=fs.readFileSync(resolve(root,'remote-library-ui.mjs'),'utf8');assert(ui.includes('return directGoogle(store,p,r,false,onStoredCopy)'));assert(ui.includes('delay=setTimeout(show,300)'));assert(ui.includes('standaloneGoogleReopenDiagnostics'));
 console.log('Stage 99 PASS: schema 1 read/2 write, independent 100+100 limits, registration-only export, sync roundtrip, stale/cancelled/denied direct reads, session cleanup');

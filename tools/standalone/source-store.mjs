@@ -23,6 +23,16 @@ export async function hashBlob(blob,signal){
  }
  return hash.digestHex();
 }
+// Derive the ordinary comic ID and the original-byte proof in a single
+// bounded read. Both hashes use the same immutable File snapshot.
+export async function hashComicImport(file,signal){
+ const raw=new SHA256Stream(),local=new SHA256Stream().update(new TextEncoder().encode('local-cbz-v1\0'));
+ for(let start=0;start<file.size;start+=1024*1024){
+  signal?.throwIfAborted();const end=Math.min(file.size,start+1024*1024),bytes=new Uint8Array(await file.slice(start,end).arrayBuffer());
+  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Source byte length changed');raw.update(bytes);local.update(bytes);
+ }
+ return {rawHash:raw.digestHex(),contentHash:local.digestHex()};
+}
 // An OPFS/external File can be a disk-backed snapshot, not owned bytes.
 // Backups must survive unlinking or changing the source after export.
 // Copy bounded slices rather than wrapping the original in another Blob.
@@ -64,7 +74,7 @@ export async function parseDirect(file,token,{expectedHash='',encoding='auto',si
  if(!isDirectSource(file?.name)||!Number.isSafeInteger(file?.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Direct TXT limit: 32 MiB; EPUB/CBZ/ZIP limit: 128 MiB. Use ordinary import for larger files.');
  const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:file.lastModified||0,addedAt:0,metadataVersion:0,storageMode:'standalone-direct'};
  const validate=hash=>{if(expectedHash&&expectedHash!==hash)throw Error('Original file changed. Remove the connection and link it again to avoid using stale reading coordinates.');};
- let text,hash,actual,illustrations=[],assetSource,metadata;
+ let text,hash,actual,illustrations=[],assetSource,metadata,archiveResumeProof;
  if(isDirectTxt(file.name)){
   ({text,hash,encoding:actual}=await decodeAndHashLocalFile(file,encoding));validate(hash);
  }else{
@@ -75,17 +85,19 @@ export async function parseDirect(file,token,{expectedHash='',encoding='auto',si
    const result=await extractEpub(file,{signal,parseXml:source=>new DOMParser().parseFromString(source,'application/xml'),decodeEntity:(_name,value)=>{entity??=document.createElement('textarea');entity.innerHTML=value;return entity.value;}});
    const decoded=await decodeAndHashLocalFile(new File(result.parts,'body.txt'),'utf-8');text=decoded.text;actual=decoded.encoding;metadata=result.metadata;illustrations=result.illustrations;
    assetSource={sizes:result.assets.map(b=>b.size),read:i=>result.assets[i]};
+   if(!result.illustrations.length&&!result.assets.length)archiveResumeProof={version:1,format:'epub',rawHash:hash,coordinateHash:decoded.hash,chars:text.length};
+   else try{const {illustrationLayoutHash}=await import('./shelf-origin.mjs');const illustrationHash=await illustrationLayoutHash(text.length,illustrations,result.assets.length,i=>result.assets[i],{signal});if(illustrationHash)archiveResumeProof={version:2,format:'epub',rawHash:hash,coordinateHash:decoded.hash,chars:text.length,illustrationHash,illustrationCount:result.assets.length};}catch{signal?.throwIfAborted();/* Optional proof must not block reading. */}
   }else if(matchedSuffix(builtin,file.name)){
    const {prepareIllustratedZip}=await import('./scripts/rebuild/local/illustrated-import.mjs');const result=await prepareIllustratedZip(file,builtin,{signal});text=result.text;actual='utf-8';illustrations=result.illustrations;assetSource=result.assetSource;
   }else{
    const {openLocalComic,localComicContent}=await import('./scripts/rebuild/local/cbz-import.mjs');const imageZip=/\.zip$/i.test(file.name),comic=await openLocalComic(file,{signal,imageZip});
-   const book={...base,contentHash:hash,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{})};
+   const book={...base,contentHash:hash,isComic:true,pageCount:comic.count,chars:comic.count*3,...(imageZip?{comicExtension:'zip'}:{archiveResumeProof:{version:1,format:'cbz',rawHash:hash,orderHash:comic.pageOrderHash,chars:comic.count*3}})};
    return {book,comic,...localComicContent(book,comic.count)};
   }
  }
  signal?.throwIfAborted();if(!text?.length)throw Error('No readable text');
  const index=new LocalChunkIndex();for(let offset=0;offset<text.length;offset+=65536)index.add(text.slice(offset,offset+65536));
- const book={...base,...metadata,chars:text.length,contentHash:hash,encoding:actual,illustrationCount:assetSource?.sizes.length||0};
+ const book={...base,...metadata,chars:text.length,contentHash:hash,encoding:actual,illustrationCount:assetSource?.sizes.length||0,...(archiveResumeProof?{archiveResumeProof}:{})};
  const manifest=index.finish(id,hash);if(illustrations.length)manifest.illustrations=illustrations;
  return {book,text,manifest,assetSource};
 }

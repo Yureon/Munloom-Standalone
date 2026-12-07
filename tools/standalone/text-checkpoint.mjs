@@ -11,6 +11,13 @@ export const textCheckpoint={
  prepare(job,enabled){return tx('readwrite',(jobs,blocks,set,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{try{if(!enabled())return set(false);if(!same(r.result,job)){blocks.clear();jobs.put(job,'active');}set(true);}catch(e){fail(e);}};});},
  get(job,offset){return tx('readonly',(jobs,blocks,set)=>{const r=jobs.get('active');r.onsuccess=()=>{if(!same(r.result,job))return;const q=blocks.get(offset);q.onsuccess=()=>set(q.result);};});},
  put(job,offset,row,enabled){return tx('readwrite',(jobs,blocks,set,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{try{if(enabled()&&same(r.result,job))blocks.put(row,offset);}catch(e){fail(e);}};});},
+ // Inspect only checkpoint storage. Never clear a different live generation
+ // merely because a UI refresh or opt-out began in another tab.
+ maintain(generation,readGeneration){return tx('readwrite',(jobs,blocks,set,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{try{
+  if(readGeneration()!==generation)return set(null);
+  if(!generation||r.result?.generation!==generation){jobs.clear();blocks.clear();return set({count:0,bytes:0});}
+  let count=0,bytes=0;const q=blocks.openCursor();q.onsuccess=()=>{try{if(readGeneration()!==generation)return set(null);const cursor=q.result;if(!cursor)return set({count,bytes});count++;bytes+=cursor.value?.blob instanceof Blob?cursor.value.blob.size:0;cursor.continue();}catch(e){fail(e);}};
+ }catch(e){fail(e);}};});},
  clear(job=null){return tx('readwrite',(jobs,blocks)=>{if(!job){jobs.clear();blocks.clear();return;}const r=jobs.get('active');r.onsuccess=()=>{if(same(r.result,job)){jobs.clear();blocks.clear();}};});}
 };
 export async function withTextCheckpoint(file,id,{signal,generation,enabled,checkpoint=textCheckpoint,scan}={}){

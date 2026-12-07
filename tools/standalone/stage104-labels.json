@@ -1,0 +1,76 @@
+{
+  "source": {
+    "전송 재개용 원본": "Raw download checkpoint"
+  },
+  "locales": {
+    "ar": {
+      "전송 재개용 원본": "بيانات استئناف التنزيل الأصلية"
+    },
+    "cs": {
+      "전송 재개용 원본": "Původní data pro obnovení stahování"
+    },
+    "de": {
+      "전송 재개용 원본": "Rohdaten zur Download-Fortsetzung"
+    },
+    "el": {
+      "전송 재개용 원본": "Αρχικά δεδομένα συνέχισης λήψης"
+    },
+    "es": {
+      "전송 재개용 원본": "Datos originales para reanudar la descarga"
+    },
+    "fr": {
+      "전송 재개용 원본": "Données brutes de reprise du téléchargement"
+    },
+    "hi": {
+      "전송 재개용 원본": "डाउनलोड जारी रखने का मूल डेटा"
+    },
+    "id": {
+      "전송 재개용 원본": "Data asli untuk melanjutkan unduhan"
+    },
+    "it": {
+      "전송 재개용 원본": "Dati originali per riprendere il download"
+    },
+    "ja": {
+      "전송 재개용 원본": "ダウンロード再開用の原本データ"
+    },
+    "ms": {
+      "전송 재개용 원본": "Data asal untuk menyambung muat turun"
+    },
+    "nl": {
+      "전송 재개용 원본": "Ruwe gegevens voor hervatting van download"
+    },
+    "pl": {
+      "전송 재개용 원본": "Dane źródłowe do wznowienia pobierania"
+    },
+    "pt-br": {
+      "전송 재개용 원본": "Dados brutos para retomar o download"
+    },
+    "ro": {
+      "전송 재개용 원본": "Date brute pentru reluarea descărcării"
+    },
+    "ru": {
+      "전송 재개용 원본": "Исходные данные для возобновления загрузки"
+    },
+    "sv": {
+      "전송 재개용 원본": "Rådata för återupptagen nedladdning"
+    },
+    "th": {
+      "전송 재개용 원본": "ข้อมูลต้นฉบับสำหรับดาวน์โหลดต่อ"
+    },
+    "tr": {
+      "전송 재개용 원본": "İndirmeyi sürdürmek için ham veri"
+    },
+    "uk": {
+      "전송 재개용 원본": "Вихідні дані для відновлення завантаження"
+    },
+    "vi": {
+      "전송 재개용 원본": "Dữ liệu gốc để tiếp tục tải xuống"
+    },
+    "zh-cn": {
+      "전송 재개용 원본": "用于恢复下载的原始数据"
+    },
+    "zh-tw": {
+      "전송 재개용 원본": "用於續傳下載的原始資料"
+    }
+  }
+}

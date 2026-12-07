@@ -677,6 +677,69 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     print(json.dumps({'phase':'stage98-fix5-google-reauth-other-book','browser':args.browser,'newDocument':True,'popups':1,'pickerReselection':False}),flush=True)
                 finally:
                     google_page.remove_listener('popup',track_renewal)
+                # Stage105: copy a registered original via the unified shelf.
+                wait_condition(google_page,"document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false'",timeout=15000)
+                registered_before=google_page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');return createProfileStore().load().recent.find(r=>r.key==='book'&&r.registered);}""",base)
+                assert registered_before
+                copy_popups=[]
+                track_copy=lambda popup:copy_popups.append(popup)
+                google_page.on('popup',track_copy)
+                google_page.on('dialog',accept_registration)
+                try:
+                    remote_card.locator('[data-unified-menu]').click()
+                    google_page.locator('[data-unified-action=copy]').click()
+                    copy_dialog=google_page.locator('.local-import-dialog[open]:not([data-standalone-management])');copy_dialog.wait_for(timeout=30000)
+                    copied_id=wait_condition(google_page,"""async ({base,token})=>{const {listLocalBooks}=await import(base+'scripts/rebuild/local/library-store.mjs');const book=(await listLocalBooks()).find(b=>b.importOrigins?.includes('google')&&b.importRemoteAliases?.includes(token));return book?.id||false;}""",arg={'base':base,'token':registered_before['token']},timeout=30000)
+                    assert not copy_popups, 'Offline copy unnecessarily opened OAuth'
+                    assert google_page.locator('.standalone-temporary[open]').count()==0
+                    assert google_page.evaluate("""async base=>{const {createProfileStore}=await import(base+'remote-profiles.mjs');return createProfileStore().load().recent.find(r=>r.key==='book'&&r.registered);}""",base)==registered_before
+                    copy_dialog.locator('#local-add-files').wait_for(state='visible',timeout=15000)
+                    wait_condition(google_page,'document.querySelector("#local-add-files")?.disabled===false',timeout=15000)
+                    copy_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();copy_dialog.wait_for(state='detached',timeout=15000)
+                    local_copy=google_page.locator('[data-standalone-main-shelf] [data-unified-kind=ordinary][data-unified-id="'+copied_id+'"]');local_copy.wait_for(timeout=15000)
+                    print(json.dumps({'phase':'stage105-registered-offline-copy','browser':args.browser,'committed':True,'registrationUnchanged':True,'additionalPopups':0}),flush=True)
+                    # Stage108: explicit transient HTTP failure offers the existing
+                    # independently stored copy; authorization refusal does not.
+                    remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    google_page.evaluate("window.__munloomFixtureMediaStatus=403")
+                    remote_card.locator('[data-unified-open]').click()
+                    direct=google_page.locator('.standalone-google-reopen[open]')
+                    wait_condition(google_page,"document.querySelector('.standalone-google-reopen[open]')?.dataset.remoteReopen==='forbidden'",timeout=15000)
+                    assert not direct.locator('[data-remote-stored-copy]').is_visible()
+                    direct.get_by_role('button',name=re.compile(r'^(취소|Cancel)$')).click()
+                    direct.wait_for(state='detached',timeout=10000)
+                    google_page.evaluate("window.__munloomFixtureMediaStatus=503")
+                    remote_card.locator('[data-unified-open]').click()
+                    direct.locator('[data-remote-stored-copy]').wait_for(timeout=15000)
+                    direct.locator('[data-remote-stored-copy]').click()
+                    google_page.wait_for_url('**/local-reader.html?**',timeout=45000)
+                    wait_condition(google_page,"document.documentElement.dataset.appReady === 'true' && !!window.TxtReaderRebuild?.state?.current && document.querySelector('#content')?.textContent.includes('test')",timeout=45000)
+                    assert google_page.evaluate("new URL(location.href).searchParams.get('novelId')")==copied_id
+                    assert not copy_popups,'Transient failure fallback should not initiate OAuth'
+                    google_page.goto(google_url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+                    wait_condition(google_page,"window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === 'true'",timeout=45000)
+                    print(json.dumps({'phase':'stage108-transient-stored-copy','browser':args.browser,'forbiddenBlocked':True,'transientManualCopy':True}),flush=True)
+                    # Stage106: local-copy menu and offline hint use the same verified route.
+                    remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    for offline_hint in (False,True):
+                        if offline_hint:
+                            # A deterministic route-selection test, not network-offline qualification.
+                            google_page.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,value:false})")
+                            remote_card.locator('[data-unified-open]').click()
+                        else:
+                            remote_card.locator('[data-unified-menu]').click()
+                            google_page.locator('[data-unified-action=stored-copy]').click()
+                        google_page.wait_for_url('**/local-reader.html?**',timeout=45000)
+                        wait_condition(google_page,"document.documentElement.dataset.appReady === 'true' && !!window.TxtReaderRebuild?.state?.current && document.querySelector('#content')?.textContent.includes('test')",timeout=45000)
+                        assert google_page.evaluate("new URL(location.href).searchParams.get('novelId')")==copied_id
+                        assert not copy_popups,'Stored copy should not initiate OAuth'
+                        google_page.goto(google_url+'local-library.html',wait_until='domcontentloaded',timeout=45000)
+                        wait_condition(google_page,"window.TxtReaderRebuild?.isLocalLibrary && document.documentElement.dataset.appReady === 'true'",timeout=45000)
+                        remote_card.locator('[data-unified-stored-copy]').wait_for(timeout=15000)
+                    print(json.dumps({'phase':'stage106-stored-copy-routing','browser':args.browser,'explicitLocalCopy':True,'offlineHint':True,'additionalPopups':0}),flush=True)
+                finally:
+                    google_page.remove_listener('dialog',accept_registration)
+                    google_page.remove_listener('popup',track_copy)
                 assert base+SDK_NAME in google_server.fixture_gets,'Local SDK fixture was not served'
                 google_unexpected=unexpected_requests(requests[google_request_start:],(url,None),(google_url,google_allowed))
                 assert not google_unexpected,google_unexpected
@@ -1127,6 +1190,79 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             # Range EPUB uses the actual DOMParser and cross-frame common reader.
             with zipfile.ZipFile(io.BytesIO(epub)) as z:
                 entries={name:z.read(name) for name in z.namelist()}
+            # Stage 109: real browser DOMParser + ZIP fixtures, production IDB import,
+            # provenance and manifest validation, without creating reader history.
+            plain_entries={**entries,'body.xhtml':b'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Stage 109 proof</h1><p>Stage 109 unique text fixture.</p></body></html>'}
+            plain_entries.pop('01.png');plain_entries['book.opf']=plain_entries['book.opf'].replace(b'<item id="image" href="01.png" media-type="image/png"/>',b'')
+            stage109=page.evaluate("""async ({base,epub,cbz})=>{
+              const {parseDirect}=await import(base+'source-store.mjs'),{importLocalEpub}=await import(base+'scripts/rebuild/local/epub-import.mjs'),{importLocalCbz,openLocalComic,localComicContent}=await import(base+'scripts/rebuild/local/cbz-import.mjs'),{getLocalBookRecord,getLocalManifest,getLocalReaderSnapshot,deleteLocalBook}=await import(base+'scripts/rebuild/local/library-store.mjs'),{markRemoteImport,markImportOrigin,recordImportOrigin,verifiedArchiveCopyResume}=await import(base+'shelf-origin.mjs');
+              const run=async(format,bytes,token)=>{const file=new File([new Uint8Array(bytes)],'Stage109-proof.'+format),parsed=await parseDirect(file,token),proof=parsed.book.archiveResumeProof;
+                const saved=await (format==='epub'?importLocalEpub(file):importLocalCbz(file));if(saved.duplicate)throw Error('Stage109 unexpected existing fixture');const id=saved.book.id;
+                try{await recordImportOrigin(saved.book,markImportOrigin(markRemoteImport(file,token),'google'));const book=await getLocalBookRecord(id);let manifest=await getLocalManifest(id),options={},snap={novelId:'local-'+token,ts:1,chunk:1,fileCharIndex:0,archiveResumeProof:proof};
+                  if(format==='epub')snap.chapterAnchor={contentHash:proof.rawHash,preprocessSignature:'local-raw-ep-v1'};
+                  else{const {archive}=await getLocalReaderSnapshot(id,{rangeComic:true}),comic=await openLocalComic(archive,{imageZip:false});options.orderHash=comic.pageOrderHash;manifest=localComicContent(book,comic.count).manifest;snap.globalBlockIndex=0;snap.blockIndex=0;snap.comicHalfCursor={id:'cbz-page-1',contentHash:proof.rawHash,side:'right'};}
+                  const {resolveStoredCopy,buildUnifiedIndex}=await import(base+'unified-search.mjs'),{readLocalSearchHeaders}=await import(base+'scripts/rebuild/local/library-store.mjs');
+                  const remote={profileId:'stage110',key:format,token,registered:true,mode:'full',name:file.name},row={kind:'remote',remote},app={state:{},api:{preference:async()=>({showAdultWorks:true})}};
+                  const projected=await readLocalSearchHeaders({filterBatch:rows=>rows.filter(b=>b.id===id)});if(!buildUnifiedIndex(projected,[],{profiles:[{id:remote.profileId,provider:'google',label:'Fixture'}],recent:[remote]}).some(r=>r.kind==='remote'&&r.hasStoredCopy))throw Error('Stage110 archive header projection');
+                  const copy=await resolveStoredCopy(app,row,{resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(r.id)});if(copy?.row.id!==id||copy.token!==token)throw Error('Stage110 archive offline resolver');
+                  // Stage 111: commit a real catalog change on the disposable EPUB
+                  // fixture and compare the incremental projection to a cold build.
+                  if(format==='epub'){
+                    const {readLocalCatalogSnapshot,mutateLocalBookRecords}=await import(base+'scripts/rebuild/local/library-store.mjs'),{createUnifiedOrdinaryProjection,searchUnifiedIndex}=await import(base+'unified-search.mjs');
+                    const {createUnifiedAggregationTracker,buildUnifiedFolders,unifiedFacets,unifiedAggregateStats}=await import(base+'unified-filters.mjs'),aggregationTracker=createUnifiedAggregationTracker();
+                    const before=await readLocalCatalogSnapshot(),cache=createUnifiedOrdinaryProjection(),make=(snapshot)=>buildUnifiedIndex(snapshot.rows,[],undefined,{},new Map(),()=>true,{ordinaryProjection:cache,snapshot,aggregationTracker});
+                    const old=make(before);searchUnifiedIndex(old,'Stage109',{browse:true});buildUnifiedFolders(old);unifiedFacets(old);const count=cache.diagnostics().projected;
+                    try{
+                      await mutateLocalBookRecords([id],b=>({...b,title:'Stage111 changed fixture',folderPath:'Stage112 fixture',tags:['Stage112 fixture']}));
+                      const next=await readLocalCatalogSnapshot(before),result=make(next),cold=buildUnifiedIndex(next.rows,[]);
+                      if(JSON.stringify(result)!==JSON.stringify(cold)||result.find(r=>r.id===id)?.title!=='Stage111 changed fixture')throw Error('Stage111 incremental result differs');
+                      if(typeof WeakRef==='function'&&(next.deltaFrom?.deref()!==before.rows||cache.diagnostics().projected-count!==1))throw Error('Stage111 journal projection not reused');
+                      if(JSON.stringify([...buildUnifiedFolders(result)])!==JSON.stringify([...buildUnifiedFolders(cold)])||JSON.stringify(unifiedFacets(result))!==JSON.stringify(unifiedFacets(cold)))throw Error('Stage112 incremental aggregates differ');
+                      if(typeof WeakRef==='function'&&result.length<=25000&&(unifiedAggregateStats(result).folders.mode!=='delta'||unifiedAggregateStats(result).facets.mode!=='delta'))throw Error('Stage112 aggregate not reused');
+                    }finally{await mutateLocalBookRecords([id],b=>({...b,title:book.title,folderPath:book.folderPath,tags:book.tags}));cache.clear();aggregationTracker.clear();}
+                  }
+                  // Round-trip only this fixture; no real account or shared library data.
+                  const {createLocalLibraryBackup,restoreLocalLibraryBackup}=await import(base+'scripts/rebuild/local/library-backup.mjs');
+                  const backup=await createLocalLibraryBackup({bookIds:[id]});await deleteLocalBook(id);
+                  const restored=await restoreLocalLibraryBackup(backup,{preserveExisting:true});if(restored.count!==1)throw Error('Stage110 archive fixture restore');
+                  const restoredBook=await getLocalBookRecord(id);if(JSON.stringify(restoredBook?.importArchiveProofs)!==JSON.stringify(book.importArchiveProofs))throw Error('Stage110 archive proof backup roundtrip');
+                  const restoredCopy=await resolveStoredCopy(app,row,{resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(r.id)});if(restoredCopy?.row.id!==id)throw Error('Stage110 restored archive offline resolver');
+                  const result=verifiedArchiveCopyResume(book,manifest,{lastRead:snap},options);return !!result?.archiveCopyResume&&result.chunk===1&&result.charIndex===0&&(format==='epub'||result.comicHalfCursor?.contentHash===book.contentHash)&&verifiedArchiveCopyResume(book,manifest,{lastRead:snap,byNovel:{[id]:{novelId:id}}},options)===null;
+                }finally{await deleteLocalBook(id);}
+              };return {epub:await run('epub',epub,'9'.repeat(64)),cbz:await run('cbz',cbz,'8'.repeat(64))};
+            }""",{'base':base,'epub':list(zipped(plain_entries)),'cbz':list(zipped({'stage109-01.png':png,'stage109-02.png':png}))})
+            assert stage109=={'epub':True,'cbz':True},stage109
+            print(json.dumps({'phase':'stage109-archive-copy-proof','browser':args.browser,**stage109}),flush=True)
+            # Stage116: real browser DOMParser, committed image records and backup.
+            illustrated_entries={**entries,'body.xhtml':b'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Stage 116 proof</h1><p>Unique text for illustrated copy.</p><img src="01.png"/><p>End of fixture.</p></body></html>'}
+            stage116=page.evaluate("""async ({base,bytes})=>{
+              const {parseDirect}=await import(base+'source-store.mjs'),{importLocalEpub}=await import(base+'scripts/rebuild/local/epub-import.mjs');
+              const {getLocalBookRecord,getLocalManifest,deleteLocalBook}=await import(base+'scripts/rebuild/local/library-store.mjs');
+              const {markRemoteImport,markImportOrigin,recordImportOrigin,verifiedArchiveCopyResume,readStoredIllustrationHash,validateIllustratedArchiveIntent}=await import(base+'shelf-origin.mjs');
+              const token='6'.repeat(64),file=new File([new Uint8Array(bytes)],'Stage116-proof.epub'),parsed=await parseDirect(file,token),proof=parsed.book.archiveResumeProof;
+              if(proof?.version!==2)throw Error('Stage116 missing illustrated proof');
+              const saved=await importLocalEpub(file),id=saved.book.id;if(saved.duplicate)throw Error('Stage116 existing fixture');
+              try{
+                await recordImportOrigin(saved.book,markImportOrigin(markRemoteImport(file,token),'google'));
+                const book=await getLocalBookRecord(id),manifest=await getLocalManifest(id),illustrationHash=await readStoredIllustrationHash(book,manifest);
+                if(illustrationHash!==proof.illustrationHash)throw Error('Stage116 image bytes mismatch');
+                const snap={novelId:'local-'+token,ts:100,chunk:1,fileCharIndex:0,chapterAnchor:{contentHash:proof.rawHash,preprocessSignature:'local-raw-ep-v1'},archiveResumeProof:proof};
+                const intent=verifiedArchiveCopyResume(book,manifest,{lastRead:snap},{illustrationHash});
+                if(!intent?.archiveIllustrationHash||!await validateIllustratedArchiveIntent(book,intent))throw Error('Stage116 copy intent rejected');
+                if(verifiedArchiveCopyResume(book,manifest,{lastRead:{...snap,chapterAnchor:{...snap.chapterAnchor,illustration:{id:'epub-0',ratio:.5}}}},{illustrationHash}))throw Error('Stage117 mismatched image anchor accepted');
+                const offset=manifest.illustrations[0].offset,imageSnap={...snap,fileCharIndex:offset,chapterAnchor:{...snap.chapterAnchor,illustration:{id:'epub-0',ratio:.5}}};
+                const imageIntent=verifiedArchiveCopyResume(book,manifest,{lastRead:imageSnap},{illustrationHash});
+                if(imageIntent?.illustrationAnchor?.id!=='epub-0'||!await validateIllustratedArchiveIntent(book,imageIntent))throw Error('Stage117 exact image anchor rejected');
+                const {resolveStoredCopy}=await import(base+'unified-search.mjs'),remote={profileId:'stage117',key:'epub',token,registered:true,mode:'full',name:file.name},row={kind:'remote',remote},app={state:{},api:{preference:async()=>({showAdultWorks:true})}};
+                const deps={resolve:async(_,r)=>r.kind==='remote'?remote:getLocalBookRecord(id)};
+                if((await resolveStoredCopy(app,row,deps))?.row.id!==id)throw Error('Stage117 offline copy rejected');
+                const {createLocalLibraryBackup,restoreLocalLibraryBackup}=await import(base+'scripts/rebuild/local/library-backup.mjs');
+                const backup=await createLocalLibraryBackup({bookIds:[id]});await deleteLocalBook(id);const result=await restoreLocalLibraryBackup(backup,{preserveExisting:true});
+                if(result.count!==1||!await validateIllustratedArchiveIntent(book,intent)||!await validateIllustratedArchiveIntent(book,imageIntent)||(await resolveStoredCopy(app,row,deps))?.row.id!==id)throw Error('Stage117 restored image proof rejected');return true;
+              }finally{await deleteLocalBook(id);}
+            }""",{'base':base,'bytes':list(zipped(illustrated_entries))})
+            assert stage116
+            print(json.dumps({'phase':'stage116-illustrated-copy-proof','browser':args.browser,'actualIdb':True,'backupRoundtrip':True}),flush=True)
             expanded=zipped({'mimetype':entries.pop('mimetype'),'unused.bin':b'\x00'*(512*1024),**entries})
             page.evaluate("""async ({base,bytes})=>{
               const {createRangeReader,remoteToken}=await import(base+'remote-range.mjs'),blob=new Blob([new Uint8Array(bytes)]),etag='"epub-stage9"';
@@ -1453,6 +1589,22 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             }""",base)
             assert stage11['cold']>100000 and stage11['warm']==4 and stage11['chunk']==7 and stage11['unknownExcluded'] and stage11['favorite'] and stage11['outbound']==7,stage11
             print(json.dumps({'phase':'stage11-idb-cache-and-reading-state','browser':args.browser,**stage11}),flush=True)
+
+            # Stage104: actual IDB cache cleanup after interrupted opt-out.
+            stage104=page.evaluate("""async base=>{
+              const cache=await import(base+'text-cache.mjs'),{textCheckpoint}=await import(base+'text-checkpoint.mjs');
+              const generation=cache.enableTextCache(),id='local-'+'7'.repeat(64),job={id,generation,size:4};
+              try{
+                await cache.textCache.put({id,generation,bytes:12,at:1,hash:'a'.repeat(64)},generation);
+                await textCheckpoint.prepare(job,()=>true);await textCheckpoint.put(job,0,{blob:new Blob(['data']),hash:'fixture'},()=>true);
+                const before=await cache.maintainRemoteTextStorage();
+                cache.disableTextCache(); // simulate a tab closing before cleanup
+                const after=await cache.maintainRemoteTextStorage();
+                return {before,after,entryRemoved:!(await cache.textCache.get(id)),checkpointRemoved:!(await textCheckpoint.get(job,0))};
+              }finally{cache.disableTextCache();await cache.maintainRemoteTextStorage();}
+            }""",base)
+            assert stage104=={'before':{'count':1,'bytes':12,'checkpointBytes':4,'checkpointBlocks':1},'after':{'count':0,'bytes':0,'checkpointBytes':0,'checkpointBlocks':0},'entryRemoved':True,'checkpointRemoved':True},stage104
+            print(json.dumps({'phase':'stage104-disposable-cache-maintenance','browser':args.browser,**stage104}),flush=True)
 
             close_workspace(page)
             # Exercise import while the default unified surface is visible.

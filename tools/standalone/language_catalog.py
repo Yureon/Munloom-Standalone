@@ -32,6 +32,7 @@ EXTRA={
  '등록 작품의 정보와 표지를 암호화하여 동기화합니다.':'Synchronize registered book information and covers with encryption.',
  '연결 파일':'Linked files','일반 서재':'Local library','다시 연결하여 읽기':'Reconnect and read','이어 읽기':'Resume reading',
  '저장된 위치 있음':'Saved position available','최근 열기 기록':'Recently opened',
+ '기기 저장본 있음':'Device copy available','기기 저장본 열기':'Open device copy',
  '보관본 삭제':'Delete stored copy','연결 기록 제거':'Forget connection',
  '읽기':'Read','탐색':'Browse','원본 내보내기':'Export original','일반 서재에 복사':'Copy to local library',
  '분할 본문 읽기':'Read in text blocks','부분 읽기 (압축 파일)':'Read archive by range',
@@ -148,6 +149,10 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(reference97['locales'])!=set(legacy) or any(set(row)!=set(reference97['source']) for row in reference97['locales'].values()) or any(english.get(k)!=v for k,v in reference97['source'].items()):raise ValueError('stage97 reference labels mismatch')
  reopen99=json.loads((HERE/'stage99-labels.json').read_text())
  if set(reopen99['locales'])!=set(legacy) or any(set(row)!=set(reopen99['source']) for row in reopen99['locales'].values()) or any(english.get(k)!=v for k,v in reopen99['source'].items()):raise ValueError('stage99 reopen labels mismatch')
+ cache104=json.loads((HERE/'stage104-labels.json').read_text())
+ if set(cache104['locales'])!=set(legacy) or any(set(row)!=set(cache104['source']) for row in cache104['locales'].values()) or any(english.get(k)!=v for k,v in cache104['source'].items()):raise ValueError('stage104 cache labels mismatch')
+ copy106=json.loads((HERE/'stage106-labels.json').read_text())
+ if set(copy106['locales'])!=set(legacy) or any(set(row)!=set(copy106['source']) for row in copy106['locales'].values()) or any(english.get(k)!=v for k,v in copy106['source'].items()):raise ValueError('stage106 copy labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -245,7 +250,15 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    prior=extra.get(ko) or common.get(ko)
    if prior and prior!=english[ko]:raise ValueError('stage97 would replace existing translation '+code+': '+ko)
    extra[ko]=value
+  for ko,value in cache104['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
   for ko,value in reopen99['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in copy106['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value

@@ -36,6 +36,9 @@ export function createShelfSnapshot(load,{ttl=30000,now=Date.now}={}){
  return {invalidate(){generation++;controller?.abort();controller=undefined;value=undefined;expires=0;pending=undefined;},get(){
   if(value!==undefined&&now()<expires)return Promise.resolve(value);
   if(pending)return pending;
+  // The expired snapshot cannot be served again; do not keep it while loading
+  // a replacement (or after a failed replacement). Renderers may still own it.
+  value=undefined;expires=0;
   const own=generation,job=new AbortController();controller=job;
   const task=Promise.resolve().then(()=>load(job.signal)).then(result=>{if(own===generation){value=result;expires=now()+ttl;}return result;});
   pending=task;

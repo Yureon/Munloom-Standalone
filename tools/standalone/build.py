@@ -36,6 +36,12 @@ def build(output,base):
             data=p.read_bytes()
             if p.suffix in ('.mjs','.js','.html','.css'):
                 text=data.decode('utf-8')
+                if name=='scripts/rebuild/local/book-presentation.mjs':
+                    # Keep the server renderer intact. Replace only the static
+                    # renderer function, preserving the metadata dialog below.
+                    start=text.index('export function localCoverRenderer(')
+                    end=text.index('async function validateCoverFile(',start)
+                    text=patch(text,text[start:end],(HERE/'cover-renderer.mjs').read_text()+'\n')
                 if name=='scripts/rebuild/local/chapter-parser.mjs':
                     # Fork an unfinalized parser, preserving the partial line and
                     # candidates. Finish only a fork: heading selection can mutate
@@ -52,6 +58,15 @@ def build(output,base):
   next.used=this.used;next.length=this.length;return next;
  }
  digestHex(){''')
+                if name=='scripts/rebuild/core/offline-store.mjs':
+                    # Reader-owned gates can release queued closures immediately on exit.
+                    # The shared offline gate is never closed by a reader.
+                    text=patch(text,'let active=0;const queue=[];', 'let active=0,closed=false;const queue=[];')
+                    text=patch(text,'const pump=()=>{while(active<limit&&queue.length){','const pump=()=>{while(!closed&&active<limit&&queue.length){')
+                    text=patch(text,'()=>job.current()?job.run():false','()=>!closed&&job.current()?job.run():false')
+                    text=patch(text,'  return (run,current,priority=1)=>new Promise((resolve,reject)=>{queue.push({run,current,resolve,reject,priority,skipped:0});pump();});',"""  const gate=(run,current,priority=1)=>new Promise((resolve,reject)=>{if(closed){resolve(false);return;}queue.push({run,current,resolve,reject,priority,skipped:0});pump();});
+  gate.close=()=>{if(closed)return;closed=true;for(const job of queue.splice(0))job.resolve(false);};
+  return gate;""")
                 if name=='scripts/rebuild/core/offline-shell.mjs':
                     # Standalone status is a single cache-key lookup; retry transient
                     # message delivery failures without changing the server watcher.
@@ -196,7 +211,7 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
     const request=books.getAll(lower===undefined?null:IDBKeyRange.lowerBound(lower,true),LOCAL_SEARCH_BATCH);
     request.onsuccess=()=>{if(signal?.aborted)return;try{
      const batch=request.result;
-     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath,...(Array.isArray(b.importOrigins)?{importOrigins:b.importOrigins.slice(0,9)}:{}),...(Array.isArray(b.tags)&&b.tags.length?{tags:b.tags.slice(0,64)}:{}),...(Array.isArray(b.genres)&&b.genres.length?{genres:b.genres.slice(0,64)}:{}),...(b.publicationStatus?{publicationStatus:b.publicationStatus}:{}),...(b.extent?{extent:b.extent}:{}),...(b.hasIllustrations?{hasIllustrations:true}:{}),...(b.isComic?{isComic:true,comicExtension:b.comicExtension}:{}),...(b.sourceExtension?{sourceExtension:b.sourceExtension}:{}),...(b.hasLocalCover?{hasLocalCover:true,localCoverKey:b.localCoverKey||''}:{})});
+     for(const b of filterBatch(batch))if(!b.localDeletedAt&&!b.localHiddenAt)rows.push({id:b.id,title:b.title,fileName:b.fileName,path:b.path,author:b.author,folderPath:b.folderPath,localRelativePath:b.localRelativePath,...(Array.isArray(b.importOrigins)?{importOrigins:b.importOrigins.slice(0,9)}:{}),...(Array.isArray(b.importRemoteAliases)?{importRemoteAliases:b.importRemoteAliases.slice(0,16),contentHash:b.contentHash,illustrationCount:b.illustrationCount}:{}),...(Array.isArray(b.importArchiveProofs)?{importArchiveProofs:b.importArchiveProofs.slice(0,16),contentHash:b.contentHash,illustrationCount:b.illustrationCount,isLocal:b.isLocal,isMultiFile:b.isMultiFile,chars:b.chars,pageCount:b.pageCount}:{}),...(Array.isArray(b.tags)&&b.tags.length?{tags:b.tags.slice(0,64)}:{}),...(Array.isArray(b.genres)&&b.genres.length?{genres:b.genres.slice(0,64)}:{}),...(b.publicationStatus?{publicationStatus:b.publicationStatus}:{}),...(b.extent?{extent:b.extent}:{}),...(b.hasIllustrations?{hasIllustrations:true}:{}),...(b.isComic?{isComic:true,comicExtension:b.comicExtension}:{}),...(b.sourceExtension?{sourceExtension:b.sourceExtension}:{}),...(b.hasLocalCover?{hasLocalCover:true,localCoverKey:b.localCoverKey||''}:{})});
      if(batch.length===LOCAL_SEARCH_BATCH)scan(batch[batch.length-1].id);
     }catch(error){stop(error);}};
    }catch(error){stop(error);}
@@ -248,7 +263,20 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
     app.state.standaloneResumeEvidence={initialBlock:app.state.standaloneInitialResume?.globalBlockIndex??null,hydratedBlock,selectedBlock:snap?.globalBlockIndex??null};
     if(snap?.novelId===novel.id)app.state.progress.byNovel[novel.id]=snap;
   }""")
-                    text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};
+                    text=patch(text,'const openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(explicit || {})};',"""let archiveIntent=explicit;
+  if(explicit?.archiveCopyResume){
+    // Reader hydration may discover a target record written by another tab
+    // since the shelf constructed the one-shot navigation intent.
+    const {hasTargetProgress,validateIllustratedArchiveIntent}=await import('../../shelf-origin.mjs');
+    try{
+      const [{loadLocalStates},{loadProgressNovelFromIndexedDb}]=await Promise.all([import('./local/library-store.mjs'),import('./core/progress-storage.mjs')]);
+      const [saved]=await loadLocalStates(['reader-state']),latest=await loadProgressNovelFromIndexedDb(novel.id);
+      if(snap||hasTargetProgress(novel.id,[app.state.progress,saved?.shared?.progress,latest])||novel.localDeletedAt||novel.localHiddenAt||((explicit.archiveIllustrationHash||!novel.isComic&&(novel.illustrationCount||novel.hasIllustrations))&&!await validateIllustratedArchiveIntent(novel,explicit)))archiveIntent=null;
+      if(archiveIntent?.archiveIllustrationHash){const [after]=await loadLocalStates(['reader-state']);if(hasTargetProgress(novel.id,[app.state.progress,after?.shared?.progress,await loadProgressNovelFromIndexedDb(novel.id)]))archiveIntent=null;}
+    }catch{archiveIntent=null;}
+  }
+  let openOptions = {...openOptionsFromSnapshot({ episodeId }, snap),...(archiveIntent || {})};
+  if(archiveIntent?.archiveCopyResume&&archiveIntent.archiveIllustrationHash&&archiveIntent.illustrationAnchor)openOptions.source='internal-chapter-resume';
   if(app.state.standaloneProvisional){const snapshot=await app.api.book(novel.id);openOptions={...openOptions,...snapshot.entry,source:'standalone-provisional-resume'};}
   if(directModule){
     openOptions=directModule.directResumeOptions(novel,snap,openOptions);
@@ -345,7 +373,16 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
   }""")
                     text=patch(text,'persistProgress: () => saveProgress(app, { immediate:true }),','persistProgress: () => saveProgress(app, { immediate:true }),\n    flushStandaloneProgress: ({exit=false}={}) => { saveProgressDebounced.cancel?.(); return saveProgress(app,{immediate:true,standaloneClose:true,standaloneExit:exit===true}); },')
                     text=patch(text,"  if (!current) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();","  if (!current||app.state.standaloneExitPending) return null;\n  app.state.readerSaveProgressDebounced?.cancel?.();")
+                if name=='scripts/rebuild/local/cbz-import.mjs':
+                    text="import {SHA256Stream} from './sha256-stream.mjs';\n"+text
+                    text=patch(text,'    count:names.length,',"    count:names.length,pageOrderHash:new SHA256Stream().update(new TextEncoder().encode(JSON.stringify(names))).digestHex(),")
+                if name=='scripts/rebuild/features/reader-route-intent.mjs':
+                    text=patch(text,'  const out={};',"  const out={};\n  if(input.archiveCopyResume===true){out.archiveCopyResume=true;if(/^[a-f0-9]{64}$/.test(input.archiveIllustrationHash||''))out.archiveIllustrationHash=input.archiveIllustrationHash;const image=input.illustrationAnchor;if(out.archiveIllustrationHash&&/^epub-(?:0|[1-9][0-9]{0,2})$/.test(image?.id||'')&&typeof image.ratio==='number'&&Number.isFinite(image.ratio)&&image.ratio>=0&&image.ratio<=1)out.illustrationAnchor={id:image.id,ratio:image.ratio};const half=input.comicHalfCursor;if(/^cbz-page-[1-9][0-9]{0,9}$/.test(half?.id||'')&&/^[a-f0-9]{64}$/.test(half?.contentHash||'')&&['left','right'].includes(half?.side))out.comicHalfCursor={id:half.id,contentHash:half.contentHash,side:half.side};}")
+                if name=='scripts/rebuild/features/reader/internal-chapter-controls.mjs':
+                    text=patch(text,"    const row=app.state.readerVirtual?.rows?.find(row=>row.type==='body' && Number(row.chunk)===Number(address.chunk) && row.start<=address.charIndex && row.end>address.charIndex);", "    const exactArchiveImage=address.archiveCopyResume===true&&!!address.archiveIllustrationHash&&address.illustrationAnchor;\n    const row=app.state.readerVirtual?.rows?.find(row=>row.type==='body' && Number(row.chunk)===Number(address.chunk) && (exactArchiveImage?row.illustrations?.some(image=>image.id===address.illustrationAnchor.id&&row.start+Number(image.offset)===address.charIndex):row.start<=address.charIndex && row.end>address.charIndex));")
                 if name=='scripts/rebuild/features/reader/progress.mjs':
+                    text=patch(text,'    ...createInternalChapterAnchor(app,displayAddress),',"    ...createInternalChapterAnchor(app,displayAddress),\n    ...(c.novel?.archiveResumeProof&&c.novel.archiveResumeProof.rawHash===c.contentHash?{archiveResumeProof:c.novel.archiveResumeProof}:{}),")
+                    text=patch(text,"snapshot.comicHalfCursor?JSON.stringify(snapshot.comicHalfCursor):''", "snapshot.comicHalfCursor?JSON.stringify(snapshot.comicHalfCursor):'',...(snapshot.archiveResumeProof?[JSON.stringify(snapshot.archiveResumeProof)]:[])")
                     text=patch(text,'export async function saveProgress(app, options = {}) {',"""export async function saveProgress(app, options = {}) {
   if(app.state.standaloneProvisional)return {synced:false,reason:'standalone-provisional-read-only'};
   if(app.state.standaloneDirectBootPending)return {synced:false,reason:'standalone-direct-restore-pending'};
@@ -437,7 +474,27 @@ export async function readLocalSearchHeaders({signal,filterBatch=rows=>rows}={})
   if(this.standaloneDirect){const snapshot=await this.standaloneDirect;this.assertActive();if(snapshot.book.id!==id||localIllustrationRevision(snapshot.book)!==revision)throw failure('Direct illustration mismatch');return snapshot.assetSource?.read(index)||null;}
   return readLocalIllustration(id,index,revision);
  }''')
-                    text=patch(text,'dispose(){this.disposed=true;', 'dispose(){this.standaloneDirect=null;this.disposed=true;')
+                    text=patch(text,'this.comicRead=createOfflineImageReadGate(1);}', 'this.comicRead=createOfflineImageReadGate(1);this.standaloneComicJobs=new Map();}')
+                    text=patch(text,'dispose(){this.disposed=true;', 'dispose(){this.standaloneDirect=null;this.standaloneProvisionalCandidate=null;this.disposed=true;this.illustrationRead.close();this.comicRead.close();for(const job of this.standaloneComicJobs.values())job.cancel();this.standaloneComicJobs.clear();')
+                    text=patch(text,'  if(!pages?.length)return;\n  const app=this.app;\n  const active=()=>!this.disposed&&!signal?.aborted&&app?.state.loadedChunks.get(chunk.chunk)===chunk;', '''  if(!pages?.length||this.disposed||signal?.aborted||this.standaloneComicJobs.has(chunk))return;
+  const app=this.app;
+  // Each committed chunk owns at most one deferred job. Cancel scheduled work
+  // on disposal or abort; an in-flight IndexedDB read still settles normally.
+  const win=app?.els.reader?.ownerDocument?.defaultView;
+  let frame=null,timer=null,cancelled=false;
+  const forget=()=>{signal?.removeEventListener('abort',cancel);if(this.standaloneComicJobs.get(chunk)===job)this.standaloneComicJobs.delete(chunk);};
+  const cancel=()=>{cancelled=true;if(frame!==null)win.cancelAnimationFrame(frame);if(timer!==null)win.clearTimeout(timer);frame=timer=null;forget();};
+  const job={cancel};this.standaloneComicJobs.set(chunk,job);signal?.addEventListener('abort',cancel,{once:true});
+  const active=()=>!cancelled&&!this.disposed&&!signal?.aborted&&app?.state.loadedChunks.get(chunk.chunk)===chunk;''')
+                    text=patch(text,'  const win=app?.els.reader?.ownerDocument?.defaultView;\n  if(win?.requestAnimationFrame)win.requestAnimationFrame(()=>win.setTimeout(run,0));\n  else void run();', '''  const start=()=>{timer=null;if(!active()){forget();return;}void run().finally(forget);};
+  if(win?.requestAnimationFrame){frame=win.requestAnimationFrame(()=>{frame=null;if(!active()){forget();return;}timer=win.setTimeout(start,0);});}
+  else start();''')
+                    text=patch(text,' illustration(book,index,{managed=false}={}){',' illustration(book,index,{managed=false}={}){\n  if(this.disposed)return Promise.resolve(null);')
+                    text=patch(text,' pinComicImage(src){',' pinComicImage(src){\n  if(this.disposed)return ()=>{};')
+                    # Guard both asynchronous response paths, even for callers without a signal.
+                    guard="if(options.signal?.aborted)throw options.signal.reason||new DOMException('Aborted','AbortError');"
+                    if text.count(guard)!=2:raise ValueError('reader response guard drift')
+                    text=text.replace(guard,'this.assertActive(options.signal);')
                     text=patch(text,'async book(id,signal){',"""async book(id,signal){
   const direct=new URL(location.href).searchParams.get('standaloneSource');
   if(direct && location.pathname.endsWith('/local-reader.html')){
@@ -555,7 +612,7 @@ async function startLocalReader(){""")
                 if name=='scripts/rebuild/local/import-batch.mjs':
                     text="import {recordImportOrigin} from '../../../shelf-origin.mjs';\n"+text
                     text=patch(text,"if(book&&!localBookTrashedAt(book))return {duplicate:true};","if(book&&!localBookTrashedAt(book))return {duplicate:true,book};")
-                    text=patch(text,"     change(entry,result.duplicate", "     await recordImportOrigin(result.book,entry.file);\n     change(entry,result.duplicate")
+                    text=patch(text,"     change(entry,result.duplicate", "     await recordImportOrigin(result.book,entry.file,{signal});\n     change(entry,result.duplicate")
                     # Even a duplicate-only batch must refresh the visible shelf.
                     text=patch(text,"changed ||= entry.state==='added';","changed ||= entry.state==='added'||entry.state==='duplicate';")
                 if name=='scripts/rebuild/local/import-dialog.mjs':

@@ -14,7 +14,7 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
   const cardStyle=getComputedStyle(cards()[0].querySelector('.library-shelf-card'));ensure(cardStyle.contentVisibility==='visible','bounded cards must use exact layout');ensure(cardStyle.containIntrinsicSize==='none','no estimated card height');ensure(await windowed.move('next'),'next page');ensure(await windowed.move('next'),'second next');ensure(cards().length===144,'three-page cap');
   // Place a retained card at the top before eviction. Its exact Y must survive
   // removal of the first page, including variable-height card footers.
-  const anchor=cards()[100];host.scrollTop+=rect(anchor)-8;await twoFrames();const before=rect(anchor);ensure(await windowed.move('next'),'evict first page');await twoFrames();const delta=Math.abs(rect(anchor)-before);ensure(delta<=3,'forward anchor delta '+delta);ensure(cards().length===144&&cards()[0].dataset.unifiedId==='row-48','bounded forward');
+  const evicted=results.querySelector('[data-unified-page-offset="0"]'),evictedCards=[...evicted.children];const anchor=cards()[100];host.scrollTop+=rect(anchor)-8;await twoFrames();const before=rect(anchor);ensure(await windowed.move('next'),'evict first page');await twoFrames();const delta=Math.abs(rect(anchor)-before);ensure(delta<=3,'forward anchor delta '+delta);ensure(cards().length===144&&cards()[0].dataset.unifiedId==='row-48','bounded forward');ensure(!evicted.isConnected&&evicted.childElementCount===48&&evictedCards.every(card=>!card.isConnected&&card.parentElement===evicted),'whole-page detach');
   // A retained card in the next window stays at the same location on prepend.
   const backAnchor=cards()[24];host.scrollTop+=rect(backAnchor)-8;await twoFrames();const backBefore=rect(backAnchor);ensure(await windowed.move('previous'),'prepend');await twoFrames();const backDelta=Math.abs(rect(backAnchor)-backBefore);ensure(backDelta<=3,'reverse anchor delta '+backDelta);ensure(cards()[0].dataset.unifiedId==='row-0','reverse recovered');
   // Scroll input, not a synthetic direct call, triggers the next window.
@@ -47,6 +47,6 @@ async function stage64WindowFixture({installUnifiedWindow,renderUnifiedCard,pres
   const stale=windowed.move('next');current=false;const count=cards().length;ensure(await stale===false,'stale render result');ensure(cards().length===count,'stale page detached');
   ensure(!results.querySelector('[data-novel-id],[data-library-shelf-action]'),'no native mutation identifiers');ensure(peak===144&&removed>=48,'peak and cover release');
   ensure(host.scrollWidth<=host.clientWidth+2,'horizontal overflow');
-  return {peakMounted:peak,forwardAnchorDelta:delta,reverseAnchorDelta:backDelta,autoNext:true,exactCardLayout:true,edgeRetargets:edgeSamples.length,staleCancelled:true,removed};
+  return {peakMounted:peak,forwardAnchorDelta:delta,reverseAnchorDelta:backDelta,autoNext:true,exactCardLayout:true,wholePageDetach:true,edgeRetargets:edgeSamples.length,staleCancelled:true,removed};
  }finally{current=false;windowed?.dispose();host.remove();if(prior?.isConnected)prior.focus({preventScroll:true});}
 }
