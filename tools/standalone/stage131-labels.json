@@ -1,0 +1,124 @@
+{
+  "source": {
+    "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Manually exchange reading records only using a short-lived OAuth token and file ID. Up to 2 MiB. Tokens and passphrases are not saved.",
+    "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Exchange reading records with the selected cloud storage? Without an encryption passphrase the remote backup is plaintext.",
+    "검증된 독서 기록을 병합할까요?": "Merge the verified reading records?"
+  },
+  "locales": {
+    "ar": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "تبادل سجلات القراءة فقط يدويًا باستخدام رمز OAuth قصير الأجل ومعرّف الملف (ID). الحد الأقصى 2 MiB. لا تُحفظ الرموز ولا عبارات المرور.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "هل تريد تبادل سجلات القراءة مع التخزين السحابي المحدد؟ بدون عبارة مرور للتشفير ستكون النسخة البعيدة غير مشفرة.",
+      "검증된 독서 기록을 병합할까요?": "هل تريد دمج سجلات القراءة التي تم التحقق منها؟"
+    },
+    "cs": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Ručně vyměňujte pouze záznamy čtení pomocí krátkodobého tokenu OAuth a ID souboru. Nejvýše 2 MiB. Tokeny ani heslové fráze se neukládají.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Vyměnit záznamy čtení s vybraným cloudovým úložištěm? Bez šifrovacího hesla bude vzdálená záloha nešifrovaná.",
+      "검증된 독서 기록을 병합할까요?": "Sloučit ověřené záznamy čtení?"
+    },
+    "de": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Nur Lesedaten manuell mit einem kurzlebigen OAuth-Token und der Datei-ID austauschen. Bis zu 2 MiB. Token und Passphrasen werden nicht gespeichert.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Lesedaten mit dem gewählten Cloud-Speicher austauschen? Ohne Verschlüsselungspassphrase bleibt die entfernte Sicherung unverschlüsselt.",
+      "검증된 독서 기록을 병합할까요?": "Geprüfte Lesedaten zusammenführen?"
+    },
+    "el": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Μη αυτόματη ανταλλαγή μόνο αρχείων ανάγνωσης με βραχύβιο διακριτικό OAuth και ID αρχείου. Έως 2 MiB. Τα διακριτικά και οι φράσεις πρόσβασης δεν αποθηκεύονται.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Ανταλλαγή αρχείων ανάγνωσης με τον επιλεγμένο χώρο cloud; Χωρίς φράση κρυπτογράφησης το απομακρυσμένο αντίγραφο δεν είναι κρυπτογραφημένο.",
+      "검증된 독서 기록을 병합할까요?": "Συγχώνευση επαληθευμένων αρχείων ανάγνωσης;"
+    },
+    "es": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Intercambia manualmente solo los registros de lectura mediante un token OAuth de corta duración y el ID del archivo. Hasta 2 MiB. No se guardan los tokens ni las frases de contraseña.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "¿Intercambiar registros de lectura con el almacenamiento en la nube seleccionado? Sin una frase de cifrado, la copia remota no estará cifrada.",
+      "검증된 독서 기록을 병합할까요?": "¿Combinar los registros de lectura verificados?"
+    },
+    "fr": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Échange manuel des seules données de lecture avec un jeton OAuth de courte durée et l’ID du fichier. Jusqu’à 2 MiB. Les jetons et phrases secrètes ne sont pas enregistrés.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Échanger les données de lecture avec le stockage cloud sélectionné ? Sans phrase de chiffrement, la sauvegarde distante sera en clair.",
+      "검증된 독서 기록을 병합할까요?": "Fusionner les données de lecture vérifiées ?"
+    },
+    "hi": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "कम अवधि वाले OAuth टोकन और फ़ाइल ID से केवल पठन रिकॉर्ड मैन्युअल रूप से साझा करें। अधिकतम 2 MiB। टोकन और पासफ़्रेज़ सहेजे नहीं जाते।",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "चुने गए क्लाउड संग्रहण से पठन रिकॉर्ड साझा करें? एन्क्रिप्शन पासफ़्रेज़ के बिना दूरस्थ बैकअप अनएन्क्रिप्टेड होगा।",
+      "검증된 독서 기록을 병합할까요?": "सत्यापित पठन रिकॉर्ड मर्ज करें?"
+    },
+    "id": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Tukar catatan membaca saja secara manual dengan token OAuth berumur pendek dan ID file. Maksimal 2 MiB. Token dan frasa sandi tidak disimpan.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Tukar catatan membaca dengan penyimpanan cloud yang dipilih? Tanpa frasa sandi enkripsi, cadangan jarak jauh tidak dienkripsi.",
+      "검증된 독서 기록을 병합할까요?": "Gabungkan catatan membaca yang telah diverifikasi?"
+    },
+    "it": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Scambia manualmente solo i dati di lettura con un token OAuth a breve durata e l’ID del file. Fino a 2 MiB. Token e passphrase non vengono salvati.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Scambiare i dati di lettura con il cloud selezionato? Senza passphrase di cifratura il backup remoto sarà in chiaro.",
+      "검증된 독서 기록을 병합할까요?": "Unire i dati di lettura verificati?"
+    },
+    "ja": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "短時間有効な OAuth トークンとファイル ID で読書記録のみを手動交換します。最大 2 MiB。トークンとパスフレーズは保存しません。",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "選択したクラウドストレージと読書記録を交換しますか？ 暗号化パスフレーズを入力しない場合、リモートバックアップは平文になります。",
+      "검증된 독서 기록을 병합할까요?": "検証済みの読書記録を統合しますか？"
+    },
+    "ms": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Tukar rekod bacaan sahaja secara manual dengan token OAuth jangka pendek dan ID fail. Maksimum 2 MiB. Token dan frasa laluan tidak disimpan.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Tukar rekod bacaan dengan storan awan yang dipilih? Tanpa frasa laluan penyulitan, sandaran jauh tidak disulitkan.",
+      "검증된 독서 기록을 병합할까요?": "Gabungkan rekod bacaan yang telah disahkan?"
+    },
+    "nl": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Wissel alleen leesgegevens handmatig uit met een kort geldig OAuth-token en de bestands-ID. Maximaal 2 MiB. Tokens en wachtwoordzinnen worden niet opgeslagen.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Leesgegevens uitwisselen met de gekozen cloudopslag? Zonder versleutelingswachtwoordzin blijft de externe back-up onversleuteld.",
+      "검증된 독서 기록을 병합할까요?": "Geverifieerde leesgegevens samenvoegen?"
+    },
+    "pl": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Ręcznie wymieniaj tylko dane czytania za pomocą krótkotrwałego tokenu OAuth i ID pliku. Maksymalnie 2 MiB. Tokeny i hasła nie są zapisywane.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Wymienić dane czytania z wybranym magazynem w chmurze? Bez hasła szyfrowania zdalna kopia pozostanie niezaszyfrowana.",
+      "검증된 독서 기록을 병합할까요?": "Scalić zweryfikowane dane czytania?"
+    },
+    "pt-br": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Troque manualmente apenas os registros de leitura usando um token OAuth de curta duração e o ID do arquivo. Até 2 MiB. Tokens e frases secretas não são salvos.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Trocar registros de leitura com o armazenamento em nuvem selecionado? Sem uma frase de criptografia, o backup remoto ficará sem criptografia.",
+      "검증된 독서 기록을 병합할까요?": "Mesclar os registros de leitura verificados?"
+    },
+    "ro": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Schimbați manual numai datele de lectură cu un token OAuth de scurtă durată și ID-ul fișierului. Maximum 2 MiB. Tokenurile și frazele de acces nu sunt salvate.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Schimbați datele de lectură cu stocarea cloud selectată? Fără o frază de criptare, copia de la distanță rămâne necriptată.",
+      "검증된 독서 기록을 병합할까요?": "Combinați datele de lectură verificate?"
+    },
+    "ru": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Обменивайтесь только записями чтения вручную с помощью краткосрочного токена OAuth и ID файла. До 2 MiB. Токены и парольные фразы не сохраняются.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Обменяться записями чтения с выбранным облачным хранилищем? Без парольной фразы шифрования удалённая копия будет незашифрованной.",
+      "검증된 독서 기록을 병합할까요?": "Объединить проверенные записи чтения?"
+    },
+    "sv": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Utbyt endast läsdata manuellt med en kortlivad OAuth-token och fil-ID. Högst 2 MiB. Token och lösenfraser sparas inte.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Utbyta läsdata med vald molnlagring? Utan krypteringslösenfras är den externa säkerhetskopian okrypterad.",
+      "검증된 독서 기록을 병합할까요?": "Sammanfoga verifierade läsdata?"
+    },
+    "th": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "แลกเปลี่ยนเฉพาะบันทึกการอ่านด้วยตนเองโดยใช้โทเค็น OAuth อายุสั้นและ ID ไฟล์ สูงสุด 2 MiB ไม่บันทึกโทเค็นหรือวลีรหัสผ่าน",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "แลกเปลี่ยนบันทึกการอ่านกับที่เก็บข้อมูลบนคลาวด์ที่เลือกหรือไม่ หากไม่มีวลีรหัสผ่านสำหรับการเข้ารหัส ข้อมูลสำรองระยะไกลจะไม่ถูกเข้ารหัส",
+      "검증된 독서 기록을 병합할까요?": "ผสานบันทึกการอ่านที่ตรวจสอบแล้วหรือไม่"
+    },
+    "tr": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Kısa ömürlü OAuth belirteci ve dosya ID bilgisiyle yalnızca okuma kayıtlarını elle değiş tokuş edin. En fazla 2 MiB. Belirteçler ve parolalar kaydedilmez.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Seçilen bulut depolamayla okuma kayıtları değiş tokuş edilsin mi? Şifreleme parolası yoksa uzak yedek şifrelenmez.",
+      "검증된 독서 기록을 병합할까요?": "Doğrulanmış okuma kayıtları birleştirilsin mi?"
+    },
+    "uk": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Обмінюйтеся лише записами читання вручну за допомогою короткострокового токена OAuth та ID файла. До 2 MiB. Токени й парольні фрази не зберігаються.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Обмінятися записами читання з вибраним хмарним сховищем? Без парольної фрази шифрування віддалена копія буде незашифрованою.",
+      "검증된 독서 기록을 병합할까요?": "Об’єднати перевірені записи читання?"
+    },
+    "vi": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "Trao đổi thủ công chỉ dữ liệu đọc bằng mã thông báo OAuth ngắn hạn và ID tệp. Tối đa 2 MiB. Không lưu mã thông báo hay cụm mật khẩu.",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "Trao đổi dữ liệu đọc với bộ nhớ đám mây đã chọn? Nếu không có cụm mật khẩu mã hóa, bản sao lưu từ xa sẽ không được mã hóa.",
+      "검증된 독서 기록을 병합할까요?": "Hợp nhất dữ liệu đọc đã xác minh?"
+    },
+    "zh-cn": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "使用短期 OAuth 令牌和文件 ID 手动交换阅读记录。上限 2 MiB。不保存令牌和密码短语。",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "是否与所选云存储交换阅读记录？未输入加密密码短语时，远程备份为明文。",
+      "검증된 독서 기록을 병합할까요?": "是否合并已验证的阅读记录？"
+    },
+    "zh-tw": {
+      "단기 OAuth 토큰과 파일 ID로 독서 기록만 수동 교환합니다. 최대 2 MiB. 토큰과 암호는 저장하지 않습니다.": "使用短期 OAuth 權杖與檔案 ID 手動交換閱讀紀錄。上限 2 MiB。不儲存權杖與密碼片語。",
+      "선택한 클라우드 저장소와 독서 기록을 교환할까요? 암호화 암호를 입력하지 않으면 원격 백업은 평문입니다.": "是否與選取的雲端儲存空間交換閱讀紀錄？未輸入加密密碼片語時，遠端備份為明文。",
+      "검증된 독서 기록을 병합할까요?": "是否合併已驗證的閱讀紀錄？"
+    }
+  }
+}

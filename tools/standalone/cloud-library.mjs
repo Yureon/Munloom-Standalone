@@ -1,5 +1,5 @@
 import {validatePickedIds} from './google-oauth.mjs';
-import {cloudRequestOptions,validCloudId as validId,validCloudToken} from './cloud-request-policy.mjs';
+import {cloudRequestOptions,validCloudId as validId,validCloudToken,createCloudOperation} from './cloud-request-policy.mjs';
 import {createCloudChanges} from './cloud-changes.mjs';
 import {createTraversal} from './remote-traversal.mjs';
 // Read-only cloud folder navigation with an explicitly supplied, memory-only
@@ -22,11 +22,7 @@ export function createCloudLibrary({provider,credentials={},identityScope=''},fe
  const check=signal=>{if(closed)throw Error('Remote library disconnected');signal?.throwIfAborted();};
  const authorizationExpired=()=>!token||(expiresAt!==null&&Date.now()>=expiresAt-15000);
  const requireAuthorization=()=>{if(authorizationExpired()){token='';throw Error('Cloud library HTTP 401 (authorization expired; sign in again)');}};
- async function operation(signal,ms,fn){
-  check(signal);const own=new AbortController(),abort=()=>own.abort(signal?.aborted?signal.reason:life.signal.reason);
-  life.signal.addEventListener('abort',abort,{once:true});signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(()=>own.abort(new DOMException('Cloud storage request timed out','TimeoutError')),ms);
-  try{check(signal);return await fn(own.signal);}finally{clearTimeout(timer);life.signal.removeEventListener('abort',abort);signal?.removeEventListener('abort',abort);}
- }
+ const operation=createCloudOperation(check,life.signal);
  async function request(url,signal,auth=true){check(signal);if(auth)requireAuthorization();const response=await fetcher(url,{...options,signal,...(auth?{headers:{Authorization:'Bearer '+token}}:{})});try{check(signal);if(response.status!==200){if(auth&&response.status===401)token='';throw Error(`Cloud library HTTP ${response.status}`);}}catch(e){await response.body?.cancel().catch(()=>{});throw e;}return response;}
  async function json(url,signal){return JSON.parse(await (await readBoundedBlob(await request(url,signal),4*1024**2,signal)).text());}
  function query(url,values){const u=new URL(url);for(const [k,v] of Object.entries(values))u.searchParams.set(k,v);return u.href;}

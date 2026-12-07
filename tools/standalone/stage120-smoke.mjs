@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';import path from 'node:path';
-const {maintainSourceStaging,withRemoteDiskFile,registerOpfs,hashBlob,saveSource,summarizeOpfsSources,checkSourceCapacity}=await import(pathToFileURL(path.resolve(process.argv[2],'source-store.mjs')).href);
+const {maintainSourceStaging,withRemoteDiskFile,withStagedSplitFiles,registerOpfs,hashBlob,saveSource,summarizeOpfsSources,checkSourceCapacity}=await import(pathToFileURL(path.resolve(process.argv[2],'source-store.mjs')).href);
 const catalog=new Map();let rejectRead=false,quota=null,failRemove='',writes=0,corruptWrite=false;
 const db={transaction(_name,mode){const tx={objectStore(){const request=fn=>{const r={};queueMicrotask(()=>{try{r.result=fn();r.onsuccess?.();tx.oncomplete?.();}catch(e){tx.error=e;tx.onabort?.();}});return r;};return {getAll:()=>request(()=>{if(rejectRead)throw Error('catalog read failed');return [...catalog.values()];}),add:r=>request(()=>{catalog.set(r.token,r);})};}};return tx;}};
 globalThis.indexedDB={open(){const r={result:db};queueMicrotask(()=>r.onsuccess());return r;}};
@@ -44,6 +44,17 @@ assert.equal(catalog.size,savedBefore);assert.equal(vault.files.size,diskBefore)
 const {saveRemoteOpfs}=await import(pathToFileURL(path.resolve(process.argv[2],'source-store.mjs')).href);
 const savedRemote=await saveRemoteOpfs(remoteActive,remoteTxt);assert.equal(savedRemote.rawHash,await hashBlob(new Blob([rawRemote])));assert.equal(savedRemote.hash,normalHash);assert.equal(exact.rawHash,rawHash);catalog.delete(savedRemote.token);vault.files.delete(savedRemote.vaultName);
 console.log('STANDALONE_DISK_TRANSFER_RAW_PROOF_PASS');
+// Direct split restore stages only verified, private files and keeps the
+// maintenance lock until the consumer completes, then removes scratch.
+globalThis.FileSystemFileHandle=class{createWritable(){}};
+const fixturePart=new File(['restore bytes'],'a'.repeat(64)+'.0000.munloom-part'),row={file:fixturePart.name,size:fixturePart.size,rawHash:await hashBlob(fixturePart)},beforeVault=vault.files.size,beforeMarkers=markers.files.size;
+assert.equal(await withStagedSplitFiles([row],async()=>fixturePart,async files=>{assert.equal(files.length,1);assert.equal(await hashBlob(files[0]),row.rawHash);assert.equal((await maintainSourceStaging()).busy,true);return 'restored';}),'restored');assert.equal(vault.files.size,beforeVault);assert.equal(markers.files.size,beforeMarkers);
+corruptWrite=true;await assert.rejects(withStagedSplitFiles([row],async()=>fixturePart,()=>assert.fail('corrupt scratch reached restore')),/checksum/);corruptWrite=false;assert.equal(vault.files.size,beforeVault);assert.equal(markers.files.size,beforeMarkers);
+await assert.rejects(withStagedSplitFiles([row],async()=>fixturePart,()=>{throw Error('fixture restore failure');}),/restore failure/);assert.equal(vault.files.size,beforeVault);assert.equal(markers.files.size,beforeMarkers);
+const restoreAbort=new AbortController();await assert.rejects(withStagedSplitFiles([row],async()=>fixturePart,()=>assert.fail(),{signal:restoreAbort.signal,onProgress:()=>restoreAbort.abort()}));assert.equal(vault.files.size,beforeVault);assert.equal(markers.files.size,beforeMarkers);
+quota={quota:10,usage:9};await assert.rejects(withStagedSplitFiles([row],()=>assert.fail(),()=>assert.fail()),/Insufficient/);quota=null;
+console.log('STANDALONE_STAGED_SPLIT_RESTORE_PASS');
+delete globalThis.FileSystemFileHandle;
 // A browser without locks may still save/clean up on controlled completion;
 // it must never infer abandonment from files left by a different tab.
 delete navigator.locks;assert.equal((await maintainSourceStaging()).supported,false);await withRemoteDiskFile(active,item,()=>{});assert(vault.files.has(name(4)));assert(vault.files.has(committed));

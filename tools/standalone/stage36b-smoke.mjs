@@ -11,7 +11,7 @@ const {normalizeSiteLanguagePacks}=await load('scripts/rebuild/features/settings
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'standalone-assets.json'),'utf8'));
 const completed=new Set(['de','es','fr','it','nl','pl','pt-br','ru']);let added=0,remaining=0;const full=[];
 // Stage 90: retain the explicit inventory gate, including two new recovery labels.
-assert.equal(Object.keys(audit.english).length,369,'Stage 123 locale inventory must contain 369 keys');assert.equal(Object.keys(authored.locales).length,23);assert.equal(Object.keys(authored.source).length,154);
+assert.equal(Object.keys(audit.english).length,378,'Stage 132 locale inventory must contain 378 keys');assert.equal(Object.keys(authored.locales).length,23);assert.equal(Object.keys(authored.source).length,154);
 for(const [code,rows] of Object.entries(authored.locales)){
  const name=`scripts/offline-language/${code}.mjs`,bytes=fs.readFileSync(path.join(root,name));assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.files[name]);
  const pack=(await load(name)).default,map=normalizeSiteLanguagePacks([pack])[0].map,merged={...EN,...map};
@@ -26,4 +26,4 @@ for(const [code,rows] of Object.entries(authored.locales)){
  assert.equal(count,audit.coverage[code].englishFallback);assert.equal(audit.before[code].englishFallback-count,Object.keys(rows).length);if(completed.has(code))assert.equal(count,0);if(!count)full.push(code);remaining+=count;
 }
 assert.equal(added,1226);assert.equal(remaining,1836);assert.equal(full.length,11);
-console.log(JSON.stringify({pass:'standalone-stage36b-locale-overlay',inventory:369,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:full,previousTranslationsPreserved:true,offlineManifest:true,nativeSpeakerReview:false}));
+console.log(JSON.stringify({pass:'standalone-stage36b-locale-overlay',inventory:378,localePacks:23,newTranslations:added,remainingEnglishFallback:remaining,complete:full,previousTranslationsPreserved:true,offlineManifest:true,nativeSpeakerReview:false}));

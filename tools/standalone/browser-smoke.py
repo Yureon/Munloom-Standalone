@@ -302,10 +302,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert connected_panel(page).is_hidden() and workspace.locator('[data-standalone-recent]').is_hidden()
             assert backup_group.locator('.standalone-backup-nav.local-import-nav').is_visible()
             assert backup_group.locator('.standalone-backup-destinations.local-import-nav').is_visible()
-            assert backup_group.locator('.standalone-source-panel').count()==11
-            # Stage 34: all eleven panels, purpose views and a real staged job
+            assert backup_group.locator('.standalone-source-panel').count()==13
+            # Stage 132: all thirteen panels, purpose views and a real staged job
             # that can be cancelled while its parent menu is collapsed.
-            for purpose,count in [('restore',3),('sync',4),('jobs',0),('backup',3)]:
+            for purpose,count in [('restore',3),('sync',6),('jobs',0),('backup',3)]:
                 backup_group.locator(f'[data-backup-view={purpose}]').click()
                 assert backup_group.locator('.standalone-source-panel:visible').count()==count,(purpose,count)
                 assert backup_group.locator(f'[data-backup-view={purpose}]').get_attribute('aria-pressed')=='true'
@@ -318,6 +318,38 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             backup_group.locator('[data-backup-view=sync]').click()
             policy=page.evaluate("""async base=>{const {syncDialogAllowsRun}=await import(base+'portable-sync.mjs');const owner=document.querySelector('[data-backup-group=sync] details'),other=document.createElement('dialog');owner.open=true;const auto=syncDialogAllowsRun(owner),manual=syncDialogAllowsRun(owner,{manual:true});document.body.append(other);other.showModal();const blocked=!syncDialogAllowsRun(owner,{manual:true});other.close();other.remove();owner.open=false;return {auto,manual,blocked};}""",base)
             assert policy=={'auto':False,'manual':True,'blocked':True},policy
+            reading_cloud=backup_group.locator('[data-standalone-cloud-backup=reading]')
+            assert reading_cloud.is_visible()
+            reading_cloud.locator('summary').click()
+            assert reading_cloud.locator('select').input_value()=='dropbox'
+            assert reading_cloud.locator('[data-backup-purpose=backup]').is_visible()
+            assert reading_cloud.locator('[data-backup-purpose=restore]').count()==2
+            reading_cloud.locator('summary').click()
+            dropbox_sync=backup_group.locator('[data-standalone-dropbox-sync]')
+            assert dropbox_sync.is_visible()
+            dropbox_sync.locator('summary').click()
+            assert dropbox_sync.locator('input[type=text]').count()==3
+            assert dropbox_sync.locator('input[type=password]').count()==2
+            assert dropbox_sync.locator('input[type=text]').first.get_attribute('placeholder')=='munloom-device-a.munloom-reading'
+            enter_text(dropbox_sync.locator('input[type=password]').first,'fixture-sync-token')
+            enter_text(dropbox_sync.locator('input[type=password]').last,'fixture-sync-passphrase')
+            dropbox_sync.locator('summary').click()
+            wait_condition(page,'Array.from(document.querySelectorAll("[data-standalone-dropbox-sync] input[type=password]")).every(f=>f.value==="")',timeout=10000)
+            print(json.dumps({'phase':'stage132-dropbox-sync-panel','browser':args.browser,'distinctDeviceFiles':True,'credentialsCleared':True}),flush=True)
+            backup_group.locator('[data-backup-view=backup]').click()
+            backup_group.locator('[data-backup-destination=remote]').click()
+            cloud=backup_group.locator('[data-standalone-cloud-backup=portable]')
+            cloud.locator('summary').click()
+            assert cloud.locator('select').input_value()=='google'
+            enter_text(cloud.locator('input[type=password]').first,'fixture-token')
+            enter_text(cloud.locator('input[type=text]'),'fixture-id')
+            enter_text(cloud.locator('input[type=password]').last,'fixture-passphrase')
+            cloud.locator('select').select_option('dropbox')
+            assert cloud.locator('input').evaluate_all('fields=>fields.every(f=>f.value==="")')
+            assert cloud.get_by_text('Dropbox OAuth: files.content.read / files.content.write',exact=True).is_visible()
+            cloud.locator('summary').click()
+            backup_group.locator('[data-backup-destination=local]').click()
+            print(json.dumps({'phase':'stage131-cloud-backup-ui','browser':args.browser,'readingPanel':True,'providerSwitchClearsSecrets':True}),flush=True)
             backup_group.locator('[data-backup-view=restore]').click()
             ordinary_backup=backup_group.locator('[data-standalone-ordinary-backup]');ordinary_backup.click()
             common_backup=page.locator('.local-import-dialog[open]:not([data-standalone-management])');common_backup.wait_for(timeout=15000)
@@ -345,8 +377,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             wait_condition(page,'!document.querySelector("[data-standalone-jobs] [data-backup-job-dismiss]").hidden',timeout=45000)
             monitor.locator('[data-backup-job-dismiss]').click();monitor.wait_for(state='hidden',timeout=10000)
             backup_group.locator(':scope > summary').click();local_split.locator('summary').click()
-            assert backup_group.locator('.standalone-source-panel').count()==11
-            print(json.dumps({'phase':'stage34-backup-purpose-monitor','browser':args.browser,'panels':11,'cancelWhileCollapsed':True}),flush=True)
+            assert backup_group.locator('.standalone-source-panel').count()==13
+            print(json.dumps({'phase':'stage34-backup-purpose-monitor','browser':args.browser,'panels':12,'cancelWhileCollapsed':True}),flush=True)
             # Stage 23: real browser File/Blob and crypto with a create-only mock
             # storage endpoint. No actual account or remote writes.
             backup_group.locator('[data-backup-destination=remote]').click()
@@ -376,7 +408,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             cloud_split=backup_group.locator('[data-standalone-cloud-split]')
             cloud_split.locator('summary').click()
             assert cloud_split.locator('select').count()==1
-            assert cloud_split.locator('select option').count()==2
+            assert cloud_split.locator('select option').count()==3
             assert cloud_split.locator('input[type=password]').count()==2
             assert cloud_split.locator('#standalone-cloud-split-files').is_visible()
             assert cloud_split.locator('[data-remote-split-direct]').count()==1
@@ -384,7 +416,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             cloud_split.locator('select').select_option('onedrive')
             assert cloud_split.locator('input[type=password]').first.input_value()==''
             cloud_split.locator('summary').click()
-            print(json.dumps({'phase':'stage26-cloud-split-panel','browser':args.browser,'providers':2,'credentialsCleared':True}),flush=True)
+            print(json.dumps({'phase':'stage26-cloud-split-panel','browser':args.browser,'providers':3,'credentialsCleared':True}),flush=True)
             # Stage 25: production staged exporter on the current browser DB,
             # create-only mock transport, one lost response, real File/Blob.
             assert split_panel.locator('[data-remote-split-direct]').count()==1
@@ -454,7 +486,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage50-expired-upload-session','browser':args.browser,**stage50}),flush=True)
 
             backup_group.locator(':scope > summary').click();backup_group.locator(':scope > summary').click()
-            assert backup_group.locator('.standalone-source-panel').count()==11
+            assert backup_group.locator('.standalone-source-panel').count()==13
             backup_group.locator(':scope > summary').click()
             close_workspace(page)
             connected=connected_panel(page)
@@ -996,6 +1028,30 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage121-disk-txt','browser':args.browser,**text_disk_result}),flush=True)
 
             print(json.dumps({'phase':'stage123-persistent-download','browser':args.browser,**persistent_download_fixture(page,base)}),flush=True)
+            # Stage 129: native OPFS/locks with synthetic Dropbox responses.
+            dropbox_disk=page.evaluate(r"""async base=>{
+              const source=await import(base+'source-store.mjs');if(!source.supportsDiskText())return {supported:false};
+              const {createDropboxLibrary,dropboxContentHash}=await import(base+'dropbox-library.mjs'),size=source.DOWNLOAD_CHUNK+4096,payload=new Uint8Array(size);payload.fill(97);for(let i=4095;i<size;i+=4096)payload[i]=10;
+              const meta={'.tag':'file',id:'id:stage129',name:'stage129-'+crypto.randomUUID()+'.txt',size,rev:'abcdef12345',content_hash:await dropboxContentHash(new Blob([payload]))};
+              const requests=[];let session,record,ownsCheckpoint=false;
+              const connect=async()=>{session=createDropboxLibrary({credentials:{bearer:'fixture-only',expiresAt:Date.now()+3600000},identityScope:'stage129'},async(url,init)=>{
+                if(url.endsWith('/users/get_current_account'))return Response.json({account_id:'dbid:stage129'});if(url.endsWith('/files/list_folder'))return Response.json({entries:[meta],has_more:false,cursor:'end'});if(url.endsWith('/files/get_metadata'))return Response.json(meta);
+                if(url!=='https://content.dropboxapi.com/2/files/download')throw Error('Unexpected Dropbox fixture request');const range=init.headers.Range||null;requests.push(range);const [,a,b]=range?/^bytes=(\d+)-(\d+)$/.exec(range).map(Number):[null,0,size-1];const headers={'Dropbox-API-Result':JSON.stringify(meta),'content-length':String(b-a+1),...(range?{'content-range':`bytes ${a}-${b}/${size}`}:{})};return new Response(payload.slice(a,b+1),{status:range?206:200,headers});});return (await session.list()).entries[0];};
+              if(await source.downloadCheckpointStatus())throw Error('Unexpected retained download before Dropbox fixture');
+              try{let entry=await connect();record=await source.saveRemoteOpfs(session,entry);if(record.rawHash!==await source.hashBlob(new Blob([payload])))throw Error('Dropbox OPFS hash mismatch');await source.removeSource(record);record=null;
+                const pause=new AbortController();ownsCheckpoint=true;let paused=false;try{await source.saveResumableRemoteOpfs(session,entry,{signal:pause.signal,onProgress:n=>{if(n===source.DOWNLOAD_CHUNK)pause.abort(source.DOWNLOAD_PAUSE);}});}catch(e){if(e!==source.DOWNLOAD_PAUSE)throw e;paused=true;}
+                if(!paused||(await source.downloadCheckpointStatus())?.bytes!==source.DOWNLOAD_CHUNK)throw Error('Dropbox pause not committed');session.close();entry=await connect();requests.length=0;record=await source.saveResumableRemoteOpfs(session,entry);if(record.rawHash!==await source.hashBlob(new Blob([payload]))||await source.downloadCheckpointStatus()||JSON.stringify(requests)!==JSON.stringify(['bytes=0-0',`bytes=${source.DOWNLOAD_CHUNK}-${size-1}`]))throw Error('Dropbox resume mismatch');ownsCheckpoint=false;return {supported:true,opfs:true,resume:true,exactOffset:true};
+              }finally{session?.close();if(record)await source.removeSource(record);if(ownsCheckpoint)await source.discardDownloadCheckpoint();}
+            }""",base)
+            print(json.dumps({'phase':'stage129-dropbox-disk','browser':args.browser,**dropbox_disk}),flush=True)
+            # Stage 130: revision-pinned native Blob/Response streams; no live provider.
+            dropbox_range=page.evaluate(r"""async base=>{
+              const {createDropboxLibrary,dropboxContentHash}=await import(base+'dropbox-library.mjs'),source=await import(base+'source-store.mjs'),{createDropboxReopenCache}=await import(base+'remote-library-ui.mjs');
+              const data=new TextEncoder().encode('EP.1: 시작\r\n'+'가😀\r\n'.repeat(40000)),meta={'.tag':'file',id:'id:stage130',name:'stage130.txt',size:data.length,rev:'abcdef12345',content_hash:await dropboxContentHash(new Blob([data]))},grant={bearer:'fixture-only',expiresAt:Date.now()+3600000};let changed=false;
+              const session=createDropboxLibrary({credentials:grant,identityScope:'stage130'},async(url,init)=>{if(url.endsWith('/users/get_current_account'))return Response.json({account_id:'dbid:stage130'});if(url.endsWith('/files/list_folder'))return Response.json({entries:[meta],has_more:false,cursor:'end'});if(url.endsWith('/files/get_metadata'))return Response.json(meta);const [,a,b]=/^bytes=(\d+)-(\d+)$/.exec(init.headers.Range).map(Number);return new Response(data.slice(a,b+1),{status:206,headers:{'Dropbox-API-Result':JSON.stringify(changed?{...meta,rev:'bbbbbbbbbbb'}:meta),'content-length':String(b-a+1),'content-range':`bytes ${a}-${b}/${data.length}`}});});
+              try{const {entries:[entry]}=await session.list(),identity=await session.rangeIdentity(entry),reader=await session.openRange(entry);if(reader.token!==identity.token)throw Error('Dropbox range token mismatch');const parsed=await source.parseRemoteSource(reader,reader.token),full=await source.parseDirect(new File([data],meta.name),reader.token);if(parsed.book.contentHash!==full.book.contentHash||JSON.stringify(parsed.manifest)!==JSON.stringify(full.manifest))throw Error('Dropbox TXT range parity');const p={id:'fixture',provider:'dropbox',scope:'stage130',label:'Dropbox'},cache=createDropboxReopenCache();cache.remember(p,grant,session.accountIdentity());if(!cache.get(p)||cache.get({...p,id:'other'}))throw Error('Dropbox grant scope');cache.clear();changed=true;let rejected=false;try{await reader.readRange(5,9);}catch{rejected=true;}if(!rejected||!reader.closed)throw Error('Dropbox changed range accepted');return {range:true,txtParity:true,grantScope:true,revisionRejected:true};}finally{session.close();}
+            }""",base)
+            print(json.dumps({'phase':'stage130-dropbox-range','browser':args.browser,**dropbox_range}),flush=True)
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage90-cloud-reauth','browser':args.browser,**cloud_recovery_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
@@ -2014,7 +2070,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert offline_backup.get_attribute('data-standalone-backup')=='idle'
             menu_action(page,'backup')
             wait_condition(page, 'document.querySelector(".standalone-backup-group")?.dataset.standaloneBackup === "ready"',timeout=30000)
-            assert offline_backup.locator('.standalone-source-panel').count()==11
+            assert offline_backup.locator('.standalone-source-panel').count()==13
             # A locale not selected before host shutdown must still load from
             # the qualified offline asset set and update mounted controls.
             close_workspace(page)

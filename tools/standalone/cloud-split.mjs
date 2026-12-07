@@ -1,3 +1,4 @@
+import {createDropboxSnapshotAdapter} from './dropbox-snapshot.mjs';
 import {cloudRequestOptions as options,validCloudId as idOK,validCloudToken as tokenOK} from './cloud-request-policy.mjs';
 // Immutable named split objects in a user-selected existing cloud folder.
 // The synthetic directory is an internal addressing convention, never fetched.
@@ -13,6 +14,7 @@ const close=async r=>{await r.body?.cancel().catch(()=>{});};
 const httpError=status=>Object.assign(Error(`Cloud split storage HTTP ${status}`),{status});
 const enc=encodeURIComponent;
 export function createCloudSplitAdapter({provider,folderId,token},fetcher){
+ if(provider==='dropbox')return createDropboxSnapshotAdapter({folderId,token},fetcher);
  if(!['google','onedrive'].includes(provider)||!idOK(folderId)||folderId==='root'||!tokenOK(token)||typeof fetcher!=='function')throw Error('Invalid cloud split credentials or folder ID');
  const auth={Authorization:'Bearer '+token},allocated=new Map();let verifiedFolder=false,busy=false,journal=null,confirmExpired=null;
  const req=(url,init,signal)=>{signal?.throwIfAborted();return fetcher(url,{...options,...init,signal});};

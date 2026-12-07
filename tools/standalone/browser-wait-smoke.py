@@ -256,6 +256,6 @@ class TextEntry(unittest.TestCase):
         calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call)]
         self.assertFalse(any(isinstance(n.func,ast.Attribute) and n.func.attr=='fill' for n in calls))
         trusted=[n for n in calls if isinstance(n.func,ast.Name) and n.func.id=='enter_text']
-        self.assertEqual(len(trusted),18)
+        self.assertEqual(len(trusted),23)
 
 if __name__=='__main__': unittest.main()

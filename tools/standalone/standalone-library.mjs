@@ -122,7 +122,7 @@ export function installStandaloneLibrary(app){
     const group=(ko,en,key)=>{const box=document.createElement('section');box.className='standalone-backup-subgroup';box.dataset.backupGroup=key;groups.push(box);const label=document.createElement('h3');labelText(label,ko,en);box.append(label);contents.append(box);return box;};
     const local=group('로컬 백업','Local backups','local');portable.installPortableBackup(local,app);split.installSplitBackup(local,app);metadata.installExternalMetadataTools(local,app);
     const external=group('원격 백업','Remote backups','remote');remote.installRemoteBackup(external,app);cloud.installCloudBackup(external,app);remoteSplit.installRemoteSplit(external,{app});remoteSplit.installRemoteSplit(external,{cloud:true,app});
-    const devices=group('기기 동기화','Device sync','sync');sync.installPortableSync(devices,app,{lightweight:true});sync.installPortableSync(devices,app,{profiles:true});sync.installPortableSync(devices,app);sync.installPortableSync(devices,app,{metadata:true});
+    const devices=group('기기 동기화','Device sync','sync');sync.installPortableSync(devices,app,{lightweight:true});cloud.installCloudBackup(devices,app,{reading:true});sync.installPortableSync(devices,app,{lightweight:true,dropbox:true});sync.installPortableSync(devices,app,{profiles:true});sync.installPortableSync(devices,app);sync.installPortableSync(devices,app,{metadata:true});
     backup.append(navigation,help,destinations,ordinary,contents);choose(purpose);
   },state=>{
     backup.dataset.standaloneBackup=state;backupStatus.hidden=state==='ready';
