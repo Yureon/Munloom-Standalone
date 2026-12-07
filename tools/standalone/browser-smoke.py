@@ -163,7 +163,12 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.locator('.library-search-wrap [data-standalone-source-select]').count()==0
             assert page.locator('.sb-header [data-unified-bulk], .sb-header [data-unified-trash], .sb-header [data-standalone-remember-shelf]').count()==0
             assert page.locator('[data-standalone-source-select]').count()==1
-            assert page.locator('[data-standalone-source-select] option').count()==17
+            # Check the complete source inventory (including Dropbox), not just its size.
+            source_values=page.locator('[data-standalone-source-select] option').evaluate_all('nodes=>nodes.map(node=>node.value)')
+            expected_sources=['all','stored','ordinary','linked','opfs','remote-all','remote','remote-index',
+                              'origin:local-file','origin:local-folder','origin:linked','origin:opfs','origin:google',
+                              'origin:onedrive','origin:dropbox','origin:webdav','origin:s3','origin:unknown']
+            assert sorted(source_values)==sorted(expected_sources),source_values
             assert page.locator('[data-standalone-source-select] option[value=stored]').count()==1
             assert workspace.locator('[data-standalone-unified]').count()==0
             assert page.locator('[data-standalone-source-select]').get_attribute('aria-controls')=='standalone-main-shelf'
