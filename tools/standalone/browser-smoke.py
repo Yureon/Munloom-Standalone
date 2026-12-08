@@ -454,8 +454,25 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             enter_text(cloud_split.locator('input[type=password]').first, 'fixture-write-token')
             cloud_split.locator('select').select_option('onedrive')
             assert cloud_split.locator('input[type=password]').first.input_value()==''
+            # Stage 135 Fix5: provider eligibility and workspace purpose are independent.
+            disk_supported=page.evaluate("async base=>(await import(base+'source-store.mjs')).supportsDiskText()",base)
+            restore_button=cloud_split.locator('[data-dropbox-split-restore]')
+            assert restore_button.count()==1
+            assert backup_group.get_attribute('data-backup-purpose')=='backup'
             cloud_split.locator('select').select_option('box')
-            assert cloud_split.locator('[data-dropbox-split-restore]').is_visible()==page.evaluate("async base=>(await import(base+'source-store.mjs')).supportsDiskText()",base)
+            assert restore_button.is_hidden(), 'restore action must stay hidden in backup mode'
+            assert cloud_split.locator('[data-remote-split-direct]').is_visible()
+            backup_group.locator('[data-backup-view=restore]').click()
+            assert backup_group.get_attribute('data-backup-purpose')=='restore'
+            assert cloud_split.is_visible() and cloud_split.get_attribute('open') is not None
+            assert cloud_split.locator('[data-remote-split-direct]').is_hidden()
+            for provider_name in ('box','google','onedrive','dropbox','box'):
+                cloud_split.locator('select').select_option(provider_name)
+                expected=bool(disk_supported and provider_name in ('dropbox','box'))
+                assert restore_button.is_visible()==expected,(provider_name,disk_supported,restore_button.get_attribute('hidden'),backup_group.get_attribute('data-backup-purpose'))
+            backup_group.locator('[data-backup-view=backup]').click()
+            assert backup_group.get_attribute('data-backup-purpose')=='backup'
+            assert restore_button.is_hidden() and cloud_split.locator('[data-remote-split-direct]').is_visible()
             cloud_split.locator('summary').click()
             print(json.dumps({'phase':'stage26-cloud-split-panel','browser':args.browser,'providers':4,'credentialsCleared':True}),flush=True)
             # Stage 25: production staged exporter on the current browser DB,
