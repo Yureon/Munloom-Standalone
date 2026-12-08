@@ -1,3 +1,4 @@
+import {cachedStandaloneDatabase} from './idb-lifetime.mjs';
 // Explicit opt-in durable snapshot. The optional cloud upload journal stores
 // only encrypted session metadata and encrypted wire bytes, never credentials
 // or the passphrase. A sealed snapshot is immutable until deleted.
@@ -6,8 +7,7 @@ import {hashBlob} from './source-store.mjs';
 import {validUploadRecord} from './cloud-upload-journal.mjs';
 export const CHECKPOINT_MAX=2*1024**3;
 const DB='munloom-split-checkpoint-v1',LOCK='munloom-split-checkpoint-v1',HEX=/^[a-f0-9]{64}$/;
-let opening;
-function database(){if(!opening)opening=new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('job');r.result.createObjectStore('parts');};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Backup checkpoint database blocked'));r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};}).catch(e=>{opening=null;throw e;});return opening;}
+const database=cachedStandaloneDatabase(DB,db=>{db.createObjectStore('job');db.createObjectStore('parts');},'Backup checkpoint database blocked');
 async function transaction(mode,fn){const db=await database();return new Promise((resolve,reject)=>{const t=db.transaction(['job','parts'],mode);let result,error;t.oncomplete=()=>resolve(result);t.onabort=t.onerror=()=>reject(error||t.error||Error('Backup checkpoint transaction failed'));const fail=e=>{error=e;t.abort();};try{fn(t.objectStore('job'),t.objectStore('parts'),v=>result=v,fail);}catch(e){fail(e);}});}
 function change(fn){return transaction('readwrite',(jobs,parts,set,fail)=>{const r=jobs.get('active');r.onsuccess=()=>{try{fn(r.result,jobs,parts,set);}catch(e){fail(e);}};});}
 export const splitCheckpointStorage={

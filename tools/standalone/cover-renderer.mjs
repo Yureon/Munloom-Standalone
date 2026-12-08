@@ -5,9 +5,10 @@ export function localCoverRenderer({readCover=getLocalCover}={}){
  let observer=null,generation=0,active=0;
  const tracked=new Map(),resources=new Map(),jobs=new Map(),queue=new Set();
  const identity=image=>{const id=image.dataset.localCoverId,coverKey=image.dataset.localCoverKey||undefined;return {id,coverKey,key:coverKey?JSON.stringify(['shared',coverKey]):JSON.stringify(['book',id])};};
+ function dropResource(resource,ref){resource.refs.delete(ref);if(!resource.refs.size){if(resources.get(resource.key)===resource)resources.delete(resource.key);URL.revokeObjectURL(resource.url);}}
  function release(entry){
   const {image,resource,onError}=entry;
-  if(resource){image.removeEventListener('error',onError);entry.resource=null;entry.onError=null;resource.refs.delete(entry);if(!resource.refs.size){if(resources.get(resource.key)===resource)resources.delete(resource.key);URL.revokeObjectURL(resource.url);}}
+  if(resource){image.removeEventListener('error',onError);entry.resource=null;entry.onError=null;dropResource(resource,entry);}
   image.hidden=true;image.removeAttribute('src');image.parentElement?.classList.remove('has-local-cover');
  }
  function unsubscribe(entry){
@@ -79,5 +80,15 @@ export function localCoverRenderer({readCover=getLocalCover}={}){
   for(const image of images){const entry=tracked.get(image);if(!entry)continue;observer?.unobserve(image.parentElement);tracked.delete(image);unsubscribe(entry);if(entry.resource)release(entry);}
   pump();
  }
- return {mount(root){clear();append([root]);},append,remove,clear};
+ // The caller must establish an identical, fresh policy snapshot. Transfer
+ // only already-loaded keyed resources in this synchronous DOM commit. No
+ // unmounted cache, no legacy unkeyed reuse, and no old asynchronous jobs.
+ function replace(roots,commit){
+  const pin={},pinned=new Set(),images=new Set(roots.flatMap(root=>[...root.querySelectorAll('img[data-local-cover-id]')]));
+  if(!globalThis.document?.hidden)for(const image of images){const info=identity(image),resource=info.coverKey&&resources.get(info.key);if(resource){resource.refs.add(pin);pinned.add(resource);}}
+  try{clear();commit();if(globalThis.document?.hidden)return;append(roots);for(const image of images){const entry=tracked.get(image),info=identity(image),resource=resources.get(info.key);if(entry&&pinned.has(resource)){entry.visible=true;attach(entry,info.key,null);}}}
+  catch(error){clear();throw error;}
+  finally{for(const resource of pinned)dropResource(resource,pin);}
+ }
+ return {mount(root){clear();append([root]);},append,remove,clear,replace};
 }

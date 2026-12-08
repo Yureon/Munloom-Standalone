@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
+const load=n=>import(pathToFileURL(path.resolve(process.argv[2],n)).href);
+const {packPortable,unpackPortable}=await load('portable-backup.mjs');
+const {prepareSplit,validateSplit,readSplitManifest,preparedSplitHash}=await load('split-backup.mjs');
+const {parseDirect}=await load('source-store.mjs');
+const {SHA256Stream}=await load('scripts/rebuild/local/sha256-stream.mjs');
+const {writeStoredZip}=await load('scripts/rebuild/local/txt-zip.mjs');
+const MiB=1024**2,sha=b=>createHash('sha256').update(b).digest('hex'),digest=async b=>sha(Buffer.from(await b.arrayBuffer()));
+const body='TXT-READER-LOCAL-BACKUP/1\nfixture',ordinary=new Blob([body,sha(body)]);
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64'),chunks=[];
+await writeStoredZip([{name:'01.png',buffer:png}],b=>chunks.push(b));
+const zip=Buffer.from(await new Blob(chunks).arrayBuffer()),dir=zip.readUInt32LE(zip.length-6);
+function comic(size){const tail=Buffer.from(zip.subarray(dir)),start=size-tail.length;tail.writeUInt32LE(start,tail.length-6);return new File([zip.subarray(0,dir),Buffer.alloc(start-dir),tail],'book.cbz');}
+async function entry(file,index){const token=index.toString(16).padStart(64,'0');return {file,record:{kind:'opfs',token,name:file.name,hash:(await parseDirect(file,token)).book.contentHash,rawHash:await digest(file)}};}
+const create=async(e,signal)=>prepareSplit({signal,prepare:async()=>({count:1,bytes:ordinary.size,stream:()=>ordinary.stream(),isComplete:()=>true,async cleanup(){}}),sources:async()=>[e.record],read:async()=>e.file,metadata:async()=>null,smartShelves:async()=>[]});
+async function measure(fn){let readBytes=0,hashBytes=0;const read=Blob.prototype.arrayBuffer,update=SHA256Stream.prototype.update;Blob.prototype.arrayBuffer=function(){readBytes+=this.size;return read.call(this);};SHA256Stream.prototype.update=function(bytes){hashBytes+=bytes.length;return update.call(this,bytes);};const t=performance.now();try{return {value:await fn(),ms:performance.now()-t,readBytes,hashBytes};}finally{Blob.prototype.arrayBuffer=read;SHA256Stream.prototype.update=update;}}
+async function exportPart(e){const p=await create(e);try{const first=await p.nextPart(),result=await measure(()=>p.nextPart()),manifest=await p.nextPart();return {...result,files:[first,result.value,manifest]};}finally{await p.cleanup();}}
+const bench=process.argv.includes('--bench'),baseline=process.argv.includes('--baseline');
+if(bench){for(const size of [8*MiB,32*MiB])for(const kind of ['cbz','txt']){const f=kind==='cbz'?comic(size):new File([Buffer.alloc(size,97)],'book.txt'),e=await entry(f,1),rows=[];for(let i=0;i<5;i++){const r=await exportPart(e);assert.equal(preparedSplitHash(r.value),e.record.rawHash);if(i>0)rows.push({ms:r.ms,readBytes:r.readBytes,hashBytes:r.hashBytes});}rows.sort((a,b)=>a.ms-b.ms);console.log(JSON.stringify({kind,size,samples:rows,medianMs:(rows[1].ms+rows[2].ms)/2,readBytes:rows[0].readBytes,hashBytes:rows[0].hashBytes}));}process.exit(0);}
+const cbz=await entry(comic(2*MiB),1),txt=await entry(new File(['one\r\n한글😀\r\n','a'.repeat(MiB)],'book.txt'),2);
+const portable=await packPortable(ordinary,[cbz,txt]);const decoded=await unpackPortable(portable);assert.equal(decoded.entries.length,2);for(const [i,e] of [cbz,txt].entries()){assert.equal(decoded.entries[i].record.rawHash,e.record.rawHash);assert.equal(await digest(decoded.entries[i].file),e.record.rawHash);}
+for(const e of [cbz,txt]){const result=await exportPart(e);const manifest=await readSplitManifest(result.files.at(-1));assert.equal(manifest.parts[1].rawHash,e.record.rawHash);assert.equal(preparedSplitHash(result.value),e.record.rawHash);assert.equal(preparedSplitHash(new File([result.value],result.value.name)),undefined);assert.equal(await digest(result.value),e.record.rawHash);assert.equal((await validateSplit(result.files)).entries[0].record.hash,e.record.hash);if(e===cbz)assert.equal(result.hashBytes,e.file.size*(baseline?2:1)+new TextEncoder().encode(JSON.stringify(["01.png"])).length);console.log(JSON.stringify({kind:e.file.name,readBytes:result.readBytes,hashBytes:result.hashBytes}));}
+const changed={...txt,file:new File(['one\n한글😀\n','a'.repeat(MiB)],'book.txt')};assert.equal((await parseDirect(changed.file,txt.record.token)).book.contentHash,txt.record.hash);await assert.rejects(packPortable(ordinary,[changed]),/Stored original bytes changed/);const p=await create(changed);try{await p.nextPart();await assert.rejects(p.nextPart(),/Stored original bytes changed/);await assert.rejects(p.nextPart(),/Invalid/);}finally{await p.cleanup();}
+await assert.rejects(packPortable(ordinary,[{...cbz,record:{...cbz.record,hash:'f'.repeat(64)}}]),/Original file changed/);
+const legacy={...cbz,record:{...cbz.record}};delete legacy.record.rawHash;assert.equal((await unpackPortable(await packPortable(ordinary,[legacy]))).entries[0].record.rawHash,cbz.record.rawHash);
+const ac=new AbortController();const aborted={...txt,file:{name:txt.file.name,size:txt.file.size,slice(start,end){return {async arrayBuffer(){const bytes=await txt.file.slice(start,end).arrayBuffer();ac.abort();return bytes;}};}}};await assert.rejects(packPortable(ordinary,[aborted],{signal:ac.signal}),{name:'AbortError'});
+console.log(JSON.stringify({pass:'stage140-backup-owned-proof',portableAndSplitParity:true,rawVsNormalized:true,legacy:true,corruptionRejected:true,cancel:true,proofIdentityScoped:true,actualBrowser:false}));

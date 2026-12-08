@@ -2,15 +2,27 @@
 
 **Read. Keep. Connect.** — Your personal reading space.
 
-Munloom is a self-hosted web reader for novels and comics you already own. Connect an existing folder to a server library, or keep books on your device for offline reading.
+Munloom is a web reader for novels and comics you already own. Choose a server-free Standalone PWA or a self-hosted server installation.
 
 [한국어](README.md) · [Installation](docs/INSTALL.md) · [Updates](docs/UPDATE.md) · [Configuration](docs/environment.md) · [User guide](docs/USER-GUIDE.md)
 
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED) ![PWA](https://img.shields.io/badge/Web-PWA-5A0FC8) ![License 0BSD](https://img.shields.io/badge/License-0BSD-blue)
 
-Standalone PWA development preview: [static hosting and local-only usage](docs/STANDALONE.md).
+## Choose how to use Munloom
+
+| Standalone PWA | Self-hosted |
+| --- | --- |
+| [Standalone guide](docs/STANDALONE.md) · HTTPS static hosting | [Installation guide](docs/INSTALL.md) · Linux/Docker server |
+| Local, linked and supported remote libraries | Server folders, user accounts and server administration |
+| No application server · back up browser data separately | Back up server data, configuration and originals separately |
+
+Standalone supports file import, temporary reading, original references, device storage (OPFS), WebDAV, S3-compatible storage, Google Drive, OneDrive, Dropbox and Box (Beta). Features and limits depend on the provider and browser. Import or save a local copy and wait for offline preparation before reading offline; a remote reference is not a local copy.
+
+For static deployment, see [hosting instructions](docs/STANDALONE.md#hosting-your-own-static-copy). The installation and update commands below apply only to self-hosting.
 
 ## Features
+
+Features across both modes are listed below. Accounts, server administration and custom server providers are self-hosted features.
 
 | Area | Features |
 | --- | --- |
@@ -23,7 +35,7 @@ Standalone PWA development preview: [static hosting and local-only usage](docs/S
 | Personalization | Light and dark themes, touch, keyboard, gamepad and languages |
 | Administration | Cover, synopsis and tag editing, custom metadata providers, login notices and background images |
 
-## Quick start
+## Self-hosted quick start
 
 Use a Linux host with Docker Engine, Compose v2 and Buildx. The installer can prepare required tools on Ubuntu/Debian. Provide an existing library directory, disk space for data and builds, and internet access for the initial source build.
 
@@ -38,7 +50,7 @@ Choose the library, owner account, access address and image engine in the instal
 
 See [installation](docs/INSTALL.md) and [configuration](docs/environment.md) (detailed guides are in Korean).
 
-## Update
+## Self-hosted update
 
 Preserve `.env`, `data/`, the original library and any custom Compose configuration. Extract the new source over the existing installation and run:
 
@@ -53,6 +65,7 @@ Server backups do not include browser-local libraries or original books. Back th
 
 ## Documentation
 
+- [Standalone user guide](docs/STANDALONE.md)
 - [Installation and troubleshooting](docs/INSTALL.md) · [Updates and recovery](docs/UPDATE.md)
 - [Configuration](docs/environment.md) · [User guide](docs/USER-GUIDE.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

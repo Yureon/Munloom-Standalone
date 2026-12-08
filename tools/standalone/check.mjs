@@ -20,6 +20,13 @@ for(const name of ['local-library.html','local-reader.html','index.html','micros
 }
 for(const name of all){const module=get(name);if(module.status==='unlinked')await module.link((spec,from)=>get(resolve(spec,from.identifier)));}
 assert(all.has('standalone-library.mjs')&&all.has('scripts/rebuild/local/reader-api.mjs'));
+// Both reader entry documents must use the generated bootstrap, not the server worker.
+for(const name of ['local-library.html','local-reader.html']){
+ const html=read(name).toString();
+ assert.equal(html.split(`src="${base}standalone-bootstrap.js"`).length-1,1,`${name}: bootstrap`);
+ assert(!/\b(?:service-worker-register|reader-entry-guard)\.js\b/.test(html),`${name}: server entry script`);
+ assert.equal((html.match(/<meta http-equiv="Content-Security-Policy"/g)||[]).length,1,`${name}: CSP`);
+}
 const pwa=JSON.parse(read('manifest.json'));assert.equal(pwa.start_url,base+'local-library.html');assert.equal(pwa.scope,base);
 // Run the actual generated worker in a deterministic CacheStorage adapter.
 const origin='https://test.invalid',registered={},stores=new Map();let tamper='',requests=0,claimed=false,updates=0;

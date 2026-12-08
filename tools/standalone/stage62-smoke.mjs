@@ -108,3 +108,19 @@ assert(readerSource.includes("openLoadOptions.source='nav-slider';"));assert(rea
 console.log(JSON.stringify({pass:'standalone-stage63-fix4-settled-direct-position',initialMatchThenDrift:true,oneCorrection:true,newInputWins:true,hiddenCancelled:true,pendingMeasureTimeout:true,exactResumeCharPreserved:true,browser:false}));
 
 }
+
+// A browser queues dialog close, and pagehide may freeze the document first.
+const immediateClose=El.prototype.close;El.prototype.close=function(){this.open=false;};
+try{
+ const baselineReleased=released,baselineConfirms=confirmations;let pageDisposals=0,lateSave,lateRecovers=0;
+ openTemporary(range,{token:id,rememberPosition:true,release:()=>released++,onRecover:()=>lateRecovers++});
+ const oldDialog=body.children[0],oldFrame=oldDialog.children.find(x=>x.tag==='iframe'),oldRecovery=oldDialog.children.find(x=>x.className==='standalone-remote-reader-recover'),oldLookup=win.__munloomTemporarySource;
+ oldFrame.contentWindow.TxtReaderRebuild={api:{dispose(){pageDisposals++;}},state:{current:{}},reader:{flushStandaloneProgress:()=>new Promise(r=>lateSave=r)}};
+ failed();oldRecovery.onclick();assert(lateSave);win.dispatchEvent(new Event('pagehide'));
+ assert.equal(pageDisposals,1,'pagehide must dispose synchronously');assert.equal(released,baselineReleased+1);assert.equal(body.children.length,0);assert.equal(failed,null);assert.equal(win.__munloomTemporarySource,undefined);assert.equal(oldLookup(oldFrame.contentWindow,id),null);
+ const next=mount(false);lateSave({saved:false});oldDialog.dispatchEvent(new Event('close'));await settle();assert.equal(confirmations,baselineConfirms);assert.equal(lateRecovers,0);assert.equal(released,baselineReleased+1);assert.equal(win.__munloomTemporarySource,next.lookup);assert(next.lookup(next.frame.contentWindow,id));
+ win.dispatchEvent(new Event('pagehide'));assert.equal(released,baselineReleased+2);assert.equal(body.children.length,0);next.dialog.dispatchEvent(new Event('close'));assert.equal(released,baselineReleased+2);
+ for(let i=0;i<100;i++){const item=mount(false);win.dispatchEvent(new Event('pagehide'));assert.equal(body.children.length,0);assert.equal(win.__munloomTemporarySource,undefined);item.dialog.dispatchEvent(new Event('close'));}
+ assert.equal(released,baselineReleased+102);
+ console.log(JSON.stringify({pass:'stage140-pagehide',repeatedCloses:100,synchronousDispose:true,lateSaveIgnored:true,staleCloseFenced:true,recoverySuppressed:true,actualBrowser:false}));
+}finally{El.prototype.close=immediateClose;}

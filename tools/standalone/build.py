@@ -8,6 +8,23 @@ PUBLIC=ROOT/'public'
 HERE=Path(__file__).resolve().parent
 
 def sha(b): return hashlib.sha256(b).hexdigest()
+def patch(text,old,new,expected=1):
+    count=text.count(old)
+    if count!=expected: raise ValueError(f'source adapter drift: expected {expected}, found {count}: {old[:120]}')
+    return text.replace(old,new)
+
+def patch_regex(text,pattern,replacement,expected=1):
+    text,count=re.subn(pattern,replacement,text)
+    if count!=expected: raise ValueError(f'source adapter drift: expected {expected}, found {count}: {pattern[:120]}')
+    return text
+
+def render_template(text,values):
+    # Match original placeholders only; inserted public identifiers are data.
+    for key in values:
+        if text.count(key)!=1: raise ValueError(f'template adapter drift: {key}')
+    pattern='|'.join(re.escape(key) for key in values)
+    return re.sub(pattern,lambda match:values[match[0]],text)
+
 def build(output,base):
     if not re.fullmatch(r'/(?:[A-Za-z0-9._~-]+/)*',base) or any(x in ('.','..') for x in base.split('/')): raise ValueError('base must be / or /repository/ (trailing slash required)')
     output=output.resolve()
@@ -18,9 +35,6 @@ def build(output,base):
         dest=Path(tmp)/'site';dest.mkdir()
         def write(name,data):
             p=dest/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data if isinstance(data,bytes) else data.encode())
-        def patch(text,old,new):
-            if text.count(old)!=1: raise ValueError('source adapter drift: '+old[:120])
-            return text.replace(old,new,1)
         def scoped(text):
             text=re.sub(r'/local-assets/[0-9a-f]{12}/', '/',text)
             # Only literal static application paths; leave /api/ routes used by the local API intact.
@@ -105,12 +119,34 @@ def build(output,base):
                     text=patch(text,"  if(q&&!(header.search","  if(!standaloneProjection&&q&&!(header.search")
                     text=patch(text," const matches=book=>{", " const projectionHasFilters=standaloneProjection&&Object.values(filters).some(list=>list.length);\n const matches=book=>{")
                     text=patch(text,"  if(standaloneProjection&&terms.length&&!terms.every(term=>book.searchText.includes(term)))return false; ", "  if(standaloneProjection){if(terms.length&&!terms.every(term=>book.searchText.includes(term)))return false;if(!projectionHasFilters)return true;} ")
+                    # Empty native queries do not require normalized headers.
+                    # Visibility and scope checks above still run, and adult
+                    # exclusion/search/detail queries use the original path.
+                    text=patch(text," const matches=book=>{", " const nativeBrowseOnly=!standaloneProjection&&!q&&!adultSet&&!Object.values(filters).some(list=>list.length);\n const matches=book=>{")
+                    text=patch(text,"  const header=normalizedHeader(book),tags=", "  if(nativeBrowseOnly)return true;\n  const header=normalizedHeader(book),tags=")
+                    # Mixed-shelf detail filters use already policy-filtered DTOs.
+                    # Keep the generic matcher for user-tag/adult policies and
+                    # other filter types; do not change the self-hosted source.
+                    text=patch(text," const matches=book=>{", """ const projectedDetails=standaloneProjection&&!adultSet&&!state.novelUserTags&&
+  !filters.category.length&&!filters.metadataStatus.length&&!filters.folder.length&&!filters.excludeFolder.length;
+ const matchesProjectedDetails=book=>{
+  if(filters.author.length&&!filters.author.includes(String(book.author||'').toLocaleLowerCase()))return false;
+  if(filters.status.length||filters.excludeStatus.length){const status=String(book.publicationStatus||'').toLocaleLowerCase();if(filters.status.length&&!filters.status.includes(status)||filters.excludeStatus.includes(status))return false;}
+  if(filters.tag.length||filters.excludeTag.length){
+   let included=!filters.tag.length;
+   for(const tags of [book.tags||[],book.genres||[]])for(const raw of tags){const tag=String(raw).toLocaleLowerCase();if(filters.excludeTag.includes(tag))return false;if(!included&&filters.tag.includes(tag))included=true;}
+   if(!included)return false;
+  }
+  return true;
+ };
+ const matches=book=>{""")
+                    text=patch(text,"if(!projectionHasFilters)return true;}","if(!projectionHasFilters)return true;if(projectedDetails)return matchesProjectedDetails(book);}")
                     text=patch(text,"Number(recent.get(b.id)||b.addedAt)-Number(recent.get(a.id)||a.addedAt)","(standaloneProjection?Number(b.at||b.addedAt||0)-Number(a.at||a.addedAt||0):Number(recent.get(b.id)||b.addedAt)-Number(recent.get(a.id)||a.addedAt))")
                 if name=='scripts/rebuild/features/library-shelf-scroll-view.mjs':
                     # Parameterize only DOM identity. External cards must not
                     # carry native mutation or selection identifiers.
                     text=patch(text,"captureShelfScrollView(box, excludeNovelIds = []) {","captureShelfScrollView(box, excludeNovelIds = [], options = {}) {")
-                    text=text.replace("box.querySelectorAll?.('.library-shelf-card[data-novel-id]')", "box.querySelectorAll?.(options.cardSelector || '.library-shelf-card[data-novel-id]')")
+                    text=patch(text,"box.querySelectorAll?.('.library-shelf-card[data-novel-id]')", "box.querySelectorAll?.(options.cardSelector || '.library-shelf-card[data-novel-id]')",2)
                     if text.count("String(card.dataset.novelId || '')")!=3: raise ValueError('shelf scroll identity adapter drift')
                     text=text.replace("String(card.dataset.novelId || '')", "String(options.cardIdentity ? options.cardIdentity(card) : card.dataset.novelId || '')")
                 if name=='scripts/rebuild/features/library-card-size.mjs':
@@ -142,7 +178,9 @@ def build(output,base):
                     text=patch(text,"    if (modal || state.libraryLocalOpen || state.libraryViewMode !== 'shelf') return;", "    if (modal || !unified()&&(state.libraryLocalOpen || state.libraryViewMode !== 'shelf')) return;")
                     text=patch(text,"    function write(next) {\n      if (!saveLocal(STORAGE_KEY, next)) {", "    function write(next,expected) {\n      let saved=false;try{saved=unified()?app.standaloneWriteSmartShelves(next,expected):saveLocal(STORAGE_KEY,next);}catch(error){message.textContent=String(error.message||error);return false;}\n      if (!saved) {")
                     text=patch(text,"      shelves = next;\n      renderPins();", "      shelves = unified()?loadShelves():next;\n      renderPins();")
-                    text=text.replace("const latest = readShelves();", "const latest = loadShelves();").replace("write(readShelves().filter", "write(loadShelves().filter").replace("shelves = readShelves();", "shelves = loadShelves();")
+                    text=patch(text,"const latest = readShelves();", "const latest = loadShelves();",2)
+                    text=patch(text,"write(readShelves().filter", "write(loadShelves().filter")
+                    text=patch(text,"shelves = readShelves();", "shelves = loadShelves();")
                     text=patch(text,"if (event.key !== null && event.key !== getScopedStorageKey(STORAGE_KEY)) return;", "if (event.key !== null && event.key !== getScopedStorageKey(key()) && (!unified()||event.key!==getScopedStorageKey(app.standaloneSmartShelfStorageKey))) return;")
                     text=patch(text,"const form = createEl('form', { class:'library-smart-shelf-form' }, [name, save]);", "let editingId='';const cancelEdit=action('취소',{hidden:true,onclick:()=>resetEdit()});const form = createEl('form', { class:'library-smart-shelf-form' }, [name, save,cancelEdit]);\n    function resetEdit(){editingId='';name.value='';cancelEdit.hidden=true;setSiteLanguageText(save,'현재 조건 저장');}")
                     text=patch(text,"const actions = createEl('div', { class:'library-smart-shelf-row-actions' }, [pin, remove]);", """const actions = createEl('div', { class:'library-smart-shelf-row-actions' }, [pin, remove]);
@@ -683,12 +721,12 @@ async function startLocalReader(){""")
         csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob:; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
         for name in ('local-library.html','local-reader.html'):
             text=(PUBLIC/name).read_text()
-            text=re.sub(r'<script[^>]+src="/service-worker-register\.js[^"\n]*"[^>]*></script>',f'<script src="{base}standalone-bootstrap.js"></script>',text,count=1)
-            text=re.sub(r'<script[^>]+src="[^"\n]*reader-entry-guard\.js[^"\n]*"[^>]*></script>','',text)
+            text=patch_regex(text,r'<script[^>]+src="/service-worker-register\.js[^"\n]*"[^>]*></script>',f'<script src="{base}standalone-bootstrap.js"></script>')
+            text=patch_regex(text,r'<script[^>]+src="[^"\n]*reader-entry-guard\.js[^"\n]*"[^>]*></script>','')
             text=scoped(text)
             page_csp=csp.replace("connect-src 'self' blob:;","connect-src 'self' blob: https:;") if name=='local-library.html' else csp
             stylesheet=f'<link rel="stylesheet" href="{base}standalone.css">'
-            text=text.replace('<head>',f'<head>\n<meta http-equiv="Content-Security-Policy" content="{page_csp}">'+('\n'+stylesheet if name!='local-library.html' else ''),1)
+            text=patch(text,'<head>',f'<head>\n<meta http-equiv="Content-Security-Policy" content="{page_csp}">'+('\n'+stylesheet if name!='local-library.html' else ''))
             if name=='local-library.html':
                 # Shared library CSS establishes the base; standalone shelf
                 # projections must cascade after it. Preserve reader order.
@@ -704,7 +742,7 @@ async function startLocalReader(){""")
         write('google-oauth.html',f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{google_csp}"><title>Munloom Google authorization</title><script type="module" src="{base}google-oauth-page.mjs"></script></head><body><main><h1>Connect Google Drive</h1><p>Google Identity Services is loaded from Google. Select up to 16 files in Google Picker. Munloom only reads selected files; the per-file Google permission also permits changes, which Munloom does not use. No client secret or refresh token is requested.</p><p id="oauth-status" role="status">Loading Google authorization…</p><button id="oauth-connect" type="button" disabled>Connect Google account</button><button id="oauth-cancel" type="button">Cancel</button></main></body></html>')
         # Independent recovery entry: older workers do not know these new URLs.
         write('repair-static.html',f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{csp}"><title>Munloom static repair</title><script defer src="{base}repair-static.js"></script></head><body><main><h1>Repair Munloom / 프로그램 복구</h1><p>Save your reading position and close other Munloom tabs first. This removes only the service worker registration, not books or reading data.</p><p>독서 위치를 저장하고 다른 Munloom 탭과 PWA를 종료하세요. 프로그램 등록만 해제하며 소설과 독서 기록은 삭제하지 않습니다.</p><button id="repair-static" type="button">Repair / 복구</button><p id="repair-status" role="status"></p><p>After repair, close this tab and reopen Munloom online. / 복구 후 이 탭을 닫고 온라인 상태에서 다시 접속하세요.</p><a href="{base}local-library.html">Munloom</a></main></body></html>')
-        write('repair-static.js',(HERE/'repair-static.js').read_text().replace('__BASE_JSON__',json.dumps(base)))
+        write('repair-static.js',render_template((HERE/'repair-static.js').read_text(),{'__BASE_JSON__':json.dumps(base)}))
         write('standalone-start.js',f'location.replace({json.dumps(base+"local-library.html")});\n')
         manifest=json.loads((PUBLIC/'manifest.json').read_text());manifest.update(id=base,start_url=base+'local-library.html',scope=base,name='Munloom Standalone',short_name='Munloom',description='Local-first offline reader')
         for i in manifest['icons']:i['src']=base+i['src'].lstrip('/')
@@ -719,20 +757,20 @@ async function startLocalReader(){""")
         google_key=os.environ.get('MUNLOOM_GOOGLE_API_KEY','').strip(); google_project=os.environ.get('MUNLOOM_GOOGLE_PROJECT_NUMBER','').strip()
         if google_key and not re.fullmatch(r'[A-Za-z0-9_-]{20,128}',google_key): raise ValueError('Invalid Google Picker API key')
         if google_project and not re.fullmatch(r'[0-9]{1,24}',google_project): raise ValueError('Invalid Google Cloud project number')
-        write('oauth-config.mjs',(HERE/'oauth-config.mjs').read_text().replace('__GOOGLE_API_KEY__',json.dumps(google_key)).replace('__GOOGLE_PROJECT_NUMBER__',json.dumps(google_project)).replace('__GOOGLE_ID__',json.dumps(google_id)).replace('__MICROSOFT_ID__',json.dumps(microsoft_id)).replace('__DROPBOX_ID__',json.dumps(dropbox_id)))
+        write('oauth-config.mjs',render_template((HERE/'oauth-config.mjs').read_text(),{'__GOOGLE_API_KEY__':json.dumps(google_key),'__GOOGLE_PROJECT_NUMBER__':json.dumps(google_project),'__GOOGLE_ID__':json.dumps(google_id),'__MICROSOFT_ID__':json.dumps(microsoft_id),'__DROPBOX_ID__':json.dumps(dropbox_id)}))
         write('manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-        for name in ('standalone-library.mjs','shelf-origin.mjs','shelf-entry.mjs','folder-browser.mjs','source-store.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','remote-device.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-bulk.mjs','unified-filters.mjs','unified-window.mjs','unified-navigation.mjs','smart-shelf-state.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','unified-actions.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','dropbox-oauth.mjs','dropbox-oauth-return.mjs','dropbox-library.mjs','box-library.mjs','box-snapshot.mjs','dropbox-protocol.mjs','dropbox-snapshot.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
+        for name in ('standalone-library.mjs','shelf-origin.mjs','shelf-entry.mjs','folder-browser.mjs','source-store.mjs','idb-lifetime.mjs','recovery-message.mjs','source-ui.mjs','remote-backup.mjs','remote-split.mjs','split-checkpoint.mjs','remote-options.mjs','remote-crypto.mjs','s3-storage.mjs','cloud-storage.mjs','cloud-request-policy.mjs','cloud-upload.mjs','cloud-upload-journal.mjs','cloud-split.mjs','cloud-ui.mjs','remote-library.mjs','remote-library-ui.mjs','remote-profiles.mjs','remote-device.mjs','cloud-library.mjs','cloud-changes.mjs','remote-traversal.mjs','remote-range.mjs','range-text.mjs','text-cache.mjs','portable-backup.mjs','portable-sync.mjs','unified-search.mjs','unified-bulk.mjs','unified-filters.mjs','unified-window.mjs','unified-navigation.mjs','smart-shelf-state.mjs','external-metadata.mjs','external-metadata-ui.mjs','external-metadata-transfer.mjs','external-metadata-tools.mjs','unified-card.mjs','unified-actions.mjs','split-backup.mjs','reading-sync.mjs','reading-state-file.mjs','profile-state-file.mjs','remote-search.mjs','remote-index.mjs','microsoft-oauth.mjs','microsoft-oauth-return.mjs','dropbox-oauth.mjs','dropbox-oauth-return.mjs','dropbox-library.mjs','box-library.mjs','box-snapshot.mjs','dropbox-protocol.mjs','dropbox-snapshot.mjs','google-oauth.mjs','google-oauth-page.mjs','text-checkpoint.mjs','direct-resume.mjs','preview-resume.mjs','provisional-reader.mjs','provisional-session.mjs','provisional-refresh.mjs','provisional-engine-ui.mjs','provisional-layout.mjs','provisional-input.mjs','reader-page-input.mjs','shelf-tools.mjs','backup-jobs.mjs','labels.mjs','standalone.css'):write(name,(HERE/name).read_bytes())
         for name in ('LICENSE.md','NOTICE.md','THIRD-PARTY-NOTICES.md'):write(name,(ROOT/name).read_bytes())
         for p in sorted((ROOT/'third-party').rglob('*')):
             if p.is_file() and not p.is_symlink():write('third-party/'+p.relative_to(ROOT/'third-party').as_posix(),p.read_bytes())
         write('.nojekyll','')
         paths=sorted(p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file())
-        bootstrap=(HERE/'bootstrap.js').read_text().replace('__BASE_JSON__',json.dumps(base)).replace('__FILES_JSON__',json.dumps(paths+['standalone-bootstrap.js','sw.js','standalone-assets.json']))
+        bootstrap=render_template((HERE/'bootstrap.js').read_text(),{'__BASE_JSON__':json.dumps(base),'__FILES_JSON__':json.dumps(paths+['standalone-bootstrap.js','sw.js','standalone-assets.json'])})
         write('standalone-bootstrap.js',bootstrap)
         files={p.relative_to(dest).as_posix():sha(p.read_bytes()) for p in sorted(dest.rglob('*')) if p.is_file() and (p.relative_to(dest).as_posix().startswith(('scripts/','styles/','fragments/','icon/')) or p.parent==dest and p.suffix in ('.js','.mjs','.html','.css','.json'))}
         revision=sha(json.dumps(files,sort_keys=True,separators=(',',':')).encode()+(HERE/'worker.js').read_bytes())[:24]
         write('standalone-assets.json',json.dumps({'schema':1,'base':base,'revision':revision,'files':files},indent=2))
-        worker=(HERE/'worker.js').read_text().replace('__BASE_JSON__',json.dumps(base)).replace('__REVISION_JSON__',json.dumps(revision)).replace('__FILES_JSON__',json.dumps(files))
+        worker=render_template((HERE/'worker.js').read_text(),{'__BASE_JSON__':json.dumps(base),'__REVISION_JSON__':json.dumps(revision),'__FILES_JSON__':json.dumps(files)})
         write('sw.js',worker)
         dest.rename(output)
     print(json.dumps({'target':'standalone','base':base,'revision':revision,'assets':len(files),'standaloneLanguageKeys':len(english_overlay),'standaloneLanguageCoverage':language_coverage,'bytes':sum(p.stat().st_size for p in output.rglob('*') if p.is_file()),'output':str(output)}))

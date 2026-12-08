@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL,fileURLToPath} from 'node:url';import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';
 const root=path.resolve(process.argv[2]),here=path.dirname(fileURLToPath(import.meta.url)),load=n=>import(pathToFileURL(path.join(root,n)).href);
+const recovery=JSON.parse(fs.readFileSync(path.join(here,'stage141-recovery-labels.json'),'utf8')).locales;
 const authored=JSON.parse(fs.readFileSync(path.join(here,'stage36-labels.json'),'utf8'));
 const continuation=JSON.parse(fs.readFileSync(path.join(here,'stage36b-labels.json'),'utf8'));
 const finalOverlay=JSON.parse(fs.readFileSync(path.join(here,'stage36c-labels.json'),'utf8'));
-const audit=JSON.parse(execFileSync('python3',['-B','-c',`import sys,json;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from language_catalog import locale_overlays,check_stage36_value; p=Path(sys.argv[1]).parents[1]/'public';e,n,c=locale_overlays(p,include_stage36b=False);_,old,before=locale_overlays(p,include_stage36=False)
+const audit=JSON.parse(execFileSync('python3',['-B','-c',`import sys,json;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from language_catalog import locale_overlays,check_stage36_value; p=Path(sys.argv[1]).parents[1]/'public';e,n,c=locale_overlays(p,include_recovery=False,include_stage36b=False);_,old,before=locale_overlays(p,include_recovery=False,include_stage36=False)
 for bad in ('Unencrypted backup 3 GiB {size}','Unencrypted backup 2 GB {size}','Unencrypted backup 2 GiB {different}'):
  try:check_stage36_value('test','test','Save 2 GiB {size}',bad)
  except ValueError:pass
@@ -22,7 +23,7 @@ for(const [code,rows] of Object.entries(authored.locales)){
  const name=`scripts/offline-language/${code}.mjs`,bytes=fs.readFileSync(path.join(root,name));assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.files[name]);
  const pack=(await load(name)).default,map=normalizeSiteLanguagePacks([pack])[0].map,merged={...EN,...map};
  const original=JSON.parse(fs.readFileSync(path.resolve(here,'../../public',name),'utf8').trim().slice('export default '.length,-1));
- const prior={...original.map,...audit.old[code]},stage36Expected={...prior,...rows},expected={...stage36Expected,...continuation.locales[code],...finalOverlay.locales[code]};assert.deepEqual(pack.map,expected);
+ const prior={...original.map,...audit.old[code]},stage36Expected={...prior,...rows},expected={...stage36Expected,...continuation.locales[code],...finalOverlay.locales[code]};assert.deepEqual(pack.map,{...expected,...(recovery[code]||{})});
  assert.equal(Object.keys(rows).length,full.has(code)?56:41,code);for(const k of required)assert(rows[k],code+': '+k);
  let count=0;for(const [ko,en] of Object.entries(audit.english)){
   assert.equal(EN[ko],en);const actual=translateMessage(ko,merged,EN_UI_SLOTS);assert.equal(actual,expected[ko]||en,code+': '+ko);

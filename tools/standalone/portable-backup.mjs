@@ -5,10 +5,10 @@ import {makeExternalMetadataSnapshot,unpackExternalMetadata,applyExternalMetadat
 import {registeredRemoteIds,REMOTE_ID_LIMIT,createProfileStore,profileTransfer} from './remote-profiles.mjs';
 import {reconcileReading,validateReadingLedger} from './reading-sync.mjs';
 import {updateLocalState} from './scripts/rebuild/local/library-store.mjs';
-import {listSources,getSource,sourceFile,parseDirect,registerOpfs,hashBlob,isDirectSource,sourceLimit,snapshotBackupFile} from './source-store.mjs';
+import {listSources,getSource,sourceFile,parseDirect,registerOpfs,hashBlob,isDirectSource,sourceLimit,snapshotValidatedBackupSource} from './source-store.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {verifyBackup} from './remote-backup.mjs';
-import {button,tr,downloadFile,labelText} from './source-ui.mjs';
+import {operationError,button,tr,downloadFile,labelText} from './source-ui.mjs';
 const MAGIC='MUNLOOM-PORTABLE/1\n',MAX=256*1024**2,MAX_RECORDS=512,MAX_HEADER=1024**2;
 const hex=/^[a-f0-9]{64}$/;
 const validName=name=>typeof name==='string'&&name.length>0&&name.length<=512&&!/[\\/\x00-\x1f\x7f]/.test(name)&&isDirectSource(name);
@@ -19,9 +19,7 @@ export async function packPortable(ordinary,entries,{signal,readingLedger=null,m
  for(const {record,file:original} of entries){
   signal?.throwIfAborted();if(!hex.test(record.token)||seen.has(record.token)||!hex.test(record.hash)||!validName(original.name)||!Number.isSafeInteger(original.size)||original.size>sourceLimit(original.name)||original.size<=0)throw bad();
   seen.add(record.token);bytes+=original.size;if(bytes>MAX)throw bad();
-  const file=await snapshotBackupFile(original,signal);
-  await parseDirect(file,record.token,{expectedHash:record.hash,signal});
-  const rawHash=await hashBlob(file,signal);if(record.kind==='opfs'&&record.rawHash!==undefined&&record.rawHash!==rawHash)throw Error('Stored original bytes changed');
+  const {file,rawHash}=await snapshotValidatedBackupSource(original,record.token,{expectedHash:record.hash,signal});if(record.kind==='opfs'&&record.rawHash!==undefined&&record.rawHash!==rawHash)throw Error('Stored original bytes changed');
   rows.push({token:record.token,hash:record.hash,name:file.name,size:file.size,rawHash});parts.push(file);
  }
  if(metadata){await unpackExternalMetadata(metadata,{signal});parts.push(metadata);}
@@ -74,7 +72,7 @@ export function installPortableBackup(panel,app){
  const section=document.createElement('details');section.className='standalone-source-panel';const summary=document.createElement('summary');labelText(summary,'통합 백업 및 복원','Portable backup & restore');const note=document.createElement('p');labelText(note,'일반 서재와 접근 가능한 연결·OPFS 원본을 포함합니다. 총 256 MiB, 일반 서재 128 MiB 이하. 폴더 권한은 제외되며 신규 원본은 OPFS로 복원됩니다. 기존 항목을 덮어쓰지 않습니다.','Includes ordinary library and accessible linked/OPFS originals. Total 256 MiB; ordinary library 128 MiB. Folder permissions are excluded; new originals restore to OPFS. Existing entries are not overwritten.');
  const includeConnections=document.createElement('input');includeConnections.type='checkbox';const connectionLabel=document.createElement('label');const connectionText=document.createElement('span');labelText(connectionText,'저장된 연결','Saved connections');connectionLabel.append(includeConnections,connectionText);
  const status=document.createElement('p');status.setAttribute('role','status');const input=document.createElement('input');input.type='file';input.accept='.munloom-portable';input.hidden=true;let controller;
- async function run(purpose,fn){if(controller)return;controller=new AbortController();const signal=controller.signal;exportButton.disabled=restoreButton.disabled=includeConnections.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');let release;try{release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller),purpose});await fn(signal);}catch(e){status.textContent=String(e.message||e);}finally{release?.();controller=null;exportButton.disabled=restoreButton.disabled=includeConnections.disabled=false;cancel.disabled=true;}}
+ async function run(purpose,fn){if(controller)return;controller=new AbortController();const signal=controller.signal;exportButton.disabled=restoreButton.disabled=includeConnections.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');let release;try{release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller),purpose});await fn(signal);}catch(e){status.textContent=operationError(e,'backup');}finally{release?.();controller=null;exportButton.disabled=restoreButton.disabled=includeConnections.disabled=false;cancel.disabled=true;}}
  const exportButton=button('통합 백업 저장','Export portable backup',()=>void run('backup',async signal=>{if(!confirm(tr('연결 원본을 포함한 백업을 만들까요?','Create a backup containing linked originals?')))return;if(includeConnections.checked&&!confirm(tr('주소와 파일 경로는 개인정보일 수 있습니다. 인증정보는 포함되지 않으며 가져오기는 기존 연결을 덮어쓰지 않습니다.','Addresses and file paths can be private. Credentials are excluded; imports do not overwrite existing connections.')))return;const blob=await createPortable({signal,includeConnections:includeConnections.checked});downloadFile(new File([blob],'munloom-portable.munloom-portable'));labelText(status,'백업 완료','Backup complete');}));
  const restoreButton=button('통합 백업 복원','Restore portable backup',()=>input.click()),cancel=button('취소','Cancel',()=>controller?.abort());cancel.disabled=true;
  input.onchange=()=>{const file=input.files?.[0];input.value='';if(file&&confirm(tr('누락 항목만 추가하고 기존 항목은 유지할까요?','Add missing items and preserve existing items?')))void run('restore',async signal=>{const r=await restorePortable(file,{signal,restoreConnections:preview=>confirm(tr('저장된 연결','Saved connections')+' · '+preview.profiles.length+' / '+preview.recent.length+'\n'+tr('복원','Restore')+'?')});status.textContent=`${tr('복원 완료','Restore complete')} · ${r.added} / ${r.skipped} · ${r.ordinary.count} books`;await app.standaloneRefreshSources?.();location.reload();});};

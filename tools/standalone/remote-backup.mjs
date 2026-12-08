@@ -4,7 +4,7 @@ import {remoteOptions} from './remote-options.mjs';
 import {encryptedTransport} from './remote-crypto.mjs';
 import {prepareStagedLocalBackup,restoreLocalLibraryBackup,LOCAL_BACKUP_MAX_BYTES} from './scripts/rebuild/local/library-backup.mjs';
 import {SHA256Stream} from './scripts/rebuild/local/sha256-stream.mjs';
-import {tr,button,downloadFile,labelText,managementField,labelAttr} from './source-ui.mjs';
+import {operationError,tr,button,downloadFile,labelText,managementField,labelAttr} from './source-ui.mjs';
 const magic='TXT-READER-LOCAL-BACKUP/1\n';
 export async function verifyBackup(blob,signal){
  if(blob.size>LOCAL_BACKUP_MAX_BYTES||blob.size<=magic.length+64||await blob.slice(0,magic.length).text()!==magic)throw Error('Expected a single-volume Munloom backup (max 128 MiB).');
@@ -28,7 +28,7 @@ export function installRemoteBackup(panel,app){
  async function run(method,merge=false){
   if(controller)return;
   const url=endpoint.value.trim();let config;
-  let target;try{config=options.read();target=config.credentials.s3?s3ObjectUrl(url,location.origin):new URL(url);if(target.protocol!=='https:'||target.origin===location.origin||target.username||target.password||target.search||target.hash||target.pathname.endsWith('/')||!target.pathname.endsWith('.txtreader-backup'))throw Error('Enter an external HTTPS .txtreader-backup file URL without credentials or query parameters.');}catch(e){status.textContent=e.message;return;}
+  let target;try{config=options.read();target=config.credentials.s3?s3ObjectUrl(url,location.origin):new URL(url);if(target.protocol!=='https:'||target.origin===location.origin||target.username||target.password||target.search||target.hash||target.pathname.endsWith('/')||!target.pathname.endsWith('.txtreader-backup'))throw Error('Enter an external HTTPS .txtreader-backup file URL without credentials or query parameters.');}catch(e){status.textContent=operationError(e,'transfer');return;}
   if(!confirm(tr('이 외부 저장소와 통신할까요? 업로드 시 일반 서재와 독서 기록이 전송됩니다.','Connect to this external storage? Uploading sends your ordinary library and reading data.')+'\n'+target.origin))return;
   options.disable(true);controller=new AbortController();const signal=controller.signal;const timer=setTimeout(()=>controller?.abort(),180000);let prepared,release;
   upload.disabled=download.disabled=mergeButton.disabled=true;cancel.disabled=false;labelText(status,'처리 중…','Working…');
@@ -47,7 +47,7 @@ export function installRemoteBackup(panel,app){
     }else{downloadFile(new File([blob],'munloom-remote.txtreader-backup'));labelText(status,'검증된 백업 다운로드 완료 · 일반 서재의 백업 복원 메뉴에서 선택하세요.','Verified backup downloaded. Select it in the ordinary library restore menu.');}
    }
    else{await response.body?.cancel().catch(()=>{});labelText(status,'백업 전송 완료','Backup uploaded');}
-  }catch(e){status.textContent=String(e.message||e);}finally{await prepared?.cleanup().catch(()=>{});release?.();clearTimeout(timer);controller=null;options.clear();options.disable(false);upload.disabled=download.disabled=mergeButton.disabled=false;cancel.disabled=true;}
+  }catch(e){status.textContent=operationError(e,'transfer');}finally{await prepared?.cleanup().catch(()=>{});release?.();clearTimeout(timer);controller=null;options.clear();options.disable(false);upload.disabled=download.disabled=mergeButton.disabled=false;cancel.disabled=true;}
  }
  const upload=button('현재 백업 새 파일로 전송','Upload current backup (new file)',()=>void run('PUT')),download=button('백업 내려받기','Download backup',()=>void run('GET')),mergeButton=button('다운로드 후 누락 데이터 병합','Download & merge missing data',()=>void run('GET',true)),cancel=button('취소','Cancel',()=>controller?.abort());cancel.disabled=true;
  upload.dataset.backupPurpose='backup';download.dataset.backupPurpose='restore';mergeButton.dataset.backupPurpose='restore';

@@ -1,3 +1,4 @@
+import {cachedStandaloneDatabase} from './idb-lifetime.mjs';
 import {normalizeChangeMarker} from './cloud-changes.mjs';
 // Opt-in metadata-only persistent index. Stored routes are hints, never read capabilities.
 import {normalizeProfile} from './remote-profiles.mjs';
@@ -236,8 +237,7 @@ export async function detectRemoteIndexChanges(session,profile,previous,{origin,
 }
 export function createIndexSearch(index,query){if(typeof query!=='string'||query.length>256)throw Error('Enter a search term (1–256 characters)');const terms=norm(query).trim().split(/\s+/).filter(Boolean);if(!terms.length)throw Error('Enter a search term (1–256 characters)');const matches=index.rows.filter(r=>{const name=norm(r.name);return terms.every(t=>name.includes(t));});return (offset=0)=>{if(!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid search offset');return {results:matches.slice(offset,offset+100),total:matches.length,truncated:index.truncated,offset,hasNext:offset+100<matches.length};};}
 export function searchIndex(index,query){return createIndexSearch(index,query)();}
-let opening;
-function db(){if(!opening)opening=new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('indexes',{keyPath:'key'});r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Remote index database blocked'));r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};}).catch(e=>{opening=null;throw e;});return opening;}
+const db=cachedStandaloneDatabase(DB,db=>db.createObjectStore('indexes',{keyPath:'key'}),'Remote index database blocked');
 async function tx(mode,fn,signal){signal?.throwIfAborted();const database=await db();signal?.throwIfAborted();return new Promise((resolve,reject)=>{const t=database.transaction('indexes',mode),s=t.objectStore('indexes');let result,error;const cleanup=()=>signal?.removeEventListener('abort',cancel);const cancel=()=>{error=signal.reason;try{t.abort();}catch{}};t.oncomplete=()=>{cleanup();resolve(result);};t.onabort=t.onerror=()=>{cleanup();reject(error||t.error||Error('Remote index transaction failed'));};const fail=e=>{error=e;try{t.abort();}catch{cleanup();reject(e);}};signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted){cancel();return;}try{fn(s,v=>result=v,fail);}catch(e){fail(e);}});}
 // Key uses deployment path + profile ID. Profile changes invalidate identity.
 const REVISION_KEY=JSON.stringify(['__munloom_index_revision__']),META_KEY=JSON.stringify(['__munloom_index_metadata__']);
@@ -250,14 +250,28 @@ async function published(operation){const result=await operation;try{if(typeof w
 const revisionOf=row=>row?.revision||'';
 function bump(s,rows){const revision=crypto.randomUUID();s.put({key:REVISION_KEY,revision});s.put({key:META_KEY,revision,rows});}
 export async function resolveIndexedHit(store,profiles,hit){const profile=profiles.find(p=>p.id===hit?.profileId);if(!profile)throw Error('Indexed connection changed or removed');const index=await store.get(profile);if(!index||index.identity!==hit.identity)throw Error('Saved search index changed or removed');const row=index.rows.find(r=>r.key===hit.key&&r.name===hit.name&&sameTrail(r.trail,hit.trail));if(!row)throw Error('Indexed file changed or removed');return {profile,row};}
-export function createRemoteIndexStore({origin=location.origin,base=new URL('.',location.href).pathname}={}){
+export function createRemoteIndexStore({origin=location.origin,base=new URL('.',location.href).pathname,cacheLists=false}={}){
  const key=p=>JSON.stringify([base,p.id]);
- return {
+ // One bounded shelf-only memo. A durable revision is read inside the same
+ // transaction as the index records, never inferred from local events or TTL.
+ let memo=null,generation=0;
+ function clearListCache(){memo=null;generation++;}
+ return {clearListCache,
   async revision(){return tx('readonly',(s,set)=>{const r=s.get(REVISION_KEY);r.onsuccess=()=>set(revisionOf(r.result));});},
   async get(p){const row=await tx('readonly',(s,set)=>{const r=s.get(key(p));r.onsuccess=()=>set(r.result);});if(!row)return null;try{return normalizeIndex(row.index,p,origin);}catch{return null;}},
-  async listForProfiles(profiles,{signal}={}){const wanted=new Map();for(const p of profiles){try{const normalized=normalizeProfile(p,origin);if(normalized.scope.trim())wanted.set(key(normalized),normalized);}catch{}}
-   if(!wanted.size)return [];
-   return tx('readonly',(s,set,fail)=>{const r=s.getAllKeys();r.onsuccess=()=>{try{const keys=r.result.filter(k=>wanted.has(k)).slice(0,MAX_INDEXES),result=[];function next(){signal?.throwIfAborted();if(!keys.length){set(result);return;}const k=keys.shift(),record=s.get(k);record.onsuccess=()=>{try{signal?.throwIfAborted();const profile=wanted.get(k);let index;try{index=normalizeIndex(record.result?.index,profile,origin);}catch{}if(index)result.push({profileId:profile.id,identity:index.identity,at:index.folderRefreshAt??index.at,truncated:index.truncated,rows:index.rows});next();}catch(e){fail(e);}};}next();}catch(e){fail(e);}};},signal);},
+  async listForProfiles(profiles,{signal}={}){signal?.throwIfAborted();const wanted=new Map();for(const p of profiles){try{const normalized=normalizeProfile(p,origin);if(normalized.scope.trim())wanted.set(key(normalized),normalized);}catch{}}
+   if(!wanted.size){clearListCache();return [];}
+   const signature=cacheLists?JSON.stringify([...wanted].map(([k,p])=>[k,identity(p)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)):null,own=generation;
+   const loaded=await tx('readonly',(s,set,fail)=>{
+    const read=revision=>{const r=s.getAllKeys();r.onsuccess=()=>{try{const keys=r.result.filter(k=>wanted.has(k)).slice(0,MAX_INDEXES),result=[];let valid=true;function next(){signal?.throwIfAborted();if(!keys.length){set({revision,rows:result,valid});return;}const k=keys.shift(),record=s.get(k);record.onsuccess=()=>{try{signal?.throwIfAborted();const profile=wanted.get(k);let index;try{index=normalizeIndex(record.result?.index,profile,origin);}catch{valid=false;}if(index)result.push({profileId:profile.id,identity:index.identity,at:index.folderRefreshAt??index.at,truncated:index.truncated,rows:index.rows});next();}catch(e){fail(e);}};}next();}catch(e){fail(e);}};};
+    if(!cacheLists){read('');return;}
+    const rev=s.get(REVISION_KEY);rev.onsuccess=()=>{try{signal?.throwIfAborted();const revision=revisionOf(rev.result);if(typeof revision==='string'&&revision&&memo?.revision===revision&&memo.signature===signature){set({revision,rows:memo.rows,valid:true,hit:true});return;}read(revision);}catch(e){fail(e);}};
+   },signal);signal?.throwIfAborted();
+   // Bound retained metadata; never retain malformed or legacy unversioned
+   // records. Callers can only read a memoized DTO, including nested trails.
+   if(cacheLists&&own===generation&&!loaded.hit){memo=null;if(typeof loaded.revision==='string'&&loaded.revision&&loaded.valid&&loaded.rows.length<=2&&loaded.rows.reduce((n,i)=>n+i.rows.length,0)<=MAX_ROWS){for(const i of loaded.rows){for(const r of i.rows){Object.freeze(r.trail);Object.freeze(r);}Object.freeze(i.rows);Object.freeze(i);}Object.freeze(loaded.rows);memo={revision:loaded.revision,signature,rows:loaded.rows};}}
+   return loaded.rows;
+  },
   async put(p,index,{expectedRevision,signal,validate}={}){const clean=normalizeIndex(index,p,origin),k=key(p);return published(tx('readwrite',(s,set,fail)=>{const rev=s.get(REVISION_KEY);rev.onsuccess=()=>{try{signal?.throwIfAborted();if(expectedRevision!==undefined&&revisionOf(rev.result)!==expectedRevision)throw Error('Search index changed; rebuild again');readMetadata(s,metadata=>{signal?.throwIfAborted();validate?.();const rows=metadata.filter(v=>v.key!==k).sort((a,b)=>b.at-a.at);for(const old of rows.slice(MAX_INDEXES-1))s.delete(old.key);const at=clean.folderRefreshAt??clean.at;s.put({key:k,base,at,index:clean});bump(s,[...rows.slice(0,MAX_INDEXES-1),{key:k,at}]);set(clean);},fail);}catch(e){fail(e);}};},signal));},
   async replace(p,previous,index,{signal,expectedRevision,validate}={}){const expected=JSON.stringify(normalizeIndex(previous,p,origin)),updated=normalizeIndex(index,p,origin),k=key(p);return published(tx('readwrite',(s,set,fail)=>{const r=s.get(k),rev=s.get(REVISION_KEY);rev.onsuccess=()=>{try{signal?.throwIfAborted();if(expectedRevision!==undefined&&revisionOf(rev.result)!==expectedRevision)throw Error('Search index changed; reload before refreshing');if(!r.result||JSON.stringify(normalizeIndex(r.result.index,p,origin))!==expected)throw Error('Search index changed; reload before refreshing');readMetadata(s,metadata=>{signal?.throwIfAborted();validate?.();const at=updated.folderRefreshAt??updated.at;s.put({key:k,base,at,index:updated});bump(s,[...metadata.filter(v=>v.key!==k),{key:k,at}]);set(updated);},fail);}catch(e){fail(e);}};},signal));},
   async remove(p){return published(tx('readwrite',(s,_set,fail)=>{readMetadata(s,rows=>{s.delete(key(p));bump(s,rows.filter(r=>r.key!==key(p)));},fail);}));},

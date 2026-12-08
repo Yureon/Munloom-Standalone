@@ -25,3 +25,29 @@ export function renderUnifiedCard(row,{source,read,favorite,menu:openMenu,adult=
  if(row.kind==='remote-index'){const detail=document.createElement('small');detail.textContent=tr('저장된 검색 인덱스','Saved search index')+' · '+new Date(row.indexAt).toLocaleString()+(row.partial?' · '+tr('탐색 한도 도달 · 일부 결과','Limit reached · partial results'):'');footer.append(detail);}
  wrapper.append(card);if(footer.childNodes.length)wrapper.append(footer);return wrapper;
 }
+
+// A mounted card may be reused only for the exact row in the same snapshot.
+// Its DOM listeners dispatch through a replaceable binding. An old asynchronous
+// action keeps its original epoch guard; staging never reactivates that guard.
+export function createUnifiedCardPool(){
+ const entries=new WeakMap();
+ function create(row,signature,actions,make){
+  const entry={row,signature,actions,card:null};
+  const bound={...actions};
+  for(const key of ['read','favorite','menu'])if(actions[key])bound[key]=(...args)=>{
+   if(entry.card?.isConnected)return entry.actions[key]?.(...args);
+  };
+  const card=make(row,bound);entry.card=card;entries.set(card,entry);return card;
+ }
+ function stage(roots){
+  const available=new Map(),pending=new Map();
+  for(const card of roots){const entry=entries.get(card);if(entry)available.set(entry.row,entry);}
+  return {take(row,signature,actions){
+   const entry=available.get(row);if(!entry)return null;
+   available.delete(row);
+   if(entry.signature!==signature||!entry.card.isConnected||entry.card.querySelector('button:disabled'))return null;
+   pending.set(entry,actions);return entry.card;
+  },commit(){for(const [entry,actions] of pending)entry.actions=actions;pending.clear();available.clear();}};
+ }
+ return {create,stage};
+}

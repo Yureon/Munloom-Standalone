@@ -33,7 +33,7 @@ export function deferTools(load,mount,onState=()=>{}){
 // transaction completes after the panel was closed or the catalog changed.
 export function createShelfSnapshot(load,{ttl=30000,now=Date.now}={}){
  let value,expires=0,pending,controller,generation=0;
- return {invalidate(){generation++;controller?.abort();controller=undefined;value=undefined;expires=0;pending=undefined;},get(){
+ return {peek(){return value!==undefined&&now()<expires?value:undefined;},invalidate(){generation++;controller?.abort();controller=undefined;value=undefined;expires=0;pending=undefined;},get(){
   if(value!==undefined&&now()<expires)return Promise.resolve(value);
   if(pending)return pending;
   // The expired snapshot cannot be served again; do not keep it while loading

@@ -91,8 +91,29 @@ def check_stage36_value(code,ko,en,value):
    if any(value.count(t)<en.count(t) for t in set(pattern.findall(en))):raise ValueError('stage36 technical identifier drift '+code+': '+ko)
   elif sorted(pattern.findall(en))!=sorted(pattern.findall(value)):raise ValueError('stage36 number/placeholder drift '+code+': '+ko)
 
-def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_stage36c=True):
+def recovery_labels(legacy,english):
+ # Validate authored keys against the actual classifier, not a stale key list.
+ source={}
+ for match in PAIR.finditer((HERE/'recovery-message.mjs').read_text()):
+  ko,en=map(ast.literal_eval,match.groups());ko,en=ko.strip(),en.strip()
+  if HANGUL.search(ko) and not HANGUL.search(en):
+   if ko in source and source[ko]!=en:raise ValueError('ambiguous recovery label '+ko)
+   source[ko]=en
+ data=json.loads((HERE/'stage141-recovery-labels.json').read_text())
+ if data['source']!=source or set(source)&set(english):raise ValueError('recovery source wording or inventory changed')
+ if set(data['locales'])!=set(legacy):raise ValueError('recovery locale inventory mismatch')
+ for code,rows in data['locales'].items():
+  if set(rows)!=set(source):raise ValueError('incomplete recovery locale '+code)
+  for ko,value in rows.items():
+   check_stage36_value(code,ko,source[ko],value)
+   for token in ('API','ETag'):
+    if value.count(token)<source[ko].count(token):raise ValueError('recovery identifier drift '+code+': '+ko)
+ return data
+
+def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_stage36c=True,include_recovery=True):
  english=inventory();legacy=legacy_maps();authored=json.loads((HERE/'stage19-labels.json').read_text());keys=authored['keys'];rows=authored['rows'];native={};coverage={}
+ recovery=recovery_labels(legacy,english) if include_recovery else {'source':{},'locales':{}}
+ english.update(recovery['source'])
  if len(set(keys))!=len(keys) or set(rows)!=set(legacy):raise ValueError('locale coverage mismatch')
  if not set(keys)<=set(english):raise ValueError('missing English source key')
  # Keyed additions, not positional translations. A changed source requires
@@ -293,6 +314,10 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in recovery['locales'].get(code,{}).items():
+   prior=extra.get(ko) or common.get(ko)
+   if prior and prior!=english[ko]:raise ValueError('recovery would replace existing translation '+code+': '+ko)
+   extra[ko]=value
   # Existing exact source translation is authoritative unless it is an explicit Standalone overlay.
   translated={k for k in english if (extra.get(k) or common.get(k)) and (extra.get(k) or common.get(k))!=english[k]}
   coverage[code]={'native':len(translated),'englishFallback':len(english)-len(translated)}

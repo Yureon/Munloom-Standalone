@@ -1,6 +1,6 @@
 import {syncLibraryShelfChromeRuntime} from './scripts/rebuild/features/library-shelf-runtime.mjs';
 import {watchBackupJobs,dismissBackupJob} from './backup-jobs.mjs';
-import {button,managementDialog} from './source-ui.mjs';
+import {button,managementDialog,restoreManagementFocus} from './source-ui.mjs';
 import {deferTools} from './shelf-tools.mjs';
 import {installRemoteLibrary} from './remote-library-ui.mjs';
 import {installUnifiedSearch,installRecentRemote} from './unified-search.mjs';
@@ -164,7 +164,7 @@ export function installStandaloneLibrary(app){
     const trigger=returnFocus?.isConnected?returnFocus:document.getElementById('library-toolbar-menu-btn');returnFocus=null;
     drawer.close();sections.sources.open=false;trigger?.focus({preventScroll:true});return trigger;
   };
-  drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;});
+  drawer.addEventListener('close',()=>{if(drawer.open)return;for(const section of Object.values(sections))if(section)section.open=false;restoreManagementFocus(returnFocus);returnFocus=null;});
   function menuActions(event){
     const {list,close,trigger}=event.detail;
     const add=(key,ko,en,action)=>{const entry=button(ko,en,()=>{close();action();});entry.className='control-toolbar-menu-item';entry.dataset.standaloneMenu=key;list.append(entry);};

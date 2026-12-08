@@ -1,3 +1,4 @@
+import {cachedStandaloneDatabase} from './idb-lifetime.mjs';
 // Shelf-only annotations. Never change source records, content revisions,
 // permissions, reader IDs or remote paths. Covers are in a separate store so
 // listing the shelf never reads image bytes.
@@ -23,14 +24,7 @@ export async function validateExternalCover(file){
  const valid={png:b.length>=8&&b[0]===137&&a.slice(1,4)==='PNG'&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10,jpeg:b[0]===255&&b[1]===216&&b[2]===255,webp:a.startsWith('RIFF')&&a.slice(8,12)==='WEBP',gif:/^GIF8[79]a/.test(a),avif:a.slice(4,8)==='ftyp'&&/avif|avis/.test(a),bmp:a.startsWith('BM')};
  if(!valid[file.type.toLowerCase().slice(6)])throw Error('Invalid cover image');return file;
 }
-let opening;
-function db(){
- if(!opening)opening=new Promise((resolve,reject)=>{const req=indexedDB.open('munloom-standalone-external-metadata-v1',1);let blocked=false;
-  req.onupgradeneeded=()=>{req.result.createObjectStore('headers',{keyPath:'id'});req.result.createObjectStore('covers',{keyPath:'id'});};
-  req.onerror=()=>reject(req.error);req.onblocked=()=>{blocked=true;reject(Error('External metadata database is locked'));};
-  req.onsuccess=()=>{const d=req.result;if(blocked){d.close();return;}d.onversionchange=()=>{d.close();opening=null;};resolve(d);};
- }).catch(error=>{opening=null;throw error;});return opening;
-}
+const db=cachedStandaloneDatabase('munloom-standalone-external-metadata-v1',db=>{db.createObjectStore('headers',{keyPath:'id'});db.createObjectStore('covers',{keyPath:'id'});},'External metadata database is locked');
 async function read(store,query){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction(store,'readonly'),r=query(tx.objectStore(store));tx.oncomplete=()=>resolve(r.result);tx.onabort=tx.onerror=()=>reject(tx.error||r.error);});}
 export async function listExternalMetadata(){return new Map((await read('headers',s=>s.getAll())).map(row=>[row.id,row]));}
 export const getExternalMetadata=key=>read('headers',s=>s.get(checkKey(key)));

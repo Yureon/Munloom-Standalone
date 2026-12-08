@@ -8,7 +8,7 @@ import {s3BucketUrl} from './s3-storage.mjs';
 import {remoteOptions} from './remote-options.mjs';
 import {splitCheckpoint} from './split-checkpoint.mjs';
 import {CLOUD_SPLIT_DIRECTORY} from './cloud-split.mjs';
-import {button,tr,labelText,labelAttr,downloadFile,managementField} from './source-ui.mjs';
+import {operationError,button,tr,labelText,labelAttr,downloadFile,managementField} from './source-ui.mjs';
 const HEX=/^[a-f0-9]{64}$/;
 const objectName=/^[a-f0-9]{64}(?:\.munloom-set|\.[0-9]{4}\.munloom-part)$/;
 export function resumeDestination(target,credentials,ask){
@@ -152,10 +152,10 @@ export function installRemoteSplit(panel,{cloud=false,app}={}){
   if(action==='discard'&&!confirm(tr('로컬 재개용 백업만 삭제할까요? 원격 파일은 삭제하지 않습니다.','Delete only the local resumable backup? Remote files will not be deleted.')))return;
   controller=new AbortController();const signal=controller.signal;checkpointButtons(true);const fields=[directory,files,set,number,upload,direct,manifest,part,restoreRemote];for(const f of fields)f.disabled=true;options.disable(true);cancel.disabled=false;progress.hidden=true;
   const timer=setTimeout(()=>controller?.abort(),30*60*1000);
-  let release;try{release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller),progress,purpose:'backup'});if(action==='discard'){await splitCheckpoint.clear();}else if(action==='export'){downloadFile(await splitCheckpoint.exportPart(exportNumber,{signal}));labelText(status,'조각 검증 및 다운로드 요청','Part verified; download requested');}else{const result=await splitCheckpoint.prepare({signal,onProgress:event=>{set.value=event.set;progress.hidden=false;progress.max=event.total;progress.value=event.done;status.textContent=tr('재개용 백업 준비 중…','Preparing resumable backup…')+` ${event.done}/${event.total}`;}});set.value=result.set;labelText(status,'재개용 백업 준비 완료','Resumable backup ready');}}catch(e){status.textContent=String(e.message||e);}finally{release?.();clearTimeout(timer);controller=null;options.disable(false);for(const f of fields)f.disabled=false;cancel.disabled=true;checkpointButtons(false);await refreshCheckpoint();}
+  let release;try{release=await beginBackupJob(app,signal,{owner:section,status,cancel:controller.abort.bind(controller),progress,purpose:'backup'});if(action==='discard'){await splitCheckpoint.clear();}else if(action==='export'){downloadFile(await splitCheckpoint.exportPart(exportNumber,{signal}));labelText(status,'조각 검증 및 다운로드 요청','Part verified; download requested');}else{const result=await splitCheckpoint.prepare({signal,onProgress:event=>{set.value=event.set;progress.hidden=false;progress.max=event.total;progress.value=event.done;status.textContent=tr('재개용 백업 준비 중…','Preparing resumable backup…')+` ${event.done}/${event.total}`;}});set.value=result.set;labelText(status,'재개용 백업 준비 완료','Resumable backup ready');}}catch(e){status.textContent=operationError(e,'transfer');}finally{release?.();clearTimeout(timer);controller=null;options.disable(false);for(const f of fields)f.disabled=false;cancel.disabled=true;checkpointButtons(false);await refreshCheckpoint();}
  }
  async function run(action){
-  if(controller)return;let config,target;try{config=options.read();target=cloud?CLOUD_SPLIT_DIRECTORY:splitDirectory(directory.value.trim(),location.origin);}catch(e){status.textContent=String(e.message||e);return;}
+  if(controller)return;let config,target;try{config=options.read();target=cloud?CLOUD_SPLIT_DIRECTORY:splitDirectory(directory.value.trim(),location.origin);}catch(e){status.textContent=operationError(e,'transfer');return;}
   if(action==='restore-direct'&&(!cloud||!['dropbox','box'].includes(config.credentials.provider)||!supportsDiskText()))return;
   if(action==='restore-direct'&&!confirm(tr('기존 항목을 유지하고 복원할까요?','Restore while preserving existing items?')+'\n'+tr('복원 중 임시 평문 데이터가 기기에 저장됩니다.','Temporary plaintext data is stored on this device during restore.')))return;
   if(!confirm(tr('선택한 원격 저장소와 통신할까요? 업로드 시 소설과 독서 기록이 포함됩니다.','Connect to the selected storage? Uploads contain novels and reading records.')+'\n'+(cloud?config.credentials.provider+' / '+config.credentials.folderId:new URL(target).origin)))return;
@@ -183,7 +183,7 @@ export function installRemoteSplit(panel,{cloud=false,app}={}){
    }else{
     const n=Number(number.value);const file=await session.part(set.value.trim(),n-1,{signal});downloadFile(file);if(n<Number(number.max))number.value=String(n+1);labelText(status,'조각 검증 및 다운로드 요청','Part verified; download requested');
    }
-  }catch(e){status.textContent=String(e.message||e);if(action==='direct'&&set.value)status.textContent+=' · '+tr('미완료 세트가 원격에 남을 수 있습니다.','An incomplete set may remain on remote storage.');}finally{release?.();clearTimeout(timer);controller=null;if(cloud)options.clear();options.disable(false);for(const f of fields)f.disabled=false;cancel.disabled=true;checkpointButtons(false);if(section.open)await refreshCheckpoint();}
+  }catch(e){status.textContent=operationError(e,'transfer');if(action==='direct'&&set.value)status.textContent+=' · '+tr('미완료 세트가 원격에 남을 수 있습니다.','An incomplete set may remain on remote storage.');}finally{release?.();clearTimeout(timer);controller=null;if(cloud)options.clear();options.disable(false);for(const f of fields)f.disabled=false;cancel.disabled=true;checkpointButtons(false);if(section.open)await refreshCheckpoint();}
  }
  const direct=button('분할 백업 생성 및 전송','Create and upload split backup',()=>void run('direct'));direct.dataset.remoteSplitDirect='true';form.insertBefore(direct,fileLabel);form.insertBefore(note,fileLabel);
  const upload=button('분할 세트 전송 또는 재개','Upload or resume split set',()=>void run('upload')),manifest=button('목록 파일 내려받기','Download manifest',()=>void run('manifest')),part=button('선택한 조각 내려받기','Download selected part',()=>void run('part')),cancel=button('취소','Cancel',()=>controller?.abort());cancel.disabled=true;

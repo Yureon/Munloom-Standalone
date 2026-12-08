@@ -4,7 +4,7 @@
 const ID=/^local-[a-f0-9]{64}$/,DEVICE=/^[a-f0-9-]{36}$/i,MAX_ROWS=4096,MAX_BYTES=512*1024,MAX_CLOCK=Number.MAX_SAFE_INTEGER-10000;
 const error=()=>Error('Invalid or oversized reading sync ledger');
 const json=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
-const same=(a,b)=>json(a)===json(b);
+const same=(a,b)=>a===b||json(a)===json(b);
 const key=r=>JSON.stringify([r.field,r.novelId,r.id]);
 function validateRow(r){if(!r||!['bookmarks','favorites'].includes(r.field)||!ID.test(r.novelId)||typeof r.id!=='string'||!r.id.length||r.id.length>256||!DEVICE.test(r.device)||!Number.isSafeInteger(r.clock)||r.clock<=0||r.clock>MAX_CLOCK)throw error();
  if(r.field==='favorites'){if(r.id!==r.novelId||!(r.value===null||r.value===r.novelId))throw error();}
@@ -21,7 +21,7 @@ export function reconcileReading(current,{incoming=null,allowedIds=null,deviceId
  for(const [k,r] of actual)if(!same(map.get(k)?.value,r.value))put(r,r.value);
  for(const [k,r] of map)if(r.value!==null&&!actual.has(k))put(r,null);
  if(incoming){for(const r of validateReadingLedger(incoming).rows){if(allowedIds&&!allowedIds.has(r.novelId))continue;clock=Math.max(clock,r.clock);const old=map.get(key(r));if(old&&old.clock===r.clock&&old.device===r.device&&!same(old.value,r.value))throw error();if(!old||newer(r,old))map.set(key(r),r);}}
- const ledger=validateReadingLedger({schema:1,rows:[...map.values()].sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0)});
+ const ledger=validateReadingLedger({schema:1,rows:[...map.keys()].sort().map(k=>map.get(k))});
  // Preserve legacy records which are not eligible for the sync protocol.
  const bookmarks=(shared.bookmarks||[]).filter(b=>!actual.has(key({field:'bookmarks',novelId:b?.novelId,id:b?.id}))),favorites=(shared.favorites||[]).filter(id=>!ID.test(id));
  for(const r of ledger.rows)if(r.value!==null){if(r.field==='bookmarks')bookmarks.push(r.value);else favorites.push(r.value);}

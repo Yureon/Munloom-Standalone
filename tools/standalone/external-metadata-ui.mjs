@@ -1,4 +1,4 @@
-import {button,labelText,labelOption,managementDialog,managementHeader} from './source-ui.mjs';
+import {button,labelText,labelOption,managementDialog,managementHeader,restoreManagementFocus} from './source-ui.mjs';
 import {getExternalMetadata,saveExternalMetadata,externalMetadataKey} from './external-metadata.mjs';
 // Existing common label keys have complete translations. Use the same form
 // conventions as the ordinary book info editor, without importing the file.
@@ -20,7 +20,7 @@ export async function showExternalBookInfo(row,{resolve,changed}={}){
  const cancel=button('취소',undefined,()=>dialog.close());const save=button('저장',undefined,()=>{});save.type='submit';save.className='primary';
  const reset=button('초기화',undefined,()=>{name.value='';author.value='';tags.value='';rating.value='unknown';file.value='';remove.checked=!!original?.hasCover;});
  actions.append(reset,cancel,save);form.append(status,actions);dialog.append(managementHeader(title),originalName,device,form);document.body.append(dialog);
- dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});},{once:true});
+ dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{dialog.remove();restoreManagementFocus(previous);},{once:true});
  form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;for(const el of [save,cancel,reset])el.disabled=true;labelText(status,'저장 중…');try{
   await resolve();await saveExternalMetadata(key,{title:name.value,author:author.value,tags:tags.value.split(/[,\n]/).map(v=>v.trim()).filter(Boolean),rating:rating.value},{expectedRevision:original?.revision??null,cover:remove.checked?undefined:file.files?.[0],removeCover:remove.checked});
   dialog.close();changed?.();
