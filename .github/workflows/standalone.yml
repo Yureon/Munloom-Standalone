@@ -20,9 +20,51 @@ concurrency:
   group: standalone-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  browser:
+  static:
+    name: Standalone static qualification
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    outputs:
+      manifest_sha: ${{ steps.manifest.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Validate CI runner
+        timeout-minutes: 2
+        run: python3 -B tools/standalone/ci-suite-smoke.py
+      - name: Build QA static target
+        timeout-minutes: 3
+        run: |
+          mkdir -p "$RUNNER_TEMP/standalone-static-evidence"
+          python3 -B tools/standalone/browser-wait-smoke.py
+          python3 tools/standalone/build.py --base /munloom-qa/ --output "$RUNNER_TEMP/standalone-qa"
+      - name: Fingerprint qualified target
+        id: manifest
+        run: |
+          sha=$(sha256sum "$RUNNER_TEMP/standalone-qa/standalone-assets.json" | cut -d ' ' -f 1)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Run complete static suite once
+        timeout-minutes: 14
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -u tools/standalone/ci-suite.py qa "$RUNNER_TEMP/standalone-qa" 2>&1 | tee "$RUNNER_TEMP/standalone-static-evidence/run.log"
+      - name: Upload static qualification evidence
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: standalone-static-evidence
+          path: ${{ runner.temp }}/standalone-static-evidence
+          if-no-files-found: ignore
+  browser:
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -34,140 +76,54 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '24.22.3'
-      - name: Build and validate static target
+      - name: Build and verify identical QA target
+        timeout-minutes: 3
+        env:
+          QUALIFIED_MANIFEST_SHA: ${{ needs.static.outputs.manifest_sha }}
         run: |
-          python3 -B tools/standalone/browser-wait-smoke.py
+          mkdir -p "$RUNNER_TEMP/standalone-browser-evidence"
           python3 tools/standalone/build.py --base /munloom-qa/ --output "$RUNNER_TEMP/standalone-qa"
+          test -n "$QUALIFIED_MANIFEST_SHA"
+          printf '%s  %s\n' "$QUALIFIED_MANIFEST_SHA" "$RUNNER_TEMP/standalone-qa/standalone-assets.json" | sha256sum -c -
           node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node --experimental-vm-modules tools/standalone/remote-storage-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/remote-library-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage83-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage84-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage90-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage96-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage97-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage98-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage99-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage100-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage101-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage102-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage103-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage104-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage105-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage106-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage107-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage108-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage109-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage110-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage111-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage112-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage113-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage114-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage115-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage116-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage117-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage118-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage119-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage120-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage121-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage122-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage122-resume-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage122-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage123-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage128-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage129-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage130-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage131-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage132-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage14-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage15-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node --experimental-vm-modules tools/standalone/stage16-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage17-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage18-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage19-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage20-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage21-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage22-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage23-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage24-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage25-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage26-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage27-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage28-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage29-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage30-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage32-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage33-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage34-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage35-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage36-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage36b-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage36c-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage37-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage38-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage39-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage40-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage40-smoke.mjs "$RUNNER_TEMP/standalone-qa" --expired-session
-          node tools/standalone/stage41-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage42-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage43-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage44-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage45-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage46-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage47-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage48-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage49-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage54-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage55-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage56-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage58-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage59-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage60-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage61-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage62-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage63-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage64-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage65-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage66-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage67-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage68-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage69-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage70-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage71-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage72-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage73-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-          node tools/standalone/stage74-smoke.mjs "$RUNNER_TEMP/standalone-qa"
-      - name: Install browser QA
-        run: |
-          python3 -m venv "$RUNNER_TEMP/standalone-browser"
-          "$RUNNER_TEMP/standalone-browser/bin/pip" install playwright==1.57.0
-          "$RUNNER_TEMP/standalone-browser/bin/python" -m playwright install --with-deps ${{ matrix.browser }}
-      - name: Real static-only browser and offline test
+      - name: Install Playwright Python package
+        timeout-minutes: 4
         shell: bash
         run: |
           set -o pipefail
-          mkdir -p "$RUNNER_TEMP/standalone-browser-evidence"
-          timeout --kill-after=10s 660s "$RUNNER_TEMP/standalone-browser/bin/python" -u tools/standalone/browser-smoke.py "$RUNNER_TEMP/standalone-qa" --browser ${{ matrix.browser }} --evidence-dir "$RUNNER_TEMP/standalone-browser-evidence" 2>&1 | tee "$RUNNER_TEMP/standalone-browser-evidence/run.log"
+          python3 -m venv "$RUNNER_TEMP/standalone-browser"
+          timeout --kill-after=10s 180s "$RUNNER_TEMP/standalone-browser/bin/pip" install --disable-pip-version-check --timeout 30 --retries 3 playwright==1.57.0 2>&1 | tee "$RUNNER_TEMP/standalone-browser-evidence/pip.log"
+      - name: Install browser and OS dependencies
+        timeout-minutes: 22
+        shell: bash
+        env:
+          QA_BROWSER: ${{ matrix.browser }}
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '120000'
+        run: |
+          set -o pipefail
+          echo "===== INSTALL $QA_BROWSER (limit=1200s) ====="
+          timeout --kill-after=10s 1200s "$RUNNER_TEMP/standalone-browser/bin/python" -m playwright install --with-deps "$QA_BROWSER" 2>&1 | tee "$RUNNER_TEMP/standalone-browser-evidence/install.log"
+      - name: Real static-only browser and offline test
+        timeout-minutes: 12
+        shell: bash
+        env:
+          QA_BROWSER: ${{ matrix.browser }}
+        run: |
+          set -o pipefail
+          echo "===== START $QA_BROWSER (limit=660s) ====="
+          timeout --kill-after=10s 660s "$RUNNER_TEMP/standalone-browser/bin/python" -u tools/standalone/browser-smoke.py "$RUNNER_TEMP/standalone-qa" --browser "$QA_BROWSER" --evidence-dir "$RUNNER_TEMP/standalone-browser-evidence" 2>&1 | tee "$RUNNER_TEMP/standalone-browser-evidence/run.log"
       - name: Upload browser qualification evidence
-        if: always()
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: standalone-browser-${{ matrix.browser }}-evidence
           path: ${{ runner.temp }}/standalone-browser-evidence
           if-no-files-found: ignore
   build:
-    needs: browser
+    needs: [static, browser]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,6 +132,8 @@ jobs:
         with:
           node-version: '24.22.3'
       - name: Build for target deployment path
+        timeout-minutes: 15
+        shell: bash
         env:
           REQUESTED_BASE: ${{ inputs.base }}
           MUNLOOM_GOOGLE_CLIENT_ID: ${{ vars.MUNLOOM_GOOGLE_CLIENT_ID }}
@@ -184,118 +142,26 @@ jobs:
           MUNLOOM_MICROSOFT_CLIENT_ID: ${{ vars.MUNLOOM_MICROSOFT_CLIENT_ID }}
           MUNLOOM_DROPBOX_APP_KEY: ${{ vars.MUNLOOM_DROPBOX_APP_KEY }}
         run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/standalone-release-evidence"
           repo="${GITHUB_REPOSITORY##*/}"
           base="${REQUESTED_BASE:-/$repo/}"
           if [[ -z "$REQUESTED_BASE" && "${repo,,}" == "${GITHUB_REPOSITORY_OWNER,,}.github.io" ]]; then base=/; fi
           python3 -B tools/standalone/browser-wait-smoke.py
           python3 tools/standalone/build.py --base "$base" --output "$RUNNER_TEMP/standalone-site"
-          node --experimental-vm-modules tools/standalone/check.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/source-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node --experimental-vm-modules tools/standalone/remote-storage-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/remote-library-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage83-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage84-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage85-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage86-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage90-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage96-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage97-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage98-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage99-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage100-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage101-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage102-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage103-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage104-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage105-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage106-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage107-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage112-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage113-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage114-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage115-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage116-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage117-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage118-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage119-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage120-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage121-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage122-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage122-resume-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage122-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage123-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage128-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage129-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage130-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage131-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage132-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/remote-text-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage9-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage10-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage11-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage12-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage13-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage14-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage15-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node --experimental-vm-modules tools/standalone/stage16-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage17-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage18-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage19-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage20-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage21-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage22-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage23-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage24-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage25-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage26-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage27-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage28-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage29-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage30-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage32-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage33-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage34-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage35-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage36-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage36b-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage36c-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage37-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage38-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage39-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage40-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage40-smoke.mjs "$RUNNER_TEMP/standalone-site" --expired-session
-          node tools/standalone/stage41-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage42-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage43-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage44-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage45-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage46-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage47-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage48-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage49-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage54-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage55-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage56-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage58-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage59-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage60-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage61-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage62-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage63-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage64-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage65-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage66-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage67-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage68-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage69-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage70-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage71-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage72-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage73-smoke.mjs "$RUNNER_TEMP/standalone-site"
-          node tools/standalone/stage74-smoke.mjs "$RUNNER_TEMP/standalone-site"
+          python3 -u tools/standalone/ci-suite.py release "$RUNNER_TEMP/standalone-site" 2>&1 | tee "$RUNNER_TEMP/standalone-release-evidence/run.log"
           (cd "$RUNNER_TEMP/standalone-site" && zip -q -r "$RUNNER_TEMP/munloom-standalone.zip" .)
           (cd "$RUNNER_TEMP" && sha256sum munloom-standalone.zip > munloom-standalone-SHA256SUMS.txt)
+      - name: Upload release qualification evidence
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: standalone-release-evidence
+          path: ${{ runner.temp }}/standalone-release-evidence
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        timeout-minutes: 5
         with:
           name: munloom-standalone
           path: |
@@ -303,6 +169,7 @@ jobs:
             ${{ runner.temp }}/munloom-standalone-SHA256SUMS.txt
           if-no-files-found: error
       - name: Package Pages artifact
+        timeout-minutes: 5
         if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == github.event.repository.default_branch
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

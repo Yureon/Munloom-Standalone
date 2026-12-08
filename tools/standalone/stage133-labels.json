@@ -1,0 +1,76 @@
+{
+  "source": {
+    "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Use a separately issued short-lived read-only access token. Developer tokens are for testing only. No automatic sign-in or stored credentials."
+  },
+  "locales": {
+    "ar": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · استخدم رمز وصول للقراءة فقط قصير الأجل صادرًا بشكل منفصل. رموز المطور للاختبار فقط. لا يوجد تسجيل دخول تلقائي أو حفظ لبيانات الاعتماد."
+    },
+    "cs": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Použijte samostatně vydaný krátkodobý token pouze pro čtení. Vývojářské tokeny slouží jen k testování. Bez automatického přihlášení a ukládání přihlašovacích údajů."
+    },
+    "de": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Verwenden Sie ein separat ausgestelltes kurzlebiges Lesetoken. Entwicklertoken sind nur für Tests bestimmt. Keine automatische Anmeldung oder Speicherung von Zugangsdaten."
+    },
+    "el": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Χρησιμοποιήστε ξεχωριστά εκδοθέν διακριτικό πρόσβασης μικρής διάρκειας μόνο για ανάγνωση. Τα διακριτικά προγραμματιστή προορίζονται μόνο για δοκιμές. Χωρίς αυτόματη σύνδεση ή αποθήκευση διαπιστευτηρίων."
+    },
+    "es": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Use un token de acceso de solo lectura de corta duración emitido por separado. Los tokens de desarrollador son solo para pruebas. Sin inicio de sesión automático ni almacenamiento de credenciales."
+    },
+    "fr": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Utilisez un jeton de lecture seule de courte durée émis séparément. Les jetons de développeur sont réservés aux tests. Pas de connexion automatique ni de stockage des identifiants."
+    },
+    "hi": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · अलग से जारी किया गया अल्पकालिक केवल-पठन एक्सेस टोकन उपयोग करें। डेवलपर टोकन केवल परीक्षण के लिए हैं। स्वचालित साइन-इन या क्रेडेंशियल संग्रहण नहीं है।"
+    },
+    "id": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Gunakan token akses hanya-baca berumur pendek yang diterbitkan secara terpisah. Token pengembang hanya untuk pengujian. Tidak ada login otomatis atau penyimpanan kredensial."
+    },
+    "it": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Usa un token di accesso di sola lettura di breve durata emesso separatamente. I token per sviluppatori sono solo per i test. Nessun accesso automatico o salvataggio delle credenziali."
+    },
+    "ja": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · 別途発行された短期間有効な読み取り専用アクセストークンを使用してください。開発者トークンはテスト専用です。自動ログインや認証情報の保存には対応していません。"
+    },
+    "ms": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Gunakan token akses baca sahaja jangka pendek yang dikeluarkan secara berasingan. Token pembangun hanya untuk ujian. Tiada log masuk automatik atau penyimpanan kelayakan."
+    },
+    "nl": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Gebruik een apart uitgegeven kortlevend toegangstoken voor alleen-lezen. Ontwikkelaarstokens zijn alleen voor tests. Geen automatische aanmelding of opslag van inloggegevens."
+    },
+    "pl": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Użyj oddzielnie wydanego krótkotrwałego tokenu tylko do odczytu. Tokeny deweloperskie służą wyłącznie do testów. Brak automatycznego logowania i zapisywania danych uwierzytelniających."
+    },
+    "pt-br": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Use um token de acesso de curta duração e somente leitura, emitido separadamente. Tokens de desenvolvedor servem apenas para testes. Sem login automático nem armazenamento de credenciais."
+    },
+    "ro": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Folosiți un token de acces de scurtă durată, doar pentru citire, emis separat. Tokenurile de dezvoltator sunt doar pentru testare. Fără conectare automată sau stocarea acreditărilor."
+    },
+    "ru": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Используйте отдельно выданный краткосрочный токен доступа только для чтения. Токены разработчика предназначены только для тестирования. Автоматический вход и хранение учетных данных не поддерживаются."
+    },
+    "sv": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Använd en separat utfärdad kortlivad åtkomsttoken för enbart läsning. Utvecklartoken är endast för testning. Ingen automatisk inloggning eller lagring av autentiseringsuppgifter."
+    },
+    "th": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · ใช้โทเค็นการเข้าถึงแบบอ่านอย่างเดียวอายุสั้นที่ออกแยกต่างหาก โทเค็นนักพัฒนาใช้สำหรับการทดสอบเท่านั้น ไม่รองรับการเข้าสู่ระบบอัตโนมัติหรือการเก็บข้อมูลรับรอง"
+    },
+    "tr": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Ayrı olarak verilen kısa ömürlü, salt okunur erişim belirteci kullanın. Geliştirici belirteçleri yalnızca test içindir. Otomatik oturum açma veya kimlik bilgisi saklama yoktur."
+    },
+    "uk": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Використовуйте окремо виданий короткочасний токен доступу лише для читання. Токени розробника призначені тільки для тестування. Автоматичний вхід і зберігання облікових даних не підтримуються."
+    },
+    "vi": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · Dùng mã truy cập chỉ đọc có thời hạn ngắn được cấp riêng. Mã dành cho nhà phát triển chỉ dùng để thử nghiệm. Không đăng nhập tự động hoặc lưu thông tin xác thực."
+    },
+    "zh-cn": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · 请使用单独签发的短期只读访问令牌。开发者令牌仅供测试。不支持自动登录或保存凭据。"
+    },
+    "zh-tw": {
+      "Box (Beta) · 별도 발급한 단기 읽기 전용 토큰을 사용하세요. 개발자 토큰은 테스트 전용입니다. 자동 로그인 및 인증 저장은 지원하지 않습니다.": "Box (Beta) · 請使用另外核發的短期唯讀存取權杖。開發者權杖僅供測試。不支援自動登入或儲存憑證。"
+    }
+  }
+}

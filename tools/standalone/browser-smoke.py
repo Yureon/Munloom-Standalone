@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             source_values=page.locator('[data-standalone-source-select] option').evaluate_all('nodes=>nodes.map(node=>node.value)')
             expected_sources=['all','stored','ordinary','linked','opfs','remote-all','remote','remote-index',
                               'origin:local-file','origin:local-folder','origin:linked','origin:opfs','origin:google',
-                              'origin:onedrive','origin:dropbox','origin:webdav','origin:s3','origin:unknown']
+                              'origin:onedrive','origin:dropbox','origin:box','origin:webdav','origin:s3','origin:unknown']
             assert sorted(source_values)==sorted(expected_sources),source_values
             assert page.locator('[data-standalone-source-select] option[value=stored]').count()==1
             assert workspace.locator('[data-standalone-unified]').count()==0
@@ -201,6 +201,20 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert abs(geometry['left']-native_geometry['left'])<=2 and abs(geometry['width']-native_geometry['width'])<=2,(width,height,kind,native_geometry,geometry)
                     assert geometry['height']>80 and not geometry['overflow'] and 0<geometry['scopeWidth']<=301 and geometry['insideHeader'],(width,height,kind,geometry)
                     assert geometry['filterLeft']>=geometry['toolbarLeft']-1 and geometry['filterRight']<=geometry['toolbarLeft']+geometry['toolbarWidth']+1,(width,height,kind,geometry)
+                    if width>=820:
+                        # Stage 135 Fix3: identify the visible filter trigger by its label, not the panel wrapper.
+                        toolbar=page.locator('.sb-header .standalone-unified-toolbar')
+                        assert toolbar.count()==1,(width,kind,'toolbar',toolbar.count())
+                        controls=[('scope',toolbar.locator('.standalone-unified-scope-tabs')),
+                                  ('refresh',toolbar.get_by_role('button',name=re.compile(r'^(검색 목록 새로고침|Refresh search list)$'))),
+                                  ('filter',toolbar.locator('button:visible, summary:visible, [role=button]:visible').filter(has_text=re.compile(r'^\s*(?:서재 필터|필터|Library filters?|Filters?)(?:\s*\d+)?\s*$',re.IGNORECASE))),
+                                  ('status',toolbar.locator('.standalone-unified-status'))]
+                        counts={name:locator.count() for name,locator in controls}
+                        assert all(n==1 for n in counts.values()),(width,kind,'toolbar control inventory',counts,toolbar.locator('button, summary, [role=button]').evaluate_all('els=>els.map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,80),label:e.getAttribute("aria-label"),visible:!!e.getClientRects().length}))'))
+                        boxes=[locator.evaluate('el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}}') for _,locator in controls]
+                        assert boxes[0]['width']<=301 and all(b['width']>0 and b['height']>0 for b in boxes[:3]),(width,kind,boxes)
+                        boxes=boxes if boxes[3]['width']>0 and boxes[3]['height']>0 else boxes[:3]
+                        assert max(b['y'] for b in boxes)<min(b['bottom'] for b in boxes) and all(a['right']<=b['x']+2 for a,b in zip(boxes,boxes[1:])),(width,kind,boxes)
                     assert page.locator('.sb-header [data-unified-scope]').is_hidden()
                     assert page.locator('.sb-header [data-unified-scope-tab=all]').get_attribute('aria-pressed')=='true'
                     geometry_cases.append({'viewport':[width,height],'kind':kind,'width':geometry['width']})
@@ -231,22 +245,31 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage68-multibranch-tree','browser':args.browser,**tree_report}),flush=True)
             # The original file-add path owns the three extra source actions.
             importer=open_import(page)
-            assert importer.locator('[data-standalone-import-actions]').is_visible()
+            # Stage 135 Fix4: the remote/status wrapper may have zero height in local mode.
+            import_extras=importer.locator('[data-standalone-import-actions]')
+            assert import_extras.count()==1,('import extras ownership',import_extras.count())
+            assert importer.locator('.local-import-drop').is_visible()
             advanced=importer.locator('.standalone-import-advanced');assert advanced.is_visible() and advanced.get_attribute('open') is None
             advanced.locator('summary').click();assert advanced.locator('select').is_visible()
             advanced.locator('summary').click();assert advanced.locator('select').is_hidden()
             source_tabs=importer.locator('[data-standalone-source-tabs]')
-            source_tabs.locator('[data-import-source=device]').click()
+            assert source_tabs.locator('button').evaluate_all('nodes=>nodes.map(n=>n.dataset.importSource)')==['device','remote']
+            assert source_tabs.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
             assert importer.locator('.local-import-drop').is_visible() and importer.locator('[data-standalone-remote-library]').is_hidden()
             source_tabs.locator('[data-import-source=remote]').click()
             assert importer.locator('.local-import-drop').is_hidden() and importer.locator('[data-standalone-remote-library]').is_visible()
-            source_tabs.locator('[data-import-source=all]').click()
+            assert source_tabs.locator('[data-import-source=remote]').get_attribute('aria-pressed')=='true'
+            assert import_extras.is_visible(), 'remote import actions must be visible in remote mode'
+            assert advanced.is_hidden(), 'local advanced controls must be hidden in remote mode'
+            assert importer.locator('.standalone-provider-list > button:visible').count()==7, 'expected generic remote browser and six providers'
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
+            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
+            source_tabs.locator('[data-import-source=device]').click()
             assert importer.locator('[data-standalone-temporary]').is_visible()
             assert importer.locator('.local-import-drop .local-import-actions > button:visible').count()==(3 if importer.locator('#local-add-folder').is_visible() else 2)
             assert importer.locator('#standalone-quick-read-btn').is_hidden()
-            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
-            assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
-            assert importer.locator('[data-standalone-remote-library]').is_visible()
+            assert importer.locator('[data-standalone-remote-library]').is_hidden()
+            assert source_tabs.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
             assert page.locator('[data-standalone-import-actions]').count()==1
             # One real registration block moves between native import and source management.
             registration=page.locator('[data-standalone-registration-actions]')
@@ -333,9 +356,16 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             dropbox_sync=backup_group.locator('[data-standalone-dropbox-sync]')
             assert dropbox_sync.is_visible()
             dropbox_sync.locator('summary').click()
+            assert dropbox_sync.locator('select option').evaluate_all('opts=>opts.map(o=>o.value)')==['dropbox','box']
             assert dropbox_sync.locator('input[type=text]').count()==3
             assert dropbox_sync.locator('input[type=password]').count()==2
             assert dropbox_sync.locator('input[type=text]').first.get_attribute('placeholder')=='munloom-device-a.munloom-reading'
+            enter_text(dropbox_sync.locator('input[type=password]').first,'fixture-sync-token')
+            enter_text(dropbox_sync.locator('input[type=password]').last,'fixture-sync-passphrase')
+            dropbox_sync.locator('select').select_option('box')
+            assert dropbox_sync.locator('input[type=password]').evaluate_all('fields=>fields.every(f=>f.value==="")')
+            assert dropbox_sync.locator('input[type=text]').last.get_attribute('placeholder')=='123456789'
+            dropbox_sync.locator('select').select_option('dropbox')
             enter_text(dropbox_sync.locator('input[type=password]').first,'fixture-sync-token')
             enter_text(dropbox_sync.locator('input[type=password]').last,'fixture-sync-passphrase')
             dropbox_sync.locator('summary').click()
@@ -352,6 +382,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             cloud.locator('select').select_option('dropbox')
             assert cloud.locator('input').evaluate_all('fields=>fields.every(f=>f.value==="")')
             assert cloud.get_by_text('Dropbox OAuth: files.content.read / files.content.write',exact=True).is_visible()
+            enter_text(cloud.locator('input[type=password]').first,'fixture-box-switch-token')
+            cloud.locator('select').select_option('box')
+            assert cloud.locator('input').evaluate_all('fields=>fields.every(f=>f.value==="")')
+            assert cloud.get_by_text('Box (Beta) · Read/write access token · 64 MiB / 2 MiB',exact=True).is_visible()
             cloud.locator('summary').click()
             backup_group.locator('[data-backup-destination=local]').click()
             print(json.dumps({'phase':'stage131-cloud-backup-ui','browser':args.browser,'readingPanel':True,'providerSwitchClearsSecrets':True}),flush=True)
@@ -413,15 +447,34 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             cloud_split=backup_group.locator('[data-standalone-cloud-split]')
             cloud_split.locator('summary').click()
             assert cloud_split.locator('select').count()==1
-            assert cloud_split.locator('select option').count()==3
+            assert cloud_split.locator('select option').evaluate_all('opts=>opts.map(o=>o.value)')==['google','onedrive','dropbox','box']
             assert cloud_split.locator('input[type=password]').count()==2
             assert cloud_split.locator('#standalone-cloud-split-files').is_visible()
             assert cloud_split.locator('[data-remote-split-direct]').count()==1
             enter_text(cloud_split.locator('input[type=password]').first, 'fixture-write-token')
             cloud_split.locator('select').select_option('onedrive')
             assert cloud_split.locator('input[type=password]').first.input_value()==''
+            # Stage 135 Fix5: provider eligibility and workspace purpose are independent.
+            disk_supported=page.evaluate("async base=>(await import(base+'source-store.mjs')).supportsDiskText()",base)
+            restore_button=cloud_split.locator('[data-dropbox-split-restore]')
+            assert restore_button.count()==1
+            assert backup_group.get_attribute('data-backup-purpose')=='backup'
+            cloud_split.locator('select').select_option('box')
+            assert restore_button.is_hidden(), 'restore action must stay hidden in backup mode'
+            assert cloud_split.locator('[data-remote-split-direct]').is_visible()
+            backup_group.locator('[data-backup-view=restore]').click()
+            assert backup_group.get_attribute('data-backup-purpose')=='restore'
+            assert cloud_split.is_visible() and cloud_split.get_attribute('open') is not None
+            assert cloud_split.locator('[data-remote-split-direct]').is_hidden()
+            for provider_name in ('box','google','onedrive','dropbox','box'):
+                cloud_split.locator('select').select_option(provider_name)
+                expected=bool(disk_supported and provider_name in ('dropbox','box'))
+                assert restore_button.is_visible()==expected,(provider_name,disk_supported,restore_button.get_attribute('hidden'),backup_group.get_attribute('data-backup-purpose'))
+            backup_group.locator('[data-backup-view=backup]').click()
+            assert backup_group.get_attribute('data-backup-purpose')=='backup'
+            assert restore_button.is_hidden() and cloud_split.locator('[data-remote-split-direct]').is_visible()
             cloud_split.locator('summary').click()
-            print(json.dumps({'phase':'stage26-cloud-split-panel','browser':args.browser,'providers':3,'credentialsCleared':True}),flush=True)
+            print(json.dumps({'phase':'stage26-cloud-split-panel','browser':args.browser,'providers':4,'credentialsCleared':True}),flush=True)
             # Stage 25: production staged exporter on the current browser DB,
             # create-only mock transport, one lost response, real File/Blob.
             assert split_panel.locator('[data-remote-split-direct]').count()==1
@@ -1057,6 +1110,17 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
               try{const {entries:[entry]}=await session.list(),identity=await session.rangeIdentity(entry),reader=await session.openRange(entry);if(reader.token!==identity.token)throw Error('Dropbox range token mismatch');const parsed=await source.parseRemoteSource(reader,reader.token),full=await source.parseDirect(new File([data],meta.name),reader.token);if(parsed.book.contentHash!==full.book.contentHash||JSON.stringify(parsed.manifest)!==JSON.stringify(full.manifest))throw Error('Dropbox TXT range parity');const p={id:'fixture',provider:'dropbox',scope:'stage130',label:'Dropbox'},cache=createDropboxReopenCache();cache.remember(p,grant,session.accountIdentity());if(!cache.get(p)||cache.get({...p,id:'other'}))throw Error('Dropbox grant scope');cache.clear();changed=true;let rejected=false;try{await reader.readRange(5,9);}catch{rejected=true;}if(!rejected||!reader.closed)throw Error('Dropbox changed range accepted');return {range:true,txtParity:true,grantScope:true,revisionRejected:true};}finally{session.close();}
             }""",base)
             print(json.dumps({'phase':'stage130-dropbox-range','browser':args.browser,**dropbox_range}),flush=True)
+            # Stage 134: Box version-pinned Range and native OPFS, synthetic HTTP only.
+            box_p1=page.evaluate(r"""async base=>{
+              const source=await import(base+'source-store.mjs'),{createBoxLibrary}=await import(base+'box-library.mjs'),size=source.DOWNLOAD_CHUNK+4096,payload=new Uint8Array(size);payload.fill(97);for(let i=4095;i<size;i+=4096)payload[i]=10;
+              const sha1=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',payload)),b=>b.toString(16).padStart(2,'0')).join(''),meta={id:'11',name:'stage134-'+crypto.randomUUID()+'.txt',type:'file',size,sha1,file_version:{id:'99'},parent:{id:'0'},item_status:'active',permissions:{can_download:true}};
+              let session,record,ownsCheckpoint=false;const requests=[];
+              const connect=async()=>{session=createBoxLibrary({credentials:{bearer:'fixture-only'},identityScope:'stage134'},async(target,init)=>{const url=new URL(target);if(url.pathname.endsWith('/users/me'))return Response.json({id:'100'});if(url.pathname.endsWith('/folders/0/items'))return Response.json({entries:[meta],next_marker:null});if(url.pathname.endsWith('/files/11'))return Response.json(meta);if(!url.pathname.endsWith('/files/11/content')||url.searchParams.get('version')!=='99')throw Error('Unexpected Box fixture request');const range=init.headers.Range||null;requests.push(range);const [,a,b]=range?/^bytes=(\d+)-(\d+)$/.exec(range).map(Number):[null,0,size-1];const response=new Response(payload.slice(a,b+1),{status:range?206:200,headers:{'content-length':String(b-a+1),...(range?{'content-range':`bytes ${a}-${b}/${size}`}:{})}});Object.defineProperty(response,'url',{value:'https://dl.boxcloud.com/fixture'});return response;});return (await session.list()).entries[0];};
+              try{let entry=await connect();const reader=await session.openRange(entry);if((await reader.readRange(1,9)).size!==8)throw Error('Box Range mismatch');reader.close();if(!source.supportsDiskText())return {range:true,supported:false};if(await source.downloadCheckpointStatus())throw Error('Unexpected retained download before Box fixture');entry=await connect();record=await source.saveRemoteOpfs(session,entry);const hash=await source.hashBlob(new Blob([payload]));if(record.rawHash!==hash)throw Error('Box OPFS hash mismatch');await source.removeSource(record);record=null;
+                const pause=new AbortController();ownsCheckpoint=true;let paused=false;try{await source.saveResumableRemoteOpfs(session,entry,{signal:pause.signal,onProgress:n=>{if(n===source.DOWNLOAD_CHUNK)pause.abort(source.DOWNLOAD_PAUSE);}});}catch(e){if(e!==source.DOWNLOAD_PAUSE)throw e;paused=true;}if(!paused||(await source.downloadCheckpointStatus())?.bytes!==source.DOWNLOAD_CHUNK)throw Error('Box pause not committed');session.close();entry=await connect();requests.length=0;record=await source.saveResumableRemoteOpfs(session,entry);if(record.rawHash!==hash||await source.downloadCheckpointStatus()||JSON.stringify(requests)!==JSON.stringify(['bytes=0-0',`bytes=${source.DOWNLOAD_CHUNK}-${size-1}`]))throw Error('Box resume mismatch');ownsCheckpoint=false;return {range:true,supported:true,opfs:true,resume:true,exactOffset:true};
+              }finally{session?.close();if(record)await source.removeSource(record);if(ownsCheckpoint)await source.discardDownloadCheckpoint();}
+            }""",base)
+            print(json.dumps({'phase':'stage134-box-p1','browser':args.browser,**box_p1}),flush=True)
             print(json.dumps({'phase':'stage85-device-autoconnect','browser':args.browser,**device_fixture(page,base)}),flush=True)
             print(json.dumps({'phase':'stage90-cloud-reauth','browser':args.browser,**cloud_recovery_fixture(page,base)}),flush=True)
             # Import a credential-free transfer, search its recent remote row,
@@ -1064,9 +1128,20 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             page.evaluate("""async ({base,id})=>{const {createProfileStore,exportConnections,importConnections}=await import(base+'remote-profiles.mjs');const store=createProfileStore();store.remember({profileId:id,token:'a'.repeat(64),name:'Stage10 Remote Fixture.txt',mode:'full',key:'https://fixture.invalid/books/remote.txt',trail:[],at:1});const data=exportConnections(store,{includeRecent:true});store.remove(id);const result=await importConnections(store,data);if(result.added!==1||result.addedRecent!==1)throw Error('Connection transfer failed');}""",{'base':base,'id':profile_id})
             # Stage 15: common import dialog and recent reconnect shortcut.
             importer=open_import(page)
+            assert importer.locator('[data-import-source=device]').get_attribute('aria-pressed')=='true'
+            importer.locator('[data-import-source=remote]').click()
             assert importer.locator('#local-files').count()==1
             assert importer.locator('#standalone-quick-read-btn').is_hidden()
-            assert importer.locator('[data-standalone-import-provider]').count()==5
+            providers=importer.locator('[data-standalone-import-provider]').evaluate_all('nodes=>nodes.map(node=>node.dataset.standaloneImportProvider)')
+            assert sorted(providers)==sorted(['google','onedrive','dropbox','box','dav-basic','s3']),providers
+            importer.locator('[data-standalone-import-provider=box]').click()
+            box_dialog=page.locator('.standalone-remote-library[open]');box_dialog.wait_for(timeout=15000)
+            assert box_dialog.locator('form select').first.input_value()=='box'
+            assert box_dialog.locator('[data-remote-provider-field="box:secret"]').is_visible()
+            assert box_dialog.locator('[data-remote-provider-field="box:secret"]').get_attribute('type')=='password'
+            assert box_dialog.locator('[data-remote-dropbox-login]').is_hidden()
+            assert box_dialog.locator('[data-remote-device-remember]').is_hidden()
+            box_dialog.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();box_dialog.wait_for(state='detached',timeout=15000)
             importer.locator('[data-standalone-import-provider=dropbox]').click()
             dropbox_dialog=page.locator('.standalone-remote-library[open]');dropbox_dialog.wait_for(timeout=15000)
             assert dropbox_dialog.locator('form select').first.input_value()=='dropbox'

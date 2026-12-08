@@ -74,12 +74,14 @@
     if(s3)headers=await (await import(base+'s3-storage.mjs')).signS3({url,method,headers,body,credentials:s3,origin:location.origin,signal});
     return nativeFetch(target.href,{method,headers,body,signal,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
   },writable:false,configurable:false});
+  Object.defineProperty(window,'__munloomBoxSync',{value:async config=>(await import(base+'box-snapshot.mjs')).createBoxSnapshotAdapter(config,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomDropboxSync',{value:async config=>(await import(base+'dropbox-snapshot.mjs')).createDropboxSnapshotAdapter(config,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomCloudSplit',{value:async config=>(await import(base+'cloud-split.mjs')).createCloudSplitAdapter(config,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomCloudTransfer',{value:async args=>(await import(base+'cloud-storage.mjs')).cloudTransfer(args,nativeFetch),writable:false,configurable:false});
   Object.defineProperty(window,'__munloomRemoteLibrary',{value:async config=>{
     const {createRemoteLibrary}=await import(base+'remote-library.mjs');
     const {provider,endpoint,prefix,credentials,identityScope}=config;
+    if(provider==='box')return (await import(base+'box-library.mjs')).createBoxLibrary({credentials,identityScope},nativeFetch);
     if(provider==='dropbox')return (await import(base+'dropbox-library.mjs')).createDropboxLibrary({credentials,identityScope},nativeFetch);
     if(['google','onedrive'].includes(provider)){if(provider==='google'&&!Array.isArray(credentials?.pickedIds))throw Error('Select Google Drive files in Google Picker');return (await import(base+'cloud-library.mjs')).createCloudLibrary({provider,credentials,identityScope},nativeFetch);}
     return createRemoteLibrary({provider,endpoint,prefix,credentials,identityScope,origin:location.origin},nativeFetch);

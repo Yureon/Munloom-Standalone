@@ -9,6 +9,7 @@ HANGUL=re.compile('[가-힣]')
 UI_FILES=('source-ui','provisional-engine-ui','folder-browser','unified-search','standalone-library','remote-library-ui','remote-options','remote-backup','remote-split','cloud-ui','portable-backup','portable-sync','split-backup')
 # Ternary-selected labels and generated settings that are not consecutive literals.
 EXTRA={
+ '같은 Dropbox 폴더에서 기기마다 다른 파일명을 사용하세요. 암호화 필수, 최대 2 MiB. 서재가 보이는 동안 1분마다 동기화하며 토큰과 암호는 저장하지 않습니다.':'Use a different filename for each device in the same Dropbox folder. Encryption required, up to 2 MiB. Sync every minute while the shelf is visible; tokens and passphrases are not saved.',
  # Retired UI captions retained for existing locale-pack compatibility.
  'Gateway HTTPS 주소':'Gateway HTTPS URL',
  'Gateway 사용자 이름':'Gateway username',
@@ -159,6 +160,10 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
  if set(cloud131['locales'])!=set(legacy) or any(set(row)!=set(cloud131['source']) for row in cloud131['locales'].values()) or any(english.get(k)!=v for k,v in cloud131['source'].items()):raise ValueError('stage131 cloud labels mismatch')
  cloud132=json.loads((HERE/'stage132-labels.json').read_text())
  if set(cloud132['locales'])!=set(legacy) or any(set(row)!=set(cloud132['source']) for row in cloud132['locales'].values()) or any(english.get(k)!=v for k,v in cloud132['source'].items()):raise ValueError('stage132 Dropbox labels mismatch')
+ box133=json.loads((HERE/'stage133-labels.json').read_text())
+ if set(box133['locales'])!=set(legacy) or any(set(row)!=set(box133['source']) for row in box133['locales'].values()) or any(english.get(k)!=v for k,v in box133['source'].items()):raise ValueError('stage133 Box labels mismatch')
+ box135=json.loads((HERE/'stage135-labels.json').read_text())
+ if set(box135['locales'])!=set(legacy) or any(set(row)!=set(box135['source']) for row in box135['locales'].values()) or any(english.get(k)!=v for k,v in box135['source'].items()):raise ValueError('stage135 Box labels mismatch')
  for code,old in legacy.items():
   prefix='export default ';source=(public/'scripts/offline-language'/f'{code}.mjs').read_text().strip();assert source.startswith(prefix) and source.endswith(';')
   pack=json.loads(source[len(prefix):-1]);common=pack['map'];vals=rows[code].split('|')
@@ -277,6 +282,14 @@ def locale_overlays(public,*,include_stage36=True,include_stage36b=True,include_
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value
   for ko,value in cloud132['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in box133['locales'][code].items():
+   check_stage36_value(code,ko,english[ko],value)
+   prior=extra.get(ko) or common.get(ko)
+   if not prior or prior==english[ko]:extra[ko]=value
+  for ko,value in box135['locales'][code].items():
    check_stage36_value(code,ko,english[ko],value)
    prior=extra.get(ko) or common.get(ko)
    if not prior or prior==english[ko]:extra[ko]=value
