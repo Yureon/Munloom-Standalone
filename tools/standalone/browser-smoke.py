@@ -245,7 +245,10 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             print(json.dumps({'phase':'stage68-multibranch-tree','browser':args.browser,**tree_report}),flush=True)
             # The original file-add path owns the three extra source actions.
             importer=open_import(page)
-            assert importer.locator('[data-standalone-import-actions]').is_visible()
+            # Stage 135 Fix4: the remote/status wrapper may have zero height in local mode.
+            import_extras=importer.locator('[data-standalone-import-actions]')
+            assert import_extras.count()==1,('import extras ownership',import_extras.count())
+            assert importer.locator('.local-import-drop').is_visible()
             advanced=importer.locator('.standalone-import-advanced');assert advanced.is_visible() and advanced.get_attribute('open') is None
             advanced.locator('summary').click();assert advanced.locator('select').is_visible()
             advanced.locator('summary').click();assert advanced.locator('select').is_hidden()
@@ -256,6 +259,9 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             source_tabs.locator('[data-import-source=remote]').click()
             assert importer.locator('.local-import-drop').is_hidden() and importer.locator('[data-standalone-remote-library]').is_visible()
             assert source_tabs.locator('[data-import-source=remote]').get_attribute('aria-pressed')=='true'
+            assert import_extras.is_visible(), 'remote import actions must be visible in remote mode'
+            assert advanced.is_hidden(), 'local advanced controls must be hidden in remote mode'
+            assert importer.locator('.standalone-provider-list > button:visible').count()==7, 'expected generic remote browser and six providers'
             assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every((n,i)=>i===0||n.getBoundingClientRect().top>=nodes[i-1].getBoundingClientRect().bottom)')
             assert importer.locator('.standalone-provider-list > button').evaluate_all('nodes=>nodes.every(n=>getComputedStyle(n,"::before").maskImage!=="none")')
             source_tabs.locator('[data-import-source=device]').click()
