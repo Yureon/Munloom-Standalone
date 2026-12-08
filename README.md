@@ -2,15 +2,27 @@
 
 **Read. Keep. Connect.** — 이야기를 엮어 만드는 나만의 서재.
 
-Munloom(문룸)은 보유한 소설과 만화를 브라우저에서 관리하고 읽는 셀프호스팅 웹 리더입니다. 기존 파일 폴더를 서버 서재로 연결하거나, 기기 로컬 서재에서 오프라인으로 읽을 수 있습니다.
+Munloom(문룸)은 보유한 소설과 만화를 브라우저에서 관리하고 읽는 웹 리더입니다. 서버 없이 이용하는 Standalone PWA와 직접 서버를 운영하는 셀프호스팅 방식 중 선택할 수 있습니다.
 
 [English](README.en.md) · [설치](docs/INSTALL.md) · [업데이트](docs/UPDATE.md) · [환경 설정](docs/environment.md) · [사용자 가이드](docs/USER-GUIDE.md)
 
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED) ![PWA](https://img.shields.io/badge/Web-PWA-5A0FC8) ![License 0BSD](https://img.shields.io/badge/License-0BSD-blue)
 
-Standalone PWA 개발 미리보기: [서버 없이 사용하는 방법](docs/STANDALONE.md).
+## 이용 방식
+
+| Standalone PWA | 셀프호스팅 |
+| --- | --- |
+| [Standalone 사용 가이드](docs/STANDALONE.md) · HTTPS 정적 사이트에서 실행 | [설치 가이드](docs/INSTALL.md) · Linux/Docker 서버에서 실행 |
+| 기기 로컬 서재, 연결 파일, 지원 원격 저장소 | 서버 폴더 서재, 사용자 계정, 서버 관리 기능 |
+| 서버 설치 불필요 · 브라우저 데이터 별도 백업 | 서버 설정·데이터·원본 별도 백업 |
+
+Standalone은 파일 가져오기, 임시 열람, 원본 연결, 기기 저장소(OPFS), WebDAV·S3 호환 저장소·Google Drive·OneDrive·Dropbox·Box(Beta)를 지원합니다. 공급자와 브라우저에 따라 기능과 용량 제한이 다릅니다. 서재에서 파일을 가져오고, 오프라인 준비 완료 후 이용하세요. 원격 원본은 로컬 복사본이 아닙니다.
+
+정적 사이트를 직접 배포하려면 [빌드 및 호스팅 안내](docs/STANDALONE.md#hosting-your-own-static-copy)를 참고하세요. 아래 설치 및 업데이트 명령은 셀프호스팅에만 해당합니다.
 
 ## 주요 기능
+
+두 이용 방식의 주요 기능을 정리했습니다. 계정, 서버 관리 및 사용자 정의 서버 공급자 기능은 셀프호스팅 전용입니다.
 
 | 영역 | 기능 |
 | --- | --- |
@@ -23,7 +35,7 @@ Standalone PWA 개발 미리보기: [서버 없이 사용하는 방법](docs/STA
 | 개인화 | 라이트·다크 테마, 터치·키보드·게임패드, 언어 설정 |
 | 관리 | 표지·줄거리·태그 편집, 사용자 정의 메타데이터 공급자, 로그인 공지 및 배경 이미지 관리 |
 
-## 빠른 시작
+## 셀프호스팅 빠른 시작
 
 Linux 서버에 Docker Engine, Compose v2와 Buildx를 준비합니다. Ubuntu/Debian에서는 설치기가 필요한 도구를 준비할 수 있습니다. 소설 폴더와 데이터·빌드용 디스크 공간이 필요합니다. 소스 빌드에는 인터넷 연결이 필요합니다.
 
@@ -38,7 +50,7 @@ sudo bash install.sh
 
 자세한 절차: [신규 설치 가이드](docs/INSTALL.md) · [환경 설정](docs/environment.md).
 
-## 업데이트
+## 셀프호스팅 업데이트
 
 기존 `.env`, `data/`와 원본 폴더를 보존하고 새 소스를 설치 경로에 반영한 뒤 실행합니다.
 
@@ -53,6 +65,7 @@ sudo bash update.sh
 
 ## 문서
 
+- [Standalone 사용자 가이드](docs/STANDALONE.md)
 - [설치 및 문제 해결](docs/INSTALL.md) · [업데이트 및 복구](docs/UPDATE.md)
 - [환경 변수와 접속 설정](docs/environment.md) · [사용자 가이드](docs/USER-GUIDE.md)
 - [아키텍처](docs/ARCHITECTURE.md) · [기여 안내](CONTRIBUTING.md) · [보안 취약점 신고](SECURITY.md)

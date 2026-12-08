@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';import {pathToFileURL} from 'node:url';
+const url=pathToFileURL(path.resolve(process.argv[2],'source-store.mjs')).href;
+const s=await import(url),catalog=new Map(),opens=[];let shared=0,failMarker=false,failUnlink=false,failCatalog=false,pauseUnlink=null;
+const missing=()=>new DOMException('missing','NotFoundError');
+const db={closed:0,close(){this.closed++;},transaction(){let pending=0,aborted=false;const tx={abort(){aborted=true;queueMicrotask(()=>tx.onabort?.());},objectStore(){const request=fn=>{pending++;const r={};queueMicrotask(()=>{try{r.result=fn();r.onsuccess?.();}catch(e){tx.error=e;tx.abort();}finally{if(!--pending&&!aborted)queueMicrotask(()=>tx.oncomplete?.());}});return r;};return {get:k=>request(()=>catalog.get(k)),getAll:()=>request(()=>[...catalog.values()]),delete:k=>request(()=>{if(failCatalog)throw Error('catalog failure');catalog.delete(k);})};}};return tx;}};
+globalThis.indexedDB={open(){const r={};opens.push(r);return r;}};
+const blocked=s.listSources();opens[0].onblocked();await assert.rejects(blocked,/locked/);
+const retry=s.listSources();const old={closed:0,close(){this.closed++;}};opens[0].result=old;opens[0].onsuccess();assert.equal(old.closed,1,'abandoned open must close');opens[1].result=db;opens[1].onsuccess();await retry;
+assert.equal(opens.length,2);await s.listSources();assert.equal(opens.length,2);
+const markers=new Map(),files=new Map();
+const dir=(map,marker=false)=>({async getFileHandle(name,{create=false}={}){if(marker&&failMarker)throw Error('marker failure');if(!map.has(name)){if(!create)throw missing();map.set(name,new Blob());}return {kind:'file',getFile:async()=>map.get(name)};},async removeEntry(name){if(!marker){if(pauseUnlink)await pauseUnlink;if(failUnlink)throw Error('unlink failure');}if(!map.delete(name))throw missing();},async *entries(){for(const name of [...map.keys()])yield [name,{kind:'file'}];}});
+const vault=dir(files),mark=dir(markers,true),locks={async request(_name,opts,fn){if(opts.mode==='exclusive')return fn(shared?null:{});shared++;try{return await fn({});}finally{shared--;}}};
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{locks,storage:{getDirectory:async()=>({getDirectoryHandle:async n=>n.includes('staging')?mark:vault})}}});
+const token=n=>n.toString(16).padStart(64,'0'),name=n=>token(n)+'.txt';
+function record(n,v=n){const r={token:token(n),kind:'opfs',name:'book.txt',size:4,hash:'a'.repeat(64),vaultName:name(v),createdAt:v};catalog.set(r.token,r);files.set(r.vaultName,new Blob(['test']));return r;}
+const keep=record(1),remove=record(2);files.set(name(99),new Blob(['unmarked']));
+failMarker=true;await assert.rejects(s.removeSource(remove),/marker failure/);assert(catalog.has(remove.token));assert(files.has(remove.vaultName));failMarker=false;
+failCatalog=true;await assert.rejects(s.removeSource(remove),/catalog failure/);failCatalog=false;assert(catalog.has(remove.token));assert(markers.has(remove.vaultName));assert.equal((await s.maintainSourceStaging()).removed,0);assert(files.has(remove.vaultName));
+failUnlink=true;await assert.rejects(s.removeSource(remove),/OPFS cleanup failed/);assert(!catalog.has(remove.token));assert(files.has(remove.vaultName));assert(markers.has(remove.vaultName));failUnlink=false;const recovered=await s.maintainSourceStaging();assert.equal(recovered.removed,1);assert.equal(recovered.bytes,4);assert(!files.has(remove.vaultName));assert(!markers.has(remove.vaultName));assert(files.has(keep.vaultName));assert(files.has(name(99)));
+const previous=record(3),replacement=record(3,4);await assert.rejects(s.removeSource(previous),/Source changed/);assert(!markers.has(previous.vaultName));assert(files.has(replacement.vaultName));assert.equal(catalog.get(previous.token),replacement);
+let release;pauseUnlink=new Promise(r=>release=r);const job=s.removeSource(replacement);for(let i=0;i<100&&catalog.has(replacement.token);i++)await new Promise(r=>setImmediate(r));assert(!catalog.has(replacement.token));assert(markers.has(replacement.vaultName));assert.equal((await s.maintainSourceStaging()).busy,true);await s.removeSource(replacement);assert(markers.has(replacement.vaultName));release();await job;pauseUnlink=null;assert(!files.has(replacement.vaultName));assert(!markers.has(replacement.vaultName));
+const linked={token:token(5),kind:'linked',name:'linked.txt',hash:'b'.repeat(64)};catalog.set(linked.token,linked);await s.removeSource(linked);assert(!catalog.has(linked.token));assert.equal(markers.size,0);
+// Aborted reader must not read or hash the source, even before lookup.
+const c=new AbortController();c.abort();let lookups=0;globalThis.window={};globalThis.parent={__munloomTemporarySource(){lookups++;return new File(['hello'],'book.txt');}};globalThis.location=new URL('https://test.invalid/local-reader.html?standaloneSource=temporary&sourceToken='+token(6));await assert.rejects(s.readerSource('local-'+token(6),{signal:c.signal}),/abort/i);assert.equal(lookups,0);
+// Cancellation during a remote archive read is propagated to transport.
+const ac=new AbortController();let received=null;parent.__munloomTemporarySource=()=>({kind:'remote-range',token:token(6),name:'book.cbz',size:128,async readRange(_a,_b,signal){received=signal;ac.abort();signal?.throwIfAborted();throw Error('transport was not cancelled');}});await assert.rejects(s.readerSource('local-'+token(6),{signal:ac.signal}),/abort/i);assert.equal(received,ac.signal);
+// Forced catalog close clears only its own cached handle.
+db.onclose();const reopened=s.listSources();assert.equal(opens.length,3);opens[2].result=db;opens[2].onsuccess();await reopened;
+console.log(JSON.stringify({pass:'stage140-storage',abandonedOpenClosed:true,markerFailurePreservesCatalog:true,catalogFailureProtectsLive:true,unlinkRecovery:recovered,staleSelectionProtected:true,activeDeleteProtected:true,repeatedDeleteSafe:true,unmarkedAndLinkedProtected:true,abortedLookupSkipped:true,archiveSignalPropagated:true,forcedCloseReopened:true,actualBrowser:false}));

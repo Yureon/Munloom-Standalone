@@ -1,3 +1,4 @@
+import {openStandaloneDatabase} from './idb-lifetime.mjs';
 import {validateS3Credentials} from './s3-storage.mjs';
 import {normalizeProfile} from './remote-profiles.mjs';
 const DB='munloom-remote-device-v1',enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
@@ -13,7 +14,7 @@ function credentialsFor(p,c){
 }
 // One record per deployment path. CryptoKey is non-extractable but an active
 // same-origin script can still decrypt; this is NOT an OS credential vault.
-async function database(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('device');r.onerror=()=>reject(Error('Device credential storage unavailable'));r.onblocked=()=>reject(Error('Device credential storage blocked'));r.onsuccess=()=>resolve(r.result);});}
+const database=()=>openStandaloneDatabase(DB,db=>db.createObjectStore('device'),{blocked:'Device credential storage blocked',error:'Device credential storage unavailable'});
 async function io(key,mode,operation){const db=await database();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('device',mode),req=operation(tx.objectStore('device'),key);tx.oncomplete=()=>resolve(req.result);tx.onabort=tx.onerror=()=>reject(Error('Device credential storage failed'));});}finally{db.close();}}
 function retiredCredential(record,origin,base){
  if(record?.version!==1||typeof record.binding!=='string')return false;

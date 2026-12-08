@@ -1,3 +1,4 @@
+import {recoveryMessage} from './recovery-message.mjs';
 import {markImportOrigin} from './shelf-origin.mjs';
 import {createUnifiedActionPanel} from './unified-actions.mjs';
 import {createProvisionalEngine} from './provisional-engine-ui.mjs';
@@ -12,6 +13,7 @@ import {newToken,isDirectSource,sourceLimit,remoteReadLimit,listSources,register
 import {buildReaderPageUrl} from './scripts/rebuild/features/library-navigation-actions.mjs';
 import {localStorageCapacity,requestLocalPersistence,formatLocalStorageCapacity,formatLocalStorageBytes} from './scripts/rebuild/local/storage-capacity.mjs';
 export const tr=(ko,en)=>{const lang=currentSiteLanguage();if(lang==='ko')return ko;const key=ko.trim(),translated=t(key,lang),value=translated!==key?translated:standaloneLabel(key,lang)||en.trim();return (ko.match(/^\s*/)?.[0]||'')+value+(ko.match(/\s*$/)?.[0]||'');};
+export const operationError=(error,context='local',provider='')=>recoveryMessage(error,tr,{context,provider});
 // Retain the Korean source in the common runtime so an already-mounted
 // control can be translated again when the user changes language or the
 // asynchronous dictionary arrives. Never bind user titles/paths/credentials.
@@ -25,6 +27,19 @@ export function button(ko,en,fn){const b=document.createElement('button');b.type
 export function managementDialog(dialog,title,id){
  dialog.classList.add('local-import-dialog');dialog.dataset.standaloneManagement='true';
  title.id=id;dialog.setAttribute('aria-labelledby',id);return dialog;
+}
+// Native dialogs already restore focus on close. Only supply a fallback when
+// focus is genuinely lost; a delayed close event must not steal new focus.
+function usableFocusTarget(el){return !!(el?.isConnected&&!el.matches(':disabled')&&!el.closest('[hidden],[inert]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');}
+export function focusManagementControl(dialog,...candidates){
+ if(!dialog.open)return false;
+ const active=document.activeElement;if(active&&active!==document.body&&active!==document.documentElement&&!dialog.contains(active))return false;
+ for(const el of candidates)if(el&&dialog.contains(el)&&usableFocusTarget(el)){el.focus({preventScroll:true});if(document.activeElement===el)return true;}return false;
+}
+export function restoreManagementFocus(...candidates){
+ const active=document.activeElement;if(active!==document.body&&active!==document.documentElement&&usableFocusTarget(active))return false;
+ const open=Array.from(document.querySelectorAll('dialog[open]'));
+ for(const el of candidates)if(usableFocusTarget(el)&&open.every(dialog=>dialog.contains(el))){el.focus({preventScroll:true});if(document.activeElement===el)return true;}return false;
 }
 export function managementHeader(title,close){
  const header=document.createElement('header');header.className='local-import-header standalone-management-header';header.append(title);if(close)header.append(close);return header;
@@ -47,8 +62,8 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  if(file.size>(file.kind==='remote-range'?remoteReadLimit(file.name):sourceLimit(file.name)))throw Error('Direct file size limit');
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Invalid source ID');
  if(expectedHash&&(!rememberPosition||!/^[a-f0-9]{64}$/.test(expectedHash)||file.kind==='remote-range'))throw Error('Invalid linked file session');
- const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(frame,'title','임시 리더','Temporary reader');
- let closing=false,movingPreview=false,readerReady=false,reopenAfterClose=false,unsubscribeFailure;
+ const dialog=document.createElement('dialog'),frame=document.createElement('iframe');dialog.className='standalone-temporary';labelAttr(dialog,'aria-label','임시 리더','Temporary reader');labelAttr(frame,'title','임시 리더','Temporary reader');
+ let closing=false,movingPreview=false,readerReady=false,reopenAfterClose=false,unsubscribeFailure,cancelExitWait,disposed=false;
  // Seal the reader before hiding/removing its frame. Hiding it can trigger
  // resize, visibility and cleanup handlers with meaningless coordinates.
  const seal=()=>{try{const state=frame.contentWindow?.TxtReaderRebuild?.state;if(state)state.standaloneExitPending=true;}catch{}frame.inert=true;};
@@ -58,11 +73,12 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
    reader=frame.contentWindow?.TxtReaderRebuild;
    if(reader?.state)reader.state.standaloneExitPending=true;
    if(rememberPosition&&!frame.inert&&reader?.state?.current&&!reader.state.standaloneDirectBootPending){
-    const result=await Promise.race([reader.reader.flushStandaloneProgress({exit:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Save timeout')),5000);})]);
+    const result=await Promise.race([reader.reader.flushStandaloneProgress({exit:true}),new Promise((_,reject)=>{cancelExitWait=()=>{clearTimeout(timer);reject(Error('Reader disposed'));};timer=setTimeout(()=>reject(Error('Save timeout')),5000);})]);
     if(!result?.saved)throw Error('Reading position not confirmed');
    }
-  }catch(e){if(!confirm(tr('독서 위치 저장을 확인하지 못했습니다. 그래도 닫을까요?','Reading position was not confirmed saved. Close anyway?'))){if(reader?.state)delete reader.state.standaloneExitPending;closing=false;close.disabled=false;return;}}
-  finally{clearTimeout(timer);}
+  }catch(e){if(disposed)return;if(!confirm(tr('독서 위치 저장을 확인하지 못했습니다. 그래도 닫을까요?','Reading position was not confirmed saved. Close anyway?'))){if(reader?.state)delete reader.state.standaloneExitPending;closing=false;close.disabled=false;return;}}
+  finally{clearTimeout(timer);cancelExitWait=null;}
+  if(disposed)return;
   reopenAfterClose=recover===true;seal();dialog.close();
  };
  const close=button('임시 읽기 종료','Close temporary reader',()=>void finish());close.className='standalone-reader-fallback';
@@ -258,8 +274,11 @@ export function openTemporary(file,{token=newToken(),release=()=>{},rememberPosi
  }
  const checkpoint=()=>{try{if(rememberPosition&&dialog.open&&!closing&&!frame.inert)checkpointTemporaryReader(frame.contentWindow?.TxtReaderRebuild);}catch{}};
  const visibility=()=>{if(document.hidden)checkpoint();else if(!closing&&!revoked&&dialog.open){try{frame.contentWindow?.TxtReaderRebuild?.hardwareInput?.refresh();}catch{}if(recoveryButton&&file.closed)recoveryButton.hidden=false;}};document.addEventListener('visibilitychange',visibility);window.addEventListener('pageshow',visibility);window.addEventListener('online',visibility);window.addEventListener('offline',checkpoint);
- const leave=()=>{checkpoint();seal();revoked=true;releaseOnce();if(dialog.open)dialog.close();};window.addEventListener('pagehide',leave);
- dialog.addEventListener('close',()=>{seal();window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pageshow',visibility);window.removeEventListener('online',visibility);window.removeEventListener('offline',checkpoint);unsubscribeFailure?.();if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(window.__munloomTemporaryReaderReady===ready)delete window.__munloomTemporaryReaderReady;if(window.__munloomTemporaryExit===exit)delete window.__munloomTemporaryExit;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();revoked=true;try{frame.contentWindow?.TxtReaderRebuild?.api?.dispose?.();}catch{}releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();if(reopenAfterClose&&typeof onRecover==='function')queueMicrotask(onRecover);},{once:true});
+ const dispose=()=>{if(disposed)return;disposed=true;closing=true;revoked=true;cancelExitWait?.();seal();dialog.removeEventListener('close',dispose);window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pageshow',visibility);window.removeEventListener('online',visibility);window.removeEventListener('offline',checkpoint);unsubscribeFailure?.();if(window.__munloomTemporarySource===lookup)delete window.__munloomTemporarySource;if(window.__munloomTemporaryReaderReady===ready)delete window.__munloomTemporaryReaderReady;if(window.__munloomTemporaryExit===exit)delete window.__munloomTemporaryExit;if(scanNotify&&window.__munloomTemporaryTextProgress===scanNotify)delete window.__munloomTemporaryTextProgress;disposeScan?.();scanPanel?.replaceChildren();seal();try{frame.contentWindow?.TxtReaderRebuild?.api?.dispose?.();}catch{}releaseOnce();frame.src='about:blank';dialog.remove();window.TxtReaderRebuild?.hardwareInput?.refresh();if(reopenAfterClose&&typeof onRecover==='function')queueMicrotask(onRecover);};
+ // close is a queued event in browsers; pagehide can suspend the document
+ // before it runs. Revoke and dispose synchronously, including in BFCache.
+ const leave=()=>{checkpoint();reopenAfterClose=false;seal();revoked=true;if(dialog.open)dialog.close();dispose();};window.addEventListener('pagehide',leave);
+ dialog.addEventListener('close',dispose,{once:true});
  frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.pathname.endsWith('/local-library.html'))dialog.close();}catch{dialog.close();}});
  dialog.append(close,frame);if(recoveryButton)dialog.append(recoveryButton);syncExit();if(scanPanel)dialog.append(scanPanel);document.body.append(dialog);dialog.showModal();window.TxtReaderRebuild?.hardwareInput?.refresh();frame.src=readerUrl(token,'temporary',rememberPosition);
 }
@@ -320,13 +339,13 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
   const head=document.createElement('header');head.className='las-header';const title=document.createElement('div');title.className='las-title';title.textContent=record.name;title.dataset.userContent='';const sub=document.createElement('div');sub.className='las-sub';if(record.kind==='opfs')sub.textContent='OPFS';else labelText(sub,record.kind==='folder'?'폴더':'연결 파일');head.append(title,sub);
   const panel=createUnifiedActionPanel(items,{onCancel:()=>closeAction(),onSelect:item=>{const allowed=current();closeAction();if(allowed)void item.run();}});actionView.replaceChildren(head,panel);section.dataset.sourceActionOpen='true';opener.setAttribute('aria-expanded','true');actionView.hidden=false;panel.querySelector('button')?.focus({preventScroll:true});actionView.scrollIntoView({block:'nearest'});
  }
- async function run(fn){if(busy||gate.busy)return;busy=true;section.setAttribute('aria-busy','true');status.textContent='';syncMenus();let failure;try{await fn();}catch(e){failure=e;}try{await refresh();}catch(e){failure??=e;}finally{if(failure)status.textContent=String(failure.message||failure);busy=false;section.removeAttribute('aria-busy');syncMenus();}}
+ async function run(fn){if(busy||gate.busy)return;busy=true;section.setAttribute('aria-busy','true');status.textContent='';syncMenus();let failure;try{await fn();}catch(e){failure=e;}try{await refresh();}catch(e){failure??=e;}finally{if(failure)status.textContent=operationError(failure);busy=false;section.removeAttribute('aria-busy');syncMenus();}}
  const gate=createSourceRegistrationGate({allowed:()=>!busy&&(app.standaloneImportCanStart?.()??true),onChange:held=>{if(held)section.setAttribute('aria-busy','true');else section.removeAttribute('aria-busy');for(const b of storageActions.querySelectorAll('button'))b.disabled=held;syncMenus();app.standaloneSyncImportControls?.();}});
  app.standaloneSourceRegistrationBusy=()=>gate.busy;
  app.standaloneBeginSourceOperation=()=>gate.begin();
  const report=(ko,en)=>{labelText(status,ko,en);if(quickStatus&&storageActions.closest('[data-standalone-import-actions],.standalone-import-advanced'))labelText(quickStatus,ko,en);};
- async function register(fn){const release=gate.begin();if(!release)return;report('처리 중…','Working…');try{await fn();await refresh();}catch(e){if(e?.name==='AbortError')report('취소','Cancel');else{const message=String(e.message||e);status.textContent=message;if(quickStatus&&storageActions.closest('[data-standalone-import-actions],.standalone-import-advanced'))quickStatus.textContent=message;}}finally{release();}}
- const temporary=filePicker(quickActions||section,'임시 읽기','Temporary read',file=>{try{openTemporary(file);}catch(e){(quickStatus||status).textContent=String(e.message||e);}},{allowed:()=>gate.allowed()});temporary.dataset.standaloneTemporary='true';labelAttr(temporary,'title','임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)');labelAttr(temporary,'aria-label','임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)');
+ async function register(fn){const release=gate.begin();if(!release)return;report('처리 중…','Working…');try{await fn();await refresh();}catch(e){if(e?.name==='AbortError')report('취소','Cancel');else{const message=operationError(e);status.textContent=message;if(quickStatus&&storageActions.closest('[data-standalone-import-actions],.standalone-import-advanced'))quickStatus.textContent=message;}}finally{release();}}
+ const temporary=filePicker(quickActions||section,'임시 읽기','Temporary read',file=>{try{openTemporary(file);}catch(e){(quickStatus||status).textContent=operationError(e);}},{allowed:()=>gate.allowed()});temporary.dataset.standaloneTemporary='true';labelAttr(temporary,'title','임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)');labelAttr(temporary,'aria-label','임시 파일 읽기 (저장 안 함)','Temporary file (no file saved)');
  if(typeof globalThis.showOpenFilePicker==='function'){const link=button('원본 파일 연결','Link original file',()=>register(async()=>{const [handle]=await showOpenFilePicker({multiple:false,types:[{description:'Reading files',accept:{'text/plain':['.txt','.text'],'application/epub+zip':['.epub'],'application/zip':['.zip'],'application/vnd.comicbook+zip':['.cbz']}}]});if(handle){await registerLinked(handle);report('연결 저장 완료','Connection saved');}}));link.dataset.standaloneLinkFile='true';storageActions.append(link);}
  if(typeof navigator.storage?.getDirectory==='function'&&typeof globalThis.FileSystemFileHandle?.prototype?.createWritable==='function')filePicker(storageActions,'OPFS에 파일 보관','Save file in OPFS',file=>register(async()=>{await registerOpfs(file);report('OPFS 저장 완료','Saved in OPFS');}),{allowed:()=>gate.allowed()});
  const cacheLabel=document.createElement('label'),cacheToggle=document.createElement('input');cacheToggle.type='checkbox';cacheToggle.checked=!!cacheSetting();cacheLabel.append(cacheToggle,document.createTextNode(tr('원격 TXT 본문 캐시 (기기에 평문 보관)','Remote TXT cache (plaintext on this device)')));const cacheStatus=document.createElement('p');
@@ -355,7 +374,7 @@ export function installSourceUi(panel,app,{quickActions,quickStatus}={}){
   const c=await capacityRead,f=formatLocalStorageCapacity(c);if(epoch!==refreshEpoch||!active())return;capacity.textContent=(f?`${f.usage} / ${f.quota} · ${tr('사용 가능 추정','Estimated available')} ${f.available}`:tr('저장 공간 추정 불가','Storage estimate unavailable'))+' · '+(c.persistent===true?tr('영속성 허용','Persistent'):tr('영속성 미확인','Persistence not granted'));
  }
  search.addEventListener('input',()=>{closeAction({restore:false});clearTimeout(searchTimer);offset=0;searchTimer=setTimeout(render,120);});
- app.standaloneRefreshSources=()=>refresh().catch(e=>{if(section.open)status.textContent=String(e.message||e);});app.standaloneOpenTemporary=openTemporary;
+ app.standaloneRefreshSources=()=>refresh().catch(e=>{if(section.open)status.textContent=operationError(e);});app.standaloneOpenTemporary=openTemporary;
  section.addEventListener('toggle',()=>{visit++;closeAction({restore:false});if(active()){void app.standaloneRefreshSources();void cacheRefresh();void maintainSourceStaging().then(r=>{if(r.removed&&active())void app.standaloneRefreshSources();}).catch(()=>{});}else{refreshEpoch++;loading=false;clearTimeout(searchTimer);rows=null;offset=0;list.replaceChildren();count.textContent='';paging.hidden=true;}});
  window.addEventListener('storage',event=>{if((event.key==='munloom-remote-text-cache-v1'||event.key===null)&&active())void cacheRefresh();});
  window.addEventListener('munloom-source-change',()=>{sourceRevision++;closeAction();if(active()&&!busy&&!gate.busy)void app.standaloneRefreshSources();});

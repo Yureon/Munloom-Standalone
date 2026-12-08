@@ -1,6 +1,6 @@
 import {markImportOrigin} from './shelf-origin.mjs';
 import {registerFolder,registerLinked,isDirectSource} from './source-store.mjs';
-import {tr,button as action,labelText,managementDialog,managementHeader} from './source-ui.mjs';
+import {tr,button as action,labelText,managementDialog,managementHeader,restoreManagementFocus} from './source-ui.mjs';
 import {isLocalReadingSource} from './scripts/rebuild/shared/document-source-types.mjs';
 // Read-only, bounded on-demand traversal. Explicitly saved directory/file
 // handles live in the standalone source catalog.
@@ -32,7 +32,7 @@ export function installFolderBrowser(panel, app,{status:pickerStatus}={}){
     let stack=[root],iterator=null,epoch=0,busy=false,closed=false,done=false;
     const closeDialog=()=>{if(dialog.open)dialog.close();};
     close.onclick=closeDialog;
-    dialog.addEventListener('close',()=>{closed=true;epoch++;void iterator?.return?.().catch(()=>{});dialog.remove();if(previous?.isConnected&&previous.getClientRects().length)previous.focus({preventScroll:true});else if(button.isConnected&&button.getClientRects().length)button.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('close',()=>{closed=true;epoch++;void iterator?.return?.().catch(()=>{});dialog.remove();restoreManagementFocus(previous,button);},{once:true});
     function state(){back.disabled=busy||stack.length<2;more.disabled=busy||done;}
     async function load(reset=false){
       if(closed||busy)return;

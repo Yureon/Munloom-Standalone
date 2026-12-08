@@ -1,10 +1,10 @@
+import {cachedStandaloneDatabase} from './idb-lifetime.mjs';
 // One bounded raw TXT download checkpoint, opt-in with the text cache setting.
 // Each block is committed independently. A new session must reauthorize and
 // verify the remote revision before any saved block can be consumed.
 const DB='munloom-remote-text-checkpoint-v1',BLOCK=256*1024,MAX=32*1024**2;
 const hash=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
-let opening;
-function db(){if(!opening)opening=new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('job');r.result.createObjectStore('blocks');};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Checkpoint database blocked'));r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};}).catch(e=>{opening=null;throw e;});return opening;}
+const db=cachedStandaloneDatabase(DB,db=>{db.createObjectStore('job');db.createObjectStore('blocks');},'Checkpoint database blocked');
 function same(a,b){return a?.id===b?.id&&a?.size===b?.size&&a?.generation===b?.generation;}
 async function tx(mode,fn){const database=await db();return new Promise((resolve,reject)=>{const t=database.transaction(['job','blocks'],mode);let result,error;t.oncomplete=()=>resolve(result);t.onabort=t.onerror=()=>reject(error||t.error||Error('Checkpoint transaction failed'));const fail=e=>{error=e;t.abort();};try{fn(t.objectStore('job'),t.objectStore('blocks'),v=>result=v,fail);}catch(e){fail(e);}});}
 export const textCheckpoint={

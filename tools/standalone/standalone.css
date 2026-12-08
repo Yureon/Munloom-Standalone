@@ -368,7 +368,13 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header-row{
 .standalone-unified-filter-body .library-filter-options{min-width:0;max-width:100%}
 .standalone-unified-filter-body .library-filter-option{min-height:36px;max-width:100%;box-sizing:border-box}
 .standalone-unified-filter-body .library-filter-option span{min-width:0}
-.standalone-facet-nav{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.standalone-facet-nav button{min-height:40px}
+.standalone-facet-controls{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:0 0 8px;min-width:0}
+.standalone-facet-search-label{display:grid;gap:4px;flex:1 1 140px;min-width:0;font-size:.76rem;color:var(--text2)}
+.standalone-facet-selected{display:flex;align-items:center;gap:6px;min-height:40px;font-size:.8rem;cursor:pointer}
+.standalone-unified-filter-body .standalone-facet-selected input{width:18px;min-height:18px;flex:none;accent-color:var(--accent)}
+.standalone-facet-nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:4px}.standalone-facet-nav button{min-height:40px}
+.standalone-facet-range{margin-inline-end:auto;font-size:.75rem;color:var(--text2);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:700px){.standalone-facet-nav button,.standalone-facet-selected{min-height:44px}}
 .standalone-unified-active-filters[hidden],.standalone-unified-facet[hidden]{display:none!important}
 .standalone-main-shelf .standalone-unified-active-filters{display:flex!important;max-width:100%;margin-bottom:8px}.standalone-main-shelf .standalone-unified-active-filters[hidden]{display:none!important}
 @media(max-width:700px){.standalone-unified-filter-body .library-filter-option,.standalone-unified-active-filters button{min-height:44px}}
@@ -459,7 +465,13 @@ body[data-client-profile="library"][data-standalone-main-active] .sb-header .sta
 .local-import-dialog[data-standalone-management] [data-remote-advanced]:not([open])>:not(summary){display:none!important}
 .local-import-dialog[data-standalone-management] [data-remote-view]>details,.local-import-dialog[data-standalone-management] .standalone-folder-list{margin:0}
 .local-import-dialog[data-standalone-management] :is(.standalone-remote-nav,.standalone-remote-actions,.local-import-actions,.local-metadata-actions){gap:8px;flex-wrap:wrap}
-.local-import-dialog[data-standalone-management] [role=status]:empty{display:none}
+/* Keep empty live regions mounted in the accessibility tree. They occupy
+   no layout space until a message arrives, including inside narrow dialogs. */
+.local-import-dialog[data-standalone-management] [role=status]:empty:not([hidden]){display:block;position:absolute;inline-size:1px;block-size:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.local-import-dialog[data-standalone-management] :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.local-import-dialog[data-standalone-management] :is(.standalone-remote-actions,.local-import-actions,.local-metadata-actions,.standalone-remote-nav)>button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.local-import-dialog[data-standalone-management] .standalone-management-header>button{min-width:44px;max-width:50%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){.local-import-dialog[data-standalone-management] :is(.standalone-remote-actions,.local-metadata-actions)>button{flex:1 1 110px;min-height:44px}}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters{display:flex!important;grid-column:1/-1;min-width:0;margin:0;padding-block:2px}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters[hidden]{display:none!important}
 /* Device-local connection permission is opt-in; preserve common modal spacing. */

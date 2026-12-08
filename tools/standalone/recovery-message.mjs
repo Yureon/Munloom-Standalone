@@ -1,0 +1,39 @@
+// Presentation only. Never use these classifications to authorize a retry,
+// remove a file, relax a revision fence, or select an authentication flow.
+// Keep unknown diagnostics available through the existing caller fallback.
+export function recoveryAdvice(error,tr,{context='local',provider='',nested=false}={}){
+ const message=String(error?.message||error||''),name=error?.name;
+ const say=(ko,en)=>tr(ko,en);
+ const partial=/^(?:Portable restore stopped after (\d+) source additions\. Existing entries are preserved; retry the same backup after resolving the error\.|Restore stopped after (\d+) source additions; retry the same set\.)/.exec(message);
+ if(partial&&!nested){const count=partial[1]??partial[2];const detail=error?.cause&&error.cause!==error?recoveryAdvice(error.cause,tr,{context:'restore',provider,nested:true})??String(error.cause?.message||error.cause):message.slice(partial[0].length).trim();return say('복원이 중단되었습니다. 이미 추가된 작품은 유지됩니다. 원인을 해결한 뒤 같은 백업으로 다시 복원하세요.','Restore stopped. Previously added books are retained. Resolve the cause and retry the same backup.')+' · '+say('추가된 원본','Sources added')+': '+count+(detail?' · '+detail:'');}
+ if(name==='AbortError')return say('작업이 취소되었습니다. 완료된 변경은 유지될 수 있습니다.','Operation cancelled. Completed changes may remain.');
+ if(name==='QuotaExceededError'||message==='Insufficient estimated device storage for remote transfer')return say('기기 저장 공간이 부족합니다. 저장 공간을 확인하고 필요한 데이터를 백업한 뒤 불필요한 보관본을 직접 정리하세요.','Device storage is insufficient. Check available storage, back up needed data, and manually remove unneeded copies.');
+ if(error?.code==='BACKUP_BUSY'||message==='Another backup, restore or sync operation is active'||message==='Download in use in another tab')return say('다른 백업·복원·동기화 또는 다운로드 작업이 실행 중입니다. 완료되거나 종료된 뒤 다시 시도하세요.','Another backup, restore, sync or download is active. Retry after it finishes or stops.');
+ if(['Own remote snapshot changed outside this session; stop and review before restarting.','Remote snapshot conflict; no overwrite attempted again.','Upload returned no strong ETag. Restart after reviewing the remote file.','Remote split object conflict; existing file was not overwritten','Cloud upload conflict'].includes(message))return say('원격 파일 충돌 또는 버전 확인 실패입니다. 원격 파일의 내용을 확인한 뒤 다시 시작하세요. 강제 덮어쓰지 마세요.','Remote file conflict or version verification failure. Review the remote file before restarting. Do not force an overwrite.');
+ if(message==='Stop the active sync session first')return say('이미 동기화 세션이 실행 중입니다. 기존 세션을 중지한 뒤 다시 시작하세요.','A sync session is already active. Stop it before starting another one.');
+ if(message==='Storage must expose a strong ETag for safe sync')return say('안전한 동기화에 필요한 ETag를 확인할 수 없습니다. 저장소의 ETag 응답 및 CORS 설정을 확인하세요.','A strong ETag is required for safe sync. Check the storage ETag response and CORS configuration.');
+ if(/^(?:Original file changed(?:\.|$)|Stored original bytes changed$|(?:Remote|Cloud|Dropbox|Box) file (?:changed|size changed)(?:[; .]|$)|Source changed; refresh the library before removing it$)/.test(message))return context==='local'||context==='backup'||context==='restore'?say('원본이 변경되었습니다. 기존 독서 위치를 덮어쓰지 말고 원본 및 연결 상태를 확인하세요.','The original changed. Check the original and its connection without overwriting existing reading positions.'):say('원격 원본이 변경되었거나 버전을 확인할 수 없습니다. 목록을 새로고침하고 같은 원본인지 확인하세요.','The remote original changed or its version could not be verified. Refresh the listing and check the original.');
+ if(message==='File permission expired. Reopen it from the connected library.'||message==='Read permission was not granted.'||name==='NotAllowedError'&&context==='local')return say('파일 읽기 권한을 확인할 수 없습니다. 연결 서재에서 원본 파일을 다시 열고 권한을 허용하세요.','File read permission is unavailable. Reopen the original from the connected library and grant access.');
+ if(message==='Temporary file expired. Select it again from the library.'||message==='Provisional reader expired')return say('임시 열람 세션이 만료되었습니다. 서재에서 작품을 다시 선택하세요.','The temporary reading session expired. Select the book again from the library.');
+ if(message==='Source removed. Return to the library.')return say('서재에서 원본 연결이 제거되었습니다. 서재를 새로고침하세요.','The source connection was removed. Refresh the library.');
+ if(message==='Encrypted backup authentication failed')return say('백업 암호가 일치하지 않거나 암호화 데이터가 손상되었습니다. 암호와 원본 백업을 확인하세요.','The passphrase may be incorrect or the encrypted data damaged. Check the passphrase and original backup.');
+ if(/^(?:Portable backup|Backup|Dropbox backup|Dropbox snapshot) checksum mismatch\.?$/.test(message))return say('백업 무결성 검사에 실패했습니다. 손상된 백업을 복원하지 말고 검증된 원본 백업을 다시 확보하세요.','Backup integrity verification failed. Obtain a verified copy instead of restoring the damaged backup.');
+ if(message==='Large OPFS originals exceed the single-file portable backup limit; use split portable backup')return say('대용량 보관본은 단일 백업 한도를 초과합니다. 분할 통합 백업을 이용하세요.','Large stored originals exceed the single-file backup limit. Use split portable backup.');
+ if(message==='Download checkpoint data damaged; discard and restart')return say('다운로드 재개 데이터가 손상되었습니다. 해당 미완료 다운로드를 직접 폐기한 뒤 다시 시작하세요.','Download resume data is damaged. Explicitly discard the incomplete download and start again.');
+ if(message==='A different download is retained; resume that file or discard it first')return say('다른 미완료 다운로드가 남아 있습니다. 해당 파일을 재개하거나 직접 폐기한 뒤 다시 시도하세요.','Another incomplete download is retained. Resume it or explicitly discard it before retrying.');
+ if(context==='local')return null;
+ const code=/^(?:(?:Remote library|Cloud library|Cloud storage|Storage(?: GET| PUT)?|Split backup storage|Cloud split storage|Dropbox(?: backup)?|Box(?: backup)?|S3|WebDAV) HTTP (\d{3})(?:\s|$)|Remote range (?:rejected|temporarily unavailable) \(HTTP (\d{3})\))/.exec(message);const http=code?.[1]||code?.[2];
+ const dav=provider==='dav-basic'||provider==='dav-bearer';let advice;
+ if(http==='401'&&!dav&&provider!=='s3')advice=context==='remote'?say('인증이 만료되었거나 유효하지 않습니다. 같은 계정으로 다시 연결하세요.','Authorization expired or is invalid. Reconnect using the same account.'):say('인증이 만료되었거나 유효하지 않습니다. 저장소 인증 정보를 확인하고 다시 시작하세요.','Authorization expired or is invalid. Check storage credentials and restart.');
+ else if(http==='403'&&!dav&&provider!=='s3')advice=context==='remote'?say('접근이 거부되었습니다. 해당 계정의 읽기 권한과 파일 공유 상태와 API 설정을 확인하세요.','Access denied. Check read permission, file sharing and API configuration for this account.'):say('접근이 거부되었습니다. 백업 또는 동기화에 필요한 저장소 권한을 확인하세요.','Access denied. Check the storage permissions required for backup or sync.');
+ else if(http==='404'&&!dav&&provider!=='s3')advice=say('원격 파일 또는 경로를 찾을 수 없습니다. 계정, 파일 ID 또는 경로를 확인하세요.','The remote file or path was not found. Check the account, file ID or path.');
+ else if(http==='412'&&context==='remote')advice=say('원격 원본의 버전이 변경되었습니다. 목록을 새로고침한 뒤 원본을 확인하세요.','The remote original version changed. Refresh the listing and check the original.');
+ else if(http==='409'||http==='412')advice=say('원격 파일 충돌이 발생했습니다. 원격 파일을 확인한 뒤 다시 시작하세요.','Remote file conflict. Review the remote file before restarting.');
+ else if(http==='429')advice=say('요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.','Request rate limit reached. Try again later.');
+ else if(['502','503','504'].includes(http))advice=say('원격 서비스가 일시적으로 응답하지 않습니다. 잠시 후 다시 시도하세요.','The remote service is temporarily unavailable. Try again later.');
+ if(advice)return advice+' · HTTP '+http;
+ if(name==='TimeoutError')return say('요청 시간이 초과되었습니다. 연결 상태를 확인하고 다시 시도하세요.','Request timed out. Check the connection and retry.');
+ if(name==='TypeError'&&context==='remote')return say('요청을 완료할 수 없습니다. 네트워크, HTTPS 인증서, CORS, 리디렉션 및 연결 주소를 확인하세요.','The request could not complete. Check the network, HTTPS certificate, CORS, redirects and connection URL.');
+ return null;
+}
+export function recoveryMessage(error,tr,options){return recoveryAdvice(error,tr,options)??String(error?.message||error||'');}

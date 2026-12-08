@@ -6,7 +6,7 @@ export const originName=(key,english=false)=>names[key]?.[english?1:0]||names.un
 export const originKinds=ORIGINS.map(key=>'origin:'+key);
 export function providerOrigin(provider){return provider==='dav-basic'||provider==='dav-bearer'?'webdav': ['google','onedrive','dropbox','box','s3'].includes(provider)?provider:'unknown';}
 export function normalizeOrigins(value){return ORIGINS.filter(key=>key!=='unknown'&&Array.isArray(value)&&value.includes(key));}
-export function rowOrigins(row){if(row.kind==='ordinary'){const known=normalizeOrigins(row.importOrigins);return known.length?known:['unknown'];}if(row.kind==='linked'||row.kind==='opfs')return [row.kind];return [providerOrigin(row.provider)];}
+export function rowOrigins(row){if(row.kind==='ordinary'){if(!Array.isArray(row.importOrigins)||!row.importOrigins.length)return ['unknown'];const known=normalizeOrigins(row.importOrigins);return known.length?known:['unknown'];}if(row.kind==='linked'||row.kind==='opfs')return [row.kind];return [providerOrigin(row.provider)];}
 const supplied=new WeakMap(),remoteProof=new WeakMap();
 const hex=/^[a-f0-9]{64}$/;
 // Only a successful full, revision-verified download can supply this token.

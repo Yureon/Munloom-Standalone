@@ -1,5 +1,5 @@
 import {folderPath} from './scripts/rebuild/local/catalog.mjs';
-import {button,labelText,labelAttr,labelOption} from './source-ui.mjs';
+import {button,labelText,labelAttr,labelOption,restoreManagementFocus} from './source-ui.mjs';
 // A folder key is a source-qualified route, never a display name or a URL to
 // navigate to. Remote path labels are only those in the saved index.
 const encode=parts=>JSON.stringify(parts);
@@ -80,10 +80,23 @@ function rememberAggregate(index,result,state){
  if(aggregateLineage.has(index)&&state.counts.size<=PROJECTION_LIMIT&&state.first.size<=PROJECTION_LIMIT)aggregateState.set(result,state);
 }
 const trees=new WeakMap();
+// Scratch memo only for one traversal of a policy-filtered snapshot. Ordinary
+// paths have no provider identity or per-row label; remote rows always take
+// the original path. Exact raw spelling matters for the first representative.
+// Bound both entries and path lengths, and never retain this across queries.
+export function memoOrdinaryFolder(project){
+ const paths=new Map();
+ return row=>{
+  const path=row.folderPath;
+  if(row.kind!=='ordinary'||typeof path!=='string'||path.length>128)return project(row);
+  if(paths.has(path))return paths.get(path);
+  const result=project(row);if(paths.size<4096&&(!Array.isArray(result)||result.length<=9))paths.set(path,result);return result;
+ };
+}
 function folderContribution(row){
- const parts=unifiedFolder(row);if(!parts.length)return [];
+ const names=row.kind==='ordinary'?folderPath(row.folderPath).split('/').filter(Boolean):[];
+ const parts=row.kind==='ordinary'?['ordinary',...names.join('/').toLocaleLowerCase().split('/').filter(Boolean)]:unifiedFolder(row);if(!parts.length)return [];
  const root=parts[0]==='remote'?parts.slice(0,2):parts.slice(0,1),out=[];
- const names=parts[0]==='ordinary'?folderPath(row.folderPath).split('/').filter(Boolean):[];
  for(let i=root.length;i<=parts.length;i++){
   const path=parts.slice(0,i),key=encode(path);let node=null;
   if(i===root.length)node={key,parts:path,label:parts[0]==='remote'?row.source||'원격 서재':({ordinary:'일반 서재',linked:'연결 파일',opfs:'OPFS'}[parts[0]]||parts[0]),localized:parts[0]!=='remote'||!row.source};
@@ -114,7 +127,7 @@ function finishFolders(index,kind,nodes,counts,state){
 export function buildUnifiedFolders(index,kind='all'){
  if(!aggregateLineage.has(index))return coldUnifiedFolders(index,kind);
  const cached=projectionGet(trees,index,kind);if(cached)return cached;
- const state=aggregate(index,kind,trees,folderContribution,'folders',row=>row.kind==='remote-index'?'remote':row.kind),{counts,first}=state,nodes=new Map();
+ const state=aggregate(index,kind,trees,memoOrdinaryFolder(folderContribution),'folders',row=>row.kind==='remote-index'?'remote':row.kind),{counts,first}=state,nodes=new Map();
  for(const [key,{value:node}] of first)nodes.set(key,{...node,parts:node.parts.slice(),parent:'',children:[],count:0});
  return finishFolders(index,kind,nodes,counts,state);
 }
@@ -144,11 +157,13 @@ export function unifiedFacets(index,kind='all'){
 // Facet arrays belong to immutable snapshot results. Build their membership
 // index once; render only a bounded page and any explicitly selected extras.
 const facetMembership=new WeakMap();
-export function unifiedFacetPage(values,selected,page=0){
+export function unifiedFacetPage(values,selected,page=0,{query='',selectedOnly=false}={}){
  let known=facetMembership.get(values);if(!known){known=new Set(values.map(v=>facetKey(v.value)));facetMembership.set(values,known);}
- const missing=new Map();for(const value of selected){const id=facetKey(value);if(!known.has(id)&&!missing.has(id))missing.set(id,{value,count:0});}
- const total=values.length+missing.size,safePage=Math.max(0,Math.min(page,Math.max(0,Math.ceil(total/100)-1))),start=safePage*100;
- const rows=values.slice(start,start+100);if(rows.length<100&&start+100>values.length)rows.push(...[...missing.values()].slice(Math.max(0,start-values.length),Math.max(0,start+100-values.length)));
+ const missing=new Map(),selectedIds=new Set();for(const value of selected){const id=facetKey(value);selectedIds.add(id);if(!known.has(id)&&!missing.has(id))missing.set(id,{value,count:0});}
+ const term=facetKey(query),matches=item=>{const id=facetKey(item.value);return (!selectedOnly||selectedIds.has(id))&&(!term||id.includes(term));};
+ const visible=term||selectedOnly?values.filter(matches):values,extras=term||selectedOnly?[...missing.values()].filter(matches):[...missing.values()];
+ const total=visible.length+extras.length,safePage=Math.max(0,Math.min(page,Math.max(0,Math.ceil(total/100)-1))),start=safePage*100;
+ const rows=visible.slice(start,start+100);if(rows.length<100&&start+100>visible.length)rows.push(...extras.slice(Math.max(0,start-visible.length),Math.max(0,start+100-visible.length)));
  return {rows,total,page:safePage};
 }
 export function normalizedUnifiedDetails(filters={}){const params=unifiedDetailParams(filters);return Object.fromEntries(DETAIL_KEYS.map(key=>[key,[...new Map(params.getAll(key).map(value=>[facetKey(value),value])).values()]]));}
@@ -176,13 +191,27 @@ export function installUnifiedFilters(onChange){
  const guidance=document.createElement('p');guidance.className='library-filter-status';labelText(guidance,'항목을 누를 때마다 선택 → 제외 → 해제됩니다. 선택 조건을 조합하고, 제외 조건은 항상 우선합니다.');body.append(guidance);
  const labels={tag:'태그',status:'연재 상태',author:'작가'},statusLabels={complete:'완결',completed:'완결',ongoing:'미완결·미표기'};
  const displayValue=(el,key,value)=>{if(key==='status'&&statusLabels[value])labelText(el,statusLabels[value]);else{el.textContent=value;el.dataset.userContent='';}};
- for(const key of ['status','tag','author']){const group=document.createElement('section');group.className='library-filter-section standalone-unified-facet';const title=document.createElement('h3');labelText(title,labels[key]);const options=document.createElement('div');options.className='library-filter-options library-filter-options-scroll';options.dataset.unifiedFacets=key;const nav=document.createElement('div');nav.className='standalone-facet-nav';const prev=button('이전','Previous',()=>{facetPage.set(key,(facetPage.get(key)||0)-1);renderFacets();}),next=button('다음','Next',()=>{facetPage.set(key,(facetPage.get(key)||0)+1);renderFacets();});nav.append(prev,next);group.append(title,options,nav);body.append(group);facetSections.set(key,{group,options,prev,next});}
+ for(const key of ['status','tag','author']){
+  const group=document.createElement('section');group.className='library-filter-section standalone-unified-facet';const title=document.createElement('h3');title.id='standalone-facet-title-'+key;labelText(title,labels[key]);group.setAttribute('aria-labelledby',title.id);
+  const controls=document.createElement('div');controls.className='standalone-facet-controls';
+  const search=document.createElement('input');search.type='search';search.maxLength=512;search.dataset.unifiedFacetSearch=key;search.id='standalone-facet-search-'+key;labelAttr(search,'placeholder','검색어');
+  const searchLabel=document.createElement('label');searchLabel.className='standalone-facet-search-label';searchLabel.htmlFor=search.id;const searchCaption=document.createElement('span');searchCaption.id=search.id+'-label';labelText(searchCaption,'검색어');search.setAttribute('aria-labelledby',title.id+' '+searchCaption.id);searchLabel.append(searchCaption,search);
+  const onlyLabel=document.createElement('label');onlyLabel.className='standalone-facet-selected';const only=document.createElement('input');only.type='checkbox';only.dataset.unifiedFacetSelected=key;const onlyText=document.createElement('span');labelText(onlyText,'선택됨');onlyLabel.append(only,onlyText);controls.append(searchLabel,onlyLabel);controls.hidden=key==='status';
+  const options=document.createElement('div');options.className='library-filter-options library-filter-options-scroll';options.dataset.unifiedFacets=key;
+  const empty=document.createElement('p');empty.className='library-filter-empty';labelText(empty,'검색 결과가 없습니다.');empty.hidden=true;
+  const nav=document.createElement('div');nav.className='standalone-facet-nav';const range=document.createElement('span');range.className='standalone-facet-range';range.dataset.unifiedFacetRange=key;range.setAttribute('role','status');range.setAttribute('aria-atomic','true');range.dataset.userContent='';
+  const go=delta=>{facetPage.set(key,(facetPage.get(key)||0)+delta);options.scrollTop=0;renderFacets(null,key);if((delta<0?prev:next).hidden)range.focus({preventScroll:true});};range.tabIndex=-1;
+  const prev=button('이전','Previous',()=>go(-1)),next=button('다음','Next',()=>go(1));nav.append(range,prev,next);group.append(title,controls,options,empty,nav);body.append(group);facetSections.set(key,{group,options,prev,next,search,only,range,empty});
+  const narrow=()=>{facetPage.set(key,0);options.scrollTop=0;renderFacets(null,key);};let composing=false;search.addEventListener('compositionstart',()=>{composing=true;});search.addEventListener('compositionend',()=>{composing=false;narrow();});search.addEventListener('input',event=>{if(!composing&&!event.isComposing)narrow();});only.addEventListener('change',narrow);
+ }
  const manual=document.createElement('div');manual.className='standalone-unified-manual-fields';manual.hidden=true;const manualToggle=button('직접 입력',undefined,()=>{manual.hidden=!manual.hidden;manualToggle.setAttribute('aria-expanded',String(!manual.hidden));});manualToggle.className='library-filter-trigger';manualToggle.dataset.unifiedManual='true';manualToggle.setAttribute('aria-expanded','false');body.append(manualToggle,manual);
  const inputs=new Map();for(const [key,ko] of [['tag','태그 (쉼표로 구분)'],['excludeTag','제외'],['author','작가'],['status','연재 상태'],['excludeStatus','제외']]){const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input');labelText(caption,ko);input.type='text';input.maxLength=512;input.dataset.unifiedDetail=key;input.addEventListener('input',()=>{draft=normalizedUnifiedDetails({...draft,[key]:input.value.split(',')});renderFacets();});label.append(caption,input);inputs.set(key,input);manual.append(label);}
  function syncDraft(){draft=normalizedUnifiedDetails(applied);for(const [key,input] of inputs)input.value=draft[key].join(', ');}
- function renderFacets(focus){if(!section.open)return;for(const [key,{group,options,prev,next}] of facetSections){const negative={tag:'excludeTag',status:'excludeStatus'}[key];const {rows,total,page}=unifiedFacetPage(facets[key],[...draft[key],...(negative?draft[negative]:[])],facetPage.get(key)||0);facetPage.set(key,page);options.replaceChildren();group.hidden=!total;prev.hidden=page===0;next.hidden=(page+1)*100>=total;
- for(const {value,count:n} of rows){const id=facetKey(value),excluded=negative&&draft[negative].some(v=>facetKey(v)===id),included=!excluded&&draft[key].some(v=>facetKey(v)===id);const b=document.createElement('button');b.type='button';b.className='library-filter-option';b.classList.toggle('active',included);b.classList.toggle('excluded',!!excluded);b.dataset.unifiedFacet=key;b.dataset.facetValue=value;b.setAttribute('aria-pressed',String(!!(included||excluded)));b.dataset.facetState=excluded?'excluded':included?'included':'neutral';const label=document.createElement('span');displayValue(label,key,value);const tally=document.createElement('small');tally.className='library-filter-option-count';tally.textContent=String(n);b.append(label,tally);b.addEventListener('click',()=>{draft=cycleUnifiedFacet(draft,key,value);for(const [name,input] of inputs)if(name===key||name===negative)input.value=draft[name].join(', ');renderFacets([key,id]);});options.append(b);if(focus?.[0]===key&&focus[1]===id)b.focus({preventScroll:true});}}
+ function renderFacets(focus,onlyKey){if(!section.open)return;for(const [key,{group,options,prev,next,search,only,range,empty}] of facetSections){if(onlyKey&&key!==onlyKey)continue;const negative={tag:'excludeTag',status:'excludeStatus'}[key],selectedValues=[...draft[key],...(negative?draft[negative]:[])];const {rows,total,page}=unifiedFacetPage(facets[key],selectedValues,facetPage.get(key)||0,{query:search.value,selectedOnly:only.checked});facetPage.set(key,page);options.replaceChildren();group.hidden=!(facets[key].length||selectedValues.length||search.value||only.checked);prev.hidden=page===0;next.hidden=(page+1)*100>=total;range.textContent=total?`${page*100+1}–${page*100+rows.length} / ${total}`:'0 / 0';empty.hidden=!!total;options.hidden=!total;
+ let focused=false;for(const {value,count:n} of rows){const id=facetKey(value),excluded=negative&&draft[negative].some(v=>facetKey(v)===id),included=!excluded&&draft[key].some(v=>facetKey(v)===id);const b=document.createElement('button');b.type='button';b.className='library-filter-option';b.classList.toggle('active',included);b.classList.toggle('excluded',!!excluded);b.dataset.unifiedFacet=key;b.dataset.facetValue=value;b.setAttribute('aria-pressed',String(!!(included||excluded)));b.dataset.facetState=excluded?'excluded':included?'included':'neutral';const label=document.createElement('span');displayValue(label,key,value);const tally=document.createElement('small');tally.className='library-filter-option-count';tally.textContent=String(n);b.append(label,tally);b.addEventListener('click',()=>{draft=cycleUnifiedFacet(draft,key,value);for(const [name,input] of inputs)if(name===key||name===negative)input.value=draft[name].join(', ');renderFacets([key,id],key);});options.append(b);if(focus?.[0]===key&&focus[1]===id){b.focus({preventScroll:true});focused=true;}}
+ if(focus?.[0]===key&&!focused){if(group.hidden)dismiss.focus({preventScroll:true});else if(key==='status')range.focus({preventScroll:true});else (only.checked?only:search).focus({preventScroll:true});}}
  }
+ function resetFacetBrowse(){facetPage.clear();for(const {search,only,options} of facetSections.values()){search.value='';only.checked=false;options.scrollTop=0;}}
  function renderActive(){chips.replaceChildren();if(selected){const b=button('',undefined,()=>{selected='';page=0;render();onChange();});b.className='library-active-filter-chip';b.textContent=(nodes.get(selected)?.label||trMissing())+' ×';b.dataset.userContent='';chips.append(b);}for(const key of DETAIL_KEYS)for(const value of applied[key]||[]){const b=document.createElement('button');b.type='button';b.className='library-active-filter-chip';b.classList.toggle('excluded',key.startsWith('exclude'));const label=document.createElement('span');displayValue(label,key==='excludeStatus'?'status':key,value);const x=document.createElement('span');x.textContent=' ×';x.setAttribute('aria-hidden','true');b.append(label,x);b.addEventListener('click',()=>{applied={...applied,[key]:applied[key].filter(v=>v!==value)};syncDraft();syncCount();renderFacets();onChange();});chips.append(b);}chips.hidden=!chips.childElementCount;}
  function trMissing(){return folder.selectedOptions?.[0]?.textContent||'폴더';}
  const actions=document.createElement('div');actions.className='library-filter-commit-actions';
@@ -190,11 +219,19 @@ export function installUnifiedFilters(onChange){
  const clear=button('전체 해제',undefined,()=>{reset();onChange();});clear.dataset.unifiedClear='true';actions.append(clear,apply);section.append(header,sourceRow,body,actions);document.body.append(section);
  function reset(){selected='';page=0;applied={};syncDraft();if(section.open)section.close();render();}
  function ensureTree(){if(!currentIndex)return;const nextNodes=buildUnifiedFolders(currentIndex,currentKind);if(nodes===nextNodes)return;nodes=nextNodes;if(selected&&!nodes.has(selected))page=0;render();}
- let opener=null;function open(trigger=summary,sourceOnly=false){if(section.open)return;opener=trigger;body.hidden=actions.hidden=sourceOnly;syncDraft();ensureTree();section.showModal();summary.setAttribute('aria-expanded','true');if(!sourceOnly&&currentIndex)facets=unifiedFacets(currentIndex,currentKind);renderFacets();}summary.addEventListener('click',()=>open());section.addEventListener('close',()=>{if(section.open)return;summary.setAttribute('aria-expanded','false');syncDraft();for(const {group,options} of facetSections.values()){group.hidden=true;options.replaceChildren();}manual.hidden=true;manualToggle.setAttribute('aria-expanded','false');if(opener?.isConnected&&opener.getClientRects().length)opener.focus({preventScroll:true});opener=null;});
- return {section,trigger:summary,sourceRow,body,open,close(){if(section.open)section.close();},chips,reset,invalidate(){currentIndex=null;nodes=new Map();facets={tag:[],author:[],status:[]};facetPage.clear();render();renderFacets();},resetFolder(){selected='';page=0;render();},selectFolder(key){ensureTree();if(!nodes.has(key))return false;selected=key;page=0;render();onChange();return true;},setConditions(key,filters){selected=key;page=0;applied=normalizedUnifiedDetails(filters);syncDraft();render();renderFacets();},update(index,kind,force=false){if(currentKind!==kind)facetPage.clear();currentIndex=index;currentKind=kind;if(section.open){facets=unifiedFacets(index,kind);renderFacets();}if(force||section.open||selected)ensureTree();else if(nodes.size){nodes=new Map();render();}},get filters(){return applied;},get folder(){return selected;},get active(){return activeCount()>0;}};
+ let opener=null;function open(trigger=summary,sourceOnly=false){if(section.open)return;opener=trigger;body.hidden=actions.hidden=sourceOnly;resetFacetBrowse();syncDraft();ensureTree();section.showModal();summary.setAttribute('aria-expanded','true');if(!sourceOnly&&currentIndex)facets=unifiedFacets(currentIndex,currentKind);renderFacets();}summary.addEventListener('click',()=>open());section.addEventListener('close',()=>{if(section.open)return;summary.setAttribute('aria-expanded','false');syncDraft();for(const {group,options} of facetSections.values()){group.hidden=true;options.replaceChildren();}manual.hidden=true;manualToggle.setAttribute('aria-expanded','false');restoreManagementFocus(opener);opener=null;});
+ return {section,trigger:summary,sourceRow,body,open,close(){if(section.open)section.close();},chips,reset,invalidate(){currentIndex=null;nodes=new Map();facets={tag:[],author:[],status:[]};facetPage.clear();render();renderFacets();},resetFolder(){selected='';page=0;render();},selectFolder(key){ensureTree();if(!nodes.has(key))return false;selected=key;page=0;render();onChange();return true;},setConditions(key,filters){selected=key;page=0;applied=normalizedUnifiedDetails(filters);syncDraft();render();renderFacets();},update(index,kind,force=false){if(currentKind!==kind)resetFacetBrowse();currentIndex=index;currentKind=kind;if(section.open){facets=unifiedFacets(index,kind);renderFacets();}if(force||section.open||selected)ensureTree();else if(nodes.size){nodes=new Map();render();}},get filters(){return applied;},get folder(){return selected;},get active(){return activeCount()>0;}};
 }
 // Bounded per-frame card work. Do not publish after a superseding query,
 // dialog close or pagehide. Existing hard page cap remains in place.
 export async function renderUnifiedBatches(rows,{current,make,append,yieldFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve)),batchSize=20}){
  const size=Math.max(1,Math.min(25,batchSize|0));for(let i=0;i<rows.length;i+=size){if(!current())return false;const batch=rows.slice(i,i+size).map(make);if(!current())return false;append(batch);if(i+size<rows.length)await yieldFrame();}return current();
+}
+
+// A fresh text-query replacement can build in bounded batches without touching
+// the live DOM. Recheck the epoch after the final await, then commit once.
+export async function renderUnifiedReplacement(rows,{current,make,commit,yieldFrame,batchSize}){
+ const staged=[];
+ const completed=await renderUnifiedBatches(rows,{current,make,append:batch=>staged.push(...batch),yieldFrame,batchSize});
+ if(!completed||!current())return false;commit(staged);return true;
 }

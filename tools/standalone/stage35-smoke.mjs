@@ -22,6 +22,21 @@ const first={entries:[{folder:true,key:hit.trail[0]}],hasNext:false},leaf={entri
 await assert.rejects(resolveIndexedHit(store,[],hit),/changed or removed/);await assert.rejects(resolveIndexedHit(store,[{...p,scope:'other-account'}],hit),/changed or removed/);assert.equal((await store.listForProfiles([{...p,scope:'other-account'}])).length,0);
 await assert.rejects(resolveIndexedHit(store,[p],{...hit,name:'different.txt'}),/changed or removed/);const aborted=new AbortController();aborted.abort();await assert.rejects(store.listForProfiles([p],{signal:aborted.signal}),{name:'AbortError'});
 const rev=await store.revision();await assert.rejects(store.put(p,index,{expectedRevision:'stale'}),/changed/);assert.equal(notifications,2);assert.equal(await store.revision(),rev);await store.remove(p);assert.equal(notifications,3);await assert.rejects(resolveIndexedHit(store,[p],hit),/changed or removed/);assert.equal((await store.listForProfiles([p,other])).length,0);
+// Revision-gated, shelf-only memo: no full reads on a hit, even after a
+// snapshot refresh. A different store instance simulates committed changes
+// from another tab; the durable revision, not an event, gates reuse.
+const memo=createRemoteIndexStore({origin,base:'/test/',cacheLists:true});await store.put(p,index);fullReads=0;
+const cold=await memo.listForProfiles([p,other]);assert.equal(fullReads,1);assert.equal(cold[0].rows.length,5000);assert(Object.isFrozen(cold[0].rows[0].trail));
+const warm=await memo.listForProfiles([other,p]);assert.strictEqual(warm,cold);assert.equal(fullReads,1);
+assert.equal((await memo.listForProfiles([{...p,scope:'other-account'}])).length,0);assert.equal(fullReads,2);
+await memo.listForProfiles([p]);assert.equal(fullReads,3);memo.clearListCache();await memo.listForProfiles([p]);assert.equal(fullReads,4);
+await store.put(p,{...index,at:2,rows:[row(2)]});const replaced=await memo.listForProfiles([p]);assert.equal(replaced[0].at,2);assert.equal(replaced[0].rows.length,1);assert.equal(fullReads,5);
+await store.remove(p);assert.deepEqual(await memo.listForProfiles([p]),[]);
+await store.put(p,index);const cancel=new AbortController();cancel.abort();await assert.rejects(memo.listForProfiles([p],{signal:cancel.signal}),{name:'AbortError'});
+// Legacy data without a revision must never be cached; malformed entries
+// remain rejected rather than silently establishing a reusable list.
+const revisionKey=[...data.keys()].find(k=>data.get(k)?.revision&&data.get(k)?.rows===undefined);assert(revisionKey);data.delete(revisionKey);fullReads=0;await memo.listForProfiles([p]);await memo.listForProfiles([p]);assert.equal(fullReads,2);
+await store.put(p,index);const indexKey=JSON.stringify(['/test/',p.id]);data.set(indexKey,{...data.get(indexKey),index:{...index,rows:[{...row(1),key:'https://evil.invalid/'}]}});memo.clearListCache();fullReads=0;assert.deepEqual(await memo.listForProfiles([p]),[]);assert.deepEqual(await memo.listForProfiles([p]),[]);assert.equal(fullReads,2);
 // Count actual local File slice calls. Remote response verification uses other File objects.
 const sha=s=>createHash('sha256').update(s).digest('hex');const text='TXT-READER-LOCAL-BACKUP/1\nfixture',payload=new Blob([text,sha(text)]),directory='https://storage.invalid/backups/';
 function generator(){return prepareSplit({metadata:async()=>null,prepare:async()=>({count:1,bytes:payload.size,stream:()=>payload.stream(),isComplete:()=>true,async cleanup(){}}),sources:async()=>[]});}
@@ -32,4 +47,4 @@ const corrupt=storage();let reads=0;await assert.rejects(createSplitTransfer({di
 let directReads=0;const direct=storage();const result=await createSplitTransfer({directory,origin,transfer:direct.transfer}).uploadDirect({prepare:async()=>{const g=await generator();return {...g,async nextPart(){const f=await g.nextPart();if(f.name.endsWith('.munloom-part')){const sl=f.slice.bind(f);f.slice=(...a)=>{directReads++;return sl(...a);};}return f;}};}});assert.equal(directReads,0);assert.equal(result.uploaded,2);
 // Integrity checks remain on the destination bytes even when the source hash is reused.
 const bad=storage();const verified=createSplitTransfer({directory,origin,transfer:async args=>{if(args.method==='PUT'&&args.url.endsWith('.munloom-part'))return bad.transfer({...args,body:new Blob(['x'.repeat(args.body.size)])});return bad.transfer(args);}});await assert.rejects(verified.uploadDirect({prepare:generator}),/conflict/);assert(![...bad.objects.keys()].some(n=>n.endsWith('.munloom-set')));
-console.log(JSON.stringify({pass:'standalone-stage35-indexed-search-and-backup-hashes',storedRows:5000,matchingIndexReads:1,remoteProfileIsolation:true,routeRevalidation:true,commitNotifications:notifications,selectedPartHashPasses:selectedReads,preparedPartAdditionalHashPasses:directReads,changedCheckpointReadRejected:true,remoteCorruptionRejected:true,liveBrowser:false}));
+console.log(JSON.stringify({pass:'standalone-stage35-indexed-search-and-backup-hashes',storedRows:5000,matchingIndexReads:1,remoteProfileIsolation:true,revisionGatedMemo:true,legacyMemoRejected:true,malformedMemoRejected:true,routeRevalidation:true,commitNotifications:notifications,selectedPartHashPasses:selectedReads,preparedPartAdditionalHashPasses:directReads,changedCheckpointReadRejected:true,remoteCorruptionRejected:true,liveBrowser:false}));

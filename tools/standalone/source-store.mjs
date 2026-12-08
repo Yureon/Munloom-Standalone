@@ -16,6 +16,7 @@ export const sourceLimit=name=>isDirectTxt(name)?DIRECT_LIMIT:ARCHIVE_LIMIT;
 // Keep the raw TXT and illustrated-TXT internal parser budgets unchanged.
 export const RANGE_ARCHIVE_LIMIT=1024**3;
 export const DISK_TEXT_LIMIT=64*1024**2;
+export const DISK_TEXT_WRITE_BYTES=512*1024;
 export const remoteReadLimit=name=>isRangeText(name)&&supportsDiskText()?DISK_TEXT_LIMIT:rangeSourceLimit(name);
 export const rangeSourceLimit=name=>isRangeComic(name)||isRangeEpub(name)||isRangeIllustrated(name)?RANGE_ARCHIVE_LIMIT:sourceLimit(name);
 // A picker File may belong to the parent iframe realm. Blob.stream() can
@@ -42,23 +43,32 @@ export async function hashComicImport(file,signal){
 // An OPFS/external File can be a disk-backed snapshot, not owned bytes.
 // Backups must survive unlinking or changing the source after export.
 // Copy bounded slices rather than wrapping the original in another Blob.
-export async function snapshotBackupFile(file,signal){
+export function snapshotBackupFile(file,signal){return copyBackupFile(file,signal);}
+async function copyBackupFile(file,signal,hash){
  if(!isDirectSource(file?.name)||!Number.isSafeInteger(file.size)||file.size<=0||file.size>sourceLimit(file.name))throw Error('Invalid backup source size or format');
  const size=file.size,parts=[];
  for(let start=0;start<size;start+=1024*1024){
   signal?.throwIfAborted();const end=Math.min(size,start+1024*1024),bytes=await file.slice(start,end).arrayBuffer();
-  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Backup source byte length changed');parts.push(bytes);
+  signal?.throwIfAborted();if(bytes.byteLength!==end-start)throw Error('Backup source byte length changed');hash?.update(new Uint8Array(bytes));parts.push(bytes);
  }
  return new File(parts,file.name,{type:file.type,lastModified:file.lastModified});
+}
+// Derive raw proof only from owned snapshot bytes. TXT identity is normalized,
+// whereas archive identity from parseDirect is already the raw SHA-256.
+export async function snapshotValidatedBackupSource(original,token,{expectedHash,signal}={}){
+ const hash=isDirectTxt(original?.name)?new SHA256Stream():null;
+ const file=await copyBackupFile(original,signal,hash);
+ const parsed=await parseDirect(file,token,{expectedHash,signal});
+ signal?.throwIfAborted();return {file,rawHash:hash?hash.digestHex():parsed.book.contentHash};
 }
 const nameFor=token=>{if(!tokenPattern.test(token))throw Error('Invalid source ID');return token+'.txt';};
 let opening;
 function db(){
  if(!opening)opening=new Promise((resolve,reject)=>{
-  const r=indexedDB.open('munloom-standalone-sources-v1',1);
-  r.onupgradeneeded=()=>r.result.createObjectStore('sources',{keyPath:'token'});
-  r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Source catalog is locked. Close other app tabs.'));
-  r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();opening=null;};resolve(r.result);};
+  const r=indexedDB.open('munloom-standalone-sources-v1',1);let abandoned=false;
+  r.onupgradeneeded=()=>{if(abandoned){r.transaction.abort();return;}r.result.createObjectStore('sources',{keyPath:'token'});};
+  r.onerror=()=>reject(r.error);r.onblocked=()=>{abandoned=true;reject(Error('Source catalog is locked. Close other app tabs.'));};
+  r.onsuccess=()=>{const database=r.result;if(abandoned){database.close();return;}const owner=opening;const clear=()=>{if(opening===owner)opening=null;};database.onclose=clear;database.onversionchange=()=>{database.close();clear();};resolve(database);};
  }).catch(e=>{opening=null;throw e;});return opening;
 }
 async function op(mode,run){const database=await db();return new Promise((resolve,reject)=>{const tx=database.transaction('sources',mode);let value;tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Source catalog write failed'));try{const r=run(tx.objectStore('sources'));r.onsuccess=()=>{value=r.result;};}catch(e){tx.abort();reject(e);}});}
@@ -76,7 +86,7 @@ export async function permission(handle,{prompt=false}={}){
  return true;
 }
 export async function parseDirect(file,token,{expectedHash='',encoding='auto',signal,diskBacked=false}={}){
- nameFor(token);
+ signal?.throwIfAborted();nameFor(token);
  if(!isDirectSource(file?.name)||!Number.isSafeInteger(file?.size)||file.size<=0||file.size>(diskBacked?rangeSourceLimit(file.name):sourceLimit(file.name)))throw Error('Direct TXT limit: 32 MiB; EPUB/CBZ/ZIP limit: 128 MiB. Use ordinary import for larger files.');
  const id='local-'+token,base={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:file.lastModified||0,addedAt:0,metadataVersion:0,storageMode:'standalone-direct'};
  const validate=hash=>{if(expectedHash&&expectedHash!==hash)throw Error('Original file changed. Remove the connection and link it again to avoid using stale reading coordinates.');};
@@ -168,9 +178,10 @@ export async function checkSourceCapacity(requiredBytes,signal){
 export const isLargeTextFile=(name,size)=>isRangeText(name)&&Number.isSafeInteger(size)&&size>DIRECT_LIMIT&&size<=DISK_TEXT_LIMIT;
 export async function parseLargeStoredText(file,token,{expectedHash='',expectedRawHash='',signal}={}){
  nameFor(token);if(!isLargeTextFile(file?.name,file?.size)||!supportsDiskText())throw Error('Large TXT requires OPFS and Web Locks');
- const rawHash=await hashBlob(file,signal);if(expectedRawHash&&rawHash!==expectedRawHash)throw Error('Original file changed');
- const id='local-'+token,result=await scanDiskText({name:file.name,size:file.size,async readRange(start,end,active){active?.throwIfAborted();return file.slice(start,end);}},id,{signal});
- if(expectedHash&&result.hash!==expectedHash){await result.close();throw Error('Original file changed');}
+ // Compute both proofs from the same ordered byte stream; no second full read.
+ const id='local-'+token,result=await scanDiskText({name:file.name,size:file.size,async readRange(start,end,active){active?.throwIfAborted();return file.slice(start,end);}},id,{signal,rawProof:true});const rawHash=result.rawHash;
+ if(signal?.aborted){await result.close();signal.throwIfAborted();}
+ if((expectedRawHash&&rawHash!==expectedRawHash)||(expectedHash&&result.hash!==expectedHash)){await result.close();throw Error('Original file changed');}
  const book={id,title:file.name.replace(/\.[^.]+$/i,''),fileName:file.name,size:file.size,isLocal:true,isMultiFile:false,singlePath:id,path:id,mtime:file.lastModified||0,addedAt:0,metadataVersion:0,storageMode:'standalone-direct',chars:result.chars,contentHash:result.hash,encoding:result.encoding,illustrationCount:0};
  return {book,rawHash,manifest:result.manifest,readTextRange:result.readTextRange,close:result.close};
 }
@@ -195,7 +206,7 @@ export async function registerOpfs(file,{token=newToken(),expectedHash='',expect
 // Private, revision-scoped UTF-16 scratch. Hold the existing shared staging
 // lock for the entire reader lease so crash recovery cannot unlink live data.
 // Never publish this decoded scratch as an original/catalog/backup record.
-export async function scanDiskText(file,id,{signal,onProgress}={}){
+export async function scanDiskText(file,id,{signal,onProgress,rawProof=false}={}){
  if(!supportsDiskText()||file.size<=DIRECT_LIMIT||file.size>DISK_TEXT_LIMIT)throw Error('Large TXT requires OPFS and Web Locks');
  await checkSourceCapacity(file.size*2,signal);
  const dir=await vault(),name=nameFor(newToken()),life=new AbortController();
@@ -210,16 +221,20 @@ export async function scanDiskText(file,id,{signal,onProgress}={}){
    check();const handle=await dir.getFileHandle(name,{create:true});created=true;
    const {scanRangeText}=await import('./range-text.mjs');
    const createSink=async()=>{
-    check();let writer=await handle.createWritable();let units=0;
+    check();let units=0,used=0;
+    // One bounded UTF-16LE staging buffer per scan. Await each flush before
+    // reuse; never retain decoded text beyond the existing segment + batch.
+    const data=new Uint8Array(DISK_TEXT_WRITE_BYTES),view=new DataView(data.buffer);let writer=await handle.createWritable();
+    async function flush(){check();if(used){await writer.write(data.subarray(0,used));used=0;check();}}
     return {
-     async write(segment){check();const data=new Uint8Array(segment.length*2),view=new DataView(data.buffer);for(let i=0;i<segment.length;i++)view.setUint16(i*2,segment.charCodeAt(i),true);await writer.write(data);units+=segment.length;check();},
-     async finish(chars){check();await writer.close();writer=null;check();const stored=await handle.getFile();if(units!==chars||stored.size!==chars*2)throw Error('Disk TXT length mismatch');
+     async write(segment){check();for(let at=0;at<segment.length;){const count=Math.min(segment.length-at,(data.length-used)/2);for(let i=0;i<count;i++)view.setUint16(used+i*2,segment.charCodeAt(at+i),true);used+=count*2;at+=count;units+=count;if(used===data.length)await flush();}check();},
+     async finish(chars){check();await flush();await writer.close();writer=null;check();const stored=await handle.getFile();if(units!==chars||stored.size!==chars*2)throw Error('Disk TXT length mismatch');
       return async(start,end)=>{check();if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>chars||end-start>65536)throw Error('Invalid disk TXT range');const data=await stored.slice(start*2,end*2).arrayBuffer();check();if(data.byteLength!==(end-start)*2)throw Error('Disk TXT read length mismatch');const view=new DataView(data),parts=[];for(let at=0;at<end-start;at+=8192){const chunk=new Uint16Array(Math.min(8192,end-start-at));for(let i=0;i<chunk.length;i++)chunk[i]=view.getUint16((at+i)*2,true);parts.push(String.fromCharCode(...chunk));}return parts.join('');};
      },
      async abort(){if(writer){const active=writer;writer=null;await active.abort();}}
     };
    };
-   const result=await scanRangeText(file,id,{signal:life.signal,onProgress,createSink});check();
+   const result=await scanRangeText(file,id,{signal:life.signal,onProgress,createSink,rawProof});check();
    resolveReady({...result,close:()=>{cancel();return job;}});await hold;
   }finally{if(created)await removeIfPresent(dir,name);}
  },life.signal).catch(error=>{rejectReady(error);throw error;}).finally(()=>signal?.removeEventListener('abort',cancel));
@@ -297,8 +312,19 @@ async function forgetExactSource(record){
 }
 export async function removeSource(record){
  // Unpublish before deleting an app-owned copy; never delete external files.
- const removed=await forgetExactSource(record);if(!removed)return;
- if(removed.kind==='opfs')try{await (await vault()).removeEntry(vaultName(removed));}catch(e){if(e.name!=='NotFoundError')throw Error('Catalog entry removed; OPFS cleanup failed. The original import is unaffected.',{cause:e});}
+ const remove=async()=>{const removed=await forgetExactSource(record);if(!removed)return false;
+  if(removed.kind==='opfs')try{await removeIfPresent(await vault(),vaultName(removed));}catch(e){throw Error('Catalog entry removed; OPFS cleanup failed. The original import is unaffected.',{cause:e});}return true;};
+ const locks=lockManager();if(record.kind!=='opfs'||typeof locks?.request!=='function')return void await remove();
+ // Record explicit deletion intent before unpublishing. A crash or failed
+ // unlink leaves a recoverable marker; maintenance still protects live rows.
+ // Do not mark an arbitrary stale selection or an external original.
+ await locks.request(STAGING_LOCK,{mode:'shared'},async()=>{
+  const current=await getSource(record.token);if(!current)return;if(!sameSourceRevision(record,current))throw Error('Source changed; refresh the library before removing it');
+  const name=vaultName(current),markers=await stagingDirectory(true);await markers.getFileHandle(name,{create:true});
+  // Recheck the revision transactionally. If another delete won the race,
+  // leave its marker intact until that owner or maintenance cleans it.
+  if(await remove())try{await removeIfPresent(markers,name);}catch{/* Retry via maintenance. */}
+ });
 }
 export async function parseRemoteComic(file,token,{signal}={}){
  nameFor(token);if(file?.kind!=='remote-range'||file.token!==token||!isRangeComic(file.name)||typeof file.readRange!=='function'||!Number.isSafeInteger(file.size)||file.size<=0||file.size>rangeSourceLimit(file.name))throw Error('Invalid remote comic source');
@@ -335,7 +361,7 @@ export async function parseRemoteSource(file,token,{signal,onProgress,progressiv
  return {book:{...base,chars:result.text.length,contentHash:token,encoding:'utf-8',illustrationCount:result.assetSource.sizes.length},text:result.text,manifest,assetSource:result.assetSource};
 }
 export async function readerSource(id,{signal}={}){
- const url=new URL(location.href),mode=url.searchParams.get('standaloneSource'),token=url.searchParams.get('sourceToken');
+ signal?.throwIfAborted();const url=new URL(location.href),mode=url.searchParams.get('standaloneSource'),token=url.searchParams.get('sourceToken');
  if(!tokenPattern.test(token||'')||id!=='local-'+token)throw Error('Invalid direct source.');
  if(mode==='provisional'){
   let snapshot;try{if(parent!==window)snapshot=parent.__munloomProvisionalSource?.(window,token);}catch{}
@@ -351,10 +377,10 @@ export async function readerSource(id,{signal}={}){
   // inferred from the URL. The parent exclusively owns the selected File.
   if(file.kind==='linked-file-session'){
    if(url.searchParams.get('rememberPosition')!=='1'||!tokenPattern.test(file.expectedHash||''))throw Error('Invalid linked file session');
-   return parseDirect(file.file,token,{expectedHash:file.expectedHash});
+   return parseDirect(file.file,token,{expectedHash:file.expectedHash,signal});
   }
-  if(file.kind!=='remote-range')return parseDirect(file,token);
-  if(!isRangeText(file.name))return parseRemoteSource(file,token);
+  if(file.kind!=='remote-range')return parseDirect(file,token,{signal});
+  if(!isRangeText(file.name))return parseRemoteSource(file,token,{signal});
   const controller=new AbortController(),leave=()=>controller.abort();let diskLease=false;
   if(signal?.aborted)leave();else signal?.addEventListener('abort',leave,{once:true});
   const detach=()=>{window.removeEventListener?.('pagehide',leave);signal?.removeEventListener('abort',leave);};
@@ -362,7 +388,7 @@ export async function readerSource(id,{signal}={}){
   // The iframe also cancels any still-running preparation on navigation.
   const notify=event=>{try{parent.__munloomTemporaryTextProgress?.(window,token,event);}catch{}};
   window.addEventListener?.('pagehide',leave,{once:true});
-  try{const result=await parseRemoteSource(file,token,{signal:controller.signal,onProgress:notify,progressive:true});if(result.close){diskLease=true;const close=result.close;result.close=()=>{detach();return close();};controller.signal.addEventListener('abort',detach,{once:true});}
+  try{const result=await parseRemoteSource(file,token,{signal:controller.signal,onProgress:notify,progressive:true});if(controller.signal.aborted){await result.close?.();controller.signal.throwIfAborted();}if(result.close){diskLease=true;const close=result.close;result.close=()=>{detach();return close();};controller.signal.addEventListener('abort',detach,{once:true});}
    notify({phase:'indexed',loaded:file.size,total:file.size});return result;}
   catch(error){notify({phase:'error',loaded:0,total:file.size});throw error;}
   finally{if(!diskLease)detach();}
@@ -370,7 +396,7 @@ export async function readerSource(id,{signal}={}){
  }
  if(!['linked','opfs'].includes(mode))throw Error('Invalid direct source mode.');
  const record=await getSource(token);if(!record||record.kind!==mode)throw Error('Source removed. Return to the library.');
- const file=await sourceFile(record);if(record.kind==='opfs'&&record.largeText===true){if(!tokenPattern.test(record.rawHash||'')||file.size!==record.size)throw Error('Invalid stored TXT revision');return parseLargeStoredText(file,token,{expectedHash:record.hash,expectedRawHash:record.rawHash,signal});}
+ const file=await sourceFile(record);signal?.throwIfAborted();if(record.kind==='opfs'&&record.largeText===true){if(!tokenPattern.test(record.rawHash||'')||file.size!==record.size)throw Error('Invalid stored TXT revision');return parseLargeStoredText(file,token,{expectedHash:record.hash,expectedRawHash:record.rawHash,signal});}
  return parseDirect(file,token,{expectedHash:record.hash,signal,diskBacked:record.kind==='opfs'&&record.largeArchive===true});
 }
 

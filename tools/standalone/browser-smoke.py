@@ -969,6 +969,7 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             remote_fixture.get_by_role('button',name=re.compile(r'^(연결 해제|Disconnect)$')).click()
             assert remote_fixture.locator('[data-remote-view=connection]').is_visible()
             assert remote_fixture.locator('[data-remote-view=browse]').is_hidden()
+            assert remote_fixture.get_by_role('button',name=re.compile(r'^(연결|Connect)$')).evaluate('el=>document.activeElement===el')
             remote_fixture.get_by_role('button',name=re.compile(r'^(닫기|Close)$')).click();remote_fixture.wait_for(state='detached',timeout=10000)
             assert page.evaluate('window.__stage34Closed')==1
             page.evaluate('document.querySelector("#stage34-remote-fixture").remove();delete window.__stage34Closed')
@@ -1266,7 +1267,14 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert external_filters.is_visible() and external_filters.evaluate('el=>!el.closest(".sb-header")&&el.matches(":modal")')
             facet=external_filters.locator('[data-unified-facet=tag][data-facet-value="Stage59 Tag"]')
             facet.wait_for(timeout=15000)
+            facet_search=external_filters.locator('[data-unified-facet-search=tag]')
+            enter_text(facet_search,'no-match-stage141');assert facet.count()==0
+            assert external_filters.locator('[data-unified-facet-range=tag]').inner_text()=='0 / 0'
+            enter_text(facet_search,'stage59 tag');facet.wait_for(timeout=15000)
+            assert external_filters.locator('[data-unified-facet=tag]').count()==1
             facet.click();assert facet.get_attribute('data-facet-state')=='included'
+            enter_text(facet_search,'');external_filters.locator('[data-unified-facet-selected=tag]').check()
+            assert external_filters.locator('[data-unified-facet=tag]').count()==1
             facet.click();assert facet.get_attribute('data-facet-state')=='excluded'
             external_filters.locator('[data-unified-apply]').click()
             wait_condition(page,'document.querySelector(".sb-header .standalone-unified-status")?.textContent === "0"',timeout=15000)
@@ -2017,17 +2025,33 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert reused=={'sameRows':True,'additionalTests':0},reused
             main_card.locator('[data-unified-favorite]').click()
             wait_condition(page, '''id=>[...document.querySelectorAll("[data-unified-id]")].find(el=>el.dataset.unifiedId===id)?.querySelector("[data-unified-favorite]")?.getAttribute("aria-pressed")==="true"''',arg=stage54_id,timeout=15000)
-            page.locator('.sb-header [data-unified-scope-tab=favorites]').click()
-            main_card.wait_for(timeout=15000)
+            wait_condition(page, '''document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
+            # Same-snapshot scope change retains the mounted node when it is
+            # still in the result, but revokes its old actions until commit.
+            scope_staged=page.evaluate("""id=>{const results=document.querySelector('[data-standalone-main-shelf] .standalone-unified-results'),card=[...results.querySelectorAll('[data-unified-id]')].find(el=>el.dataset.unifiedId===id);window.__stage138ScopeCard=card;document.querySelector('.sb-header [data-unified-scope-tab=favorites]').click();const retained=card.isConnected&&results.inert;card.querySelector('[data-unified-favorite]').click();return retained;}""",stage54_id)
+            assert scope_staged,scope_staged
+            wait_condition(page, '''id=>{const results=document.querySelector('[data-standalone-main-shelf] .standalone-unified-results');return !results.inert&&results.getAttribute('aria-busy')==='false'&&[...results.querySelectorAll('[data-unified-id]')].some(el=>el.dataset.unifiedId===id);}''',arg=stage54_id,timeout=15000)
+            scope_reused=page.evaluate("""id=>{const card=[...document.querySelectorAll('[data-standalone-main-shelf] [data-unified-id]')].find(el=>el.dataset.unifiedId===id);const same=card===window.__stage138ScopeCard;delete window.__stage138ScopeCard;return {same,favorite:card.querySelector('[data-unified-favorite]').getAttribute('aria-pressed')};}""",stage54_id)
+            assert scope_reused=={'same':True,'favorite':'true'},scope_reused
             main_card.locator('[data-unified-favorite]').click()
             wait_condition(page, '''id=>!window.TxtReaderRebuild?.state?.favorites?.has(id) && document.querySelector(".sb-header .standalone-unified-status")?.textContent!=="검색 중…" && ![...document.querySelectorAll("[data-unified-id]")].some(el=>el.dataset.unifiedId===id)''',arg=stage54_id,timeout=15000)
             page.locator('.sb-header [data-unified-scope-tab=all]').click()
             main_card.wait_for(timeout=15000)
             assert main_card.locator('[data-unified-favorite]').get_attribute('aria-pressed')=='false'
             # Stage101: filtered selection uses the whole matching index and excludes unrelated rows.
+            # Stage 138 continuation: a fresh matching shelf can remain visible,
+            # but cannot be activated, until the newest query is committed.
             enter_text(page.locator('.standalone-main-query'), 'Stage54 Shelf')
             wait_condition(page, '''document.querySelector('.standalone-main-query')?.value==='Stage54 Shelf' && document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
             main_card.wait_for(timeout=15000)
+            stage138_query=page.evaluate("""id=>{const input=document.querySelector('.standalone-main-query'),results=document.querySelector('[data-standalone-main-shelf] .standalone-unified-results'),card=[...results.querySelectorAll('[data-unified-id]')].find(el=>el.dataset.unifiedId===id);if(!card)throw Error('Stage138 missing fixture');const send=value=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};send('Stage54 Shelf ');const unchanged=card.isConnected&&!results.inert&&results.getAttribute('aria-busy')==='false';send('Stage138 no matching title');const retained=card.isConnected&&results.inert&&results.getAttribute('aria-busy')==='true';card.querySelector('[data-unified-open]').click();card.querySelector('[data-unified-favorite]').click();send('Stage54 Shelf');const latest=card.isConnected&&results.inert;return {unchanged,retained,latest};}""",stage54_id)
+            assert stage138_query=={'unchanged':True,'retained':True,'latest':True},stage138_query
+            wait_condition(page, '''id=>{const results=document.querySelector('[data-standalone-main-shelf] .standalone-unified-results');return !results.inert&&results.getAttribute('aria-busy')==='false'&&[...results.querySelectorAll('[data-unified-id]')].some(el=>el.dataset.unifiedId===id)&&!window.TxtReaderRebuild.state.favorites.has(id)&&!document.querySelector('.standalone-temporary[open]');}''',arg=stage54_id,timeout=15000)
+            invalidated=page.evaluate("""()=>{const input=document.querySelector('.standalone-main-query'),results=document.querySelector('[data-standalone-main-shelf] .standalone-unified-results');input.value='Stage54 Shelf ';input.dispatchEvent(new Event('input',{bubbles:true}));input.value='Stage54';input.dispatchEvent(new Event('input',{bubbles:true}));const retained=results.inert;window.TxtReaderRebuild.standaloneInvalidateUnified();const cleared=!results.querySelector('[data-unified-id]')&&!results.inert;input.value='Stage54 Shelf';input.dispatchEvent(new Event('input',{bubbles:true}));return {retained,cleared};}""")
+            assert invalidated=={'retained':True,'cleared':True},invalidated
+            wait_condition(page, '''document.querySelector('.standalone-main-query')?.value==='Stage54 Shelf' && document.querySelector('[data-standalone-main-shelf] .standalone-unified-results')?.getAttribute('aria-busy')==='false' ''',timeout=15000)
+            main_card.wait_for(timeout=15000)
+            print(json.dumps({'phase':'stage138-atomic-query-replacement','browser':args.browser,**stage138_query,**invalidated}),flush=True)
             menu_action(page,'selection')
             page.locator('[data-unified-bulk-select-all]').click()
             assert main_card.locator('[data-unified-select]').is_checked()

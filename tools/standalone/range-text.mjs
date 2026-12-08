@@ -8,9 +8,10 @@ const BLOCK=256*1024,SEG=LOCAL_SEGMENT_CHARS;
 class InvalidEncoding extends Error{}
 export const TEXT_SCAN_BLOCK=BLOCK, TEXT_PREVIEW_CHARS=8192;
 export const TEXT_FIRST_READ=16*1024, TEXT_PROGRESSIVE_PREVIEW_CHARS=64*1024;
-export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,progressive=false,fastPrefix=progressive,createSink=null}={}){
+export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,progressive=false,fastPrefix=progressive,createSink=null,rawProof=false}={}){
  if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>(createSink?64:32)*1024**2||!['auto','utf-8','euc-kr','utf-16le','utf-16be'].includes(encoding))throw Error('Invalid remote TXT input');
  if(createSink&&progressive)throw Error('Disk TXT preview is unavailable');
+ if(rawProof&&!createSink)throw Error('Raw proof requires disk TXT scan');
  const check=()=>{signal?.throwIfAborted();if(file.closed)throw Error('Remote source closed');};
  const emit=event=>{try{onProgress?.({...event,total:file.size});}catch{/* UI is not part of the parser contract */}};
  async function bytes(start,end,readSignal=signal){check();readSignal?.throwIfAborted();const data=await (await file.readRange(start,end,readSignal)).arrayBuffer();check();readSignal?.throwIfAborted();if(data.byteLength!==end-start)throw Error('Remote text length mismatch');return data;}
@@ -35,7 +36,7 @@ export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,p
  const detected=encoding==='auto'?(header[0]===255&&header[1]===254?'utf-16le':header[0]===254&&header[1]===255?'utf-16be':'utf-8'):encoding;
  async function pass(kind){
   const decoder=new TextDecoder(kind,{fatal:true}),encoder=new TextEncoder(),digest=new SHA256Stream(),index=new LocalChunkIndex(),segments=[];
-  const sink=createSink?await createSink():null;
+  const sink=createSink?await createSink():null,rawDigest=rawProof?new SHA256Stream():null;
   let buffer='',first=true,pendingCR=false,hasContent=false,chars=0,preview='',previewSent=0,previewActive=true,publishedChars=0;
   function previewRead(start,end){check();if(!previewActive||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>publishedChars||end-start>TEXT_PROGRESSIVE_PREVIEW_CHARS)throw Error('Invalid provisional text range');const out=[];for(let pos=start;pos<end;){const i=Math.floor(pos/SEG),stop=Math.min(end,(i+1)*SEG);out.push((segments[i]??buffer).slice(pos-i*SEG,stop-i*SEG));pos=stop;}return out.join('');}
   const publish=createCommittedChunkPublisher(index.chunks,previewRead,()=>previewActive&&!signal?.aborted&&!file.closed);
@@ -52,11 +53,12 @@ export async function scanRangeText(file,id,{signal,encoding='auto',onProgress,p
     if(safe.length>previewSent){event.preview=safe;previewSent=safe.length;if(!progressive)preview='';}
    }emit(event);
   }
-  try{await orderedScan(async(data,loaded)=>{await accept(decode(data,true));progress(loaded);});
+  try{await orderedScan(async(data,loaded)=>{rawDigest?.update(new Uint8Array(data));await accept(decode(data,true));progress(loaded);});
   await accept(decode(undefined,false));if(pendingCR)await append('\n');check();if(!hasContent)throw Error('Empty TXT');
+  const rawHash=rawDigest?.digestHex();
   if(progressive&&(preview.length>previewSent||publishedChars!==chars))progress(file.size);
   if(buffer){if(sink)await sink.write(buffer);else segments.push(buffer);index.add(buffer);}const hash=digest.digestHex(),manifest=index.finish(id,hash);
-  if(sink){if(manifest.totalBlocks>500000)throw Error('Disk TXT block limit exceeded');const readTextRange=await sink.finish(chars);check();return {hash,encoding:kind,manifest,readTextRange,chars};}
+  if(sink){if(manifest.totalBlocks>500000)throw Error('Disk TXT block limit exceeded');const readTextRange=await sink.finish(chars);check();return {hash,encoding:kind,manifest,readTextRange,chars,...(rawHash?{rawHash}:{})};}
   if(progressive)progress(file.size,true);
   function readTextRange(start,end){signal?.throwIfAborted();if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>chars)throw Error('Invalid UTF-16 range');const out=[];for(let pos=start;pos<end;){const i=Math.floor(pos/SEG),stop=Math.min(end,(i+1)*SEG);out.push(segments[i].slice(pos-i*SEG,stop-i*SEG));pos=stop;}return out.join('');}
   return {hash,encoding:kind,manifest,readTextRange,chars,segments};

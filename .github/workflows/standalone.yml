@@ -36,6 +36,9 @@ jobs:
       - name: Validate CI runner
         timeout-minutes: 2
         run: python3 -B tools/standalone/ci-suite-smoke.py
+      - name: Validate static build adapter contract
+        timeout-minutes: 3
+        run: python3 -B tools/standalone/build-contract-smoke.py
       - name: Build QA static target
         timeout-minutes: 3
         run: |
