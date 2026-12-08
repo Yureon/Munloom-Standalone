@@ -35,6 +35,13 @@ export function pruneUnifiedWindowCards(results,remove){
  for(const page of results.querySelectorAll('[data-unified-page-offset]'))if(!page.childElementCount)page.remove();
  return {pages,cards};
 }
+// Measure the selected branch, not later sibling folders, when results are inline.
+export function unifiedWindowDistances(box,results){
+ if(!results.closest('.standalone-tree-file-branch'))return {nextDistance:getLibraryShelfNextLoadDistance(box),previousDistance:getLibraryShelfPreviousLoadDistance(box)};
+ const rect=results.getBoundingClientRect(),top=box.getBoundingClientRect().top+box.clientTop,bottom=top+box.clientHeight;
+ if(rect.bottom<top||rect.top>bottom)return {nextDistance:Infinity,previousDistance:Infinity};
+ return {nextDistance:Math.max(0,rect.bottom-bottom),previousDistance:Math.max(0,top-rect.top)};
+}
 // The only live DOM mutations are synchronous commits. Build an incoming page
 // off-DOM, verify that it still belongs to the same query, and only then prune.
 export function installUnifiedWindow({box,results,paging,status,total,offset,count,fetchPage,make,covers,current,onRange,onError=()=>{}}){
@@ -46,7 +53,7 @@ export function installUnifiedWindow({box,results,paging,status,total,offset,cou
  const cards=()=>[...results.querySelectorAll(cardSelector)];
  // Separate page grids prevent a prepend/prune from moving a retained card to
  // another row when the responsive column count does not divide 48.
- const makePage=(items,at)=>{const page=document.createElement('div');page.className='library-shelf-grid standalone-unified-window-page';page.dataset.unifiedPageOffset=String(at);page.setAttribute('role','presentation');page.append(...items);return page;};
+ const makePage=(items,at)=>{const page=document.createElement('div');page.className='standalone-unified-window-page';if(results.dataset.unifiedView!=='files')page.classList.add('library-shelf-grid');page.dataset.unifiedPageOffset=String(at);page.setAttribute('role','presentation');page.append(...items);return page;};
  const initial=cards();results.dataset.unifiedWindow=`${start}:${end}`;
  for(let i=0;i<initial.length;i+=UNIFIED_PAGE_SIZE)results.append(makePage(initial.slice(i,i+UNIFIED_PAGE_SIZE),start+i));
  const setPosition=(card,i)=>{card.setAttribute('aria-posinset',String(i+1));card.setAttribute('aria-setsize',String(total));};
@@ -75,7 +82,8 @@ export function installUnifiedWindow({box,results,paging,status,total,offset,cou
    lastTop=box.scrollTop;return true;
   }catch(error){if(active())onError(error);return false;}finally{busy=false;if(active()){previous.disabled=next.disabled=false;lastTop=box.scrollTop;}}
  }
- function scroll(){if(frame||!active()||document.hidden)return;frame=requestAnimationFrame(()=>{frame=0;if(!active()||document.hidden)return;const top=box.scrollTop,delta=top-lastTop;lastTop=top;if(busy||Math.abs(delta)<1)return;const threshold=Math.max(240,box.clientHeight*.6);if(delta>0&&getLibraryShelfNextLoadDistance(box)<=threshold)void move('next');else if(delta<0&&getLibraryShelfPreviousLoadDistance(box)<=threshold)void move('previous');});}
+ function scroll(){if(frame||!active()||document.hidden)return;frame=requestAnimationFrame(()=>{frame=0;if(!active()||document.hidden)return;const top=box.scrollTop,delta=top-lastTop;lastTop=top;if(busy||Math.abs(delta)<1)return;const threshold=Math.max(240,box.clientHeight*.6);const {nextDistance,previousDistance}=unifiedWindowDistances(box,results);
+ if(delta>0&&nextDistance<=threshold)void move('next');else if(delta<0&&previousDistance<=threshold)void move('previous');});}
  box.addEventListener('scroll',scroll,{passive:true});chrome();
  return {move,syncScroll(){lastTop=box.scrollTop;},dispose(){disposed=true;box.removeEventListener('scroll',scroll);if(frame)cancelAnimationFrame(frame);frame=0;delete results.dataset.unifiedWindow;previousNav.remove();},get range(){return {start,end,total};}};
 }

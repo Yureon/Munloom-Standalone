@@ -1950,6 +1950,8 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
             assert page.locator('#library-view-files').get_attribute('aria-selected')=='true'
             assert main_card.evaluate('el=>el.classList.contains("standalone-unified-tree-file")&&!el.classList.contains("library-explorer-novel-entry")')
             assert main_card.locator('.standalone-tree-file-icon').is_visible()
+            # Stage 136: the selected folder owns its files, not a card grid.
+            assert main_card.evaluate('''el=>{const branch=el.closest('[data-unified-file-branch]'),results=el.closest('.standalone-unified-results'),folder=branch?.previousElementSibling?.querySelector('[data-unified-folder-open]');return !!branch && folder?.dataset.unifiedFolderOpen===branch.dataset.unifiedFileBranch && !results.classList.contains('library-shelf-grid') && el.getBoundingClientRect().width>=results.clientWidth-3;}''')
             assert main_card.locator('[data-unified-favorite]').evaluate('el=>parseFloat(getComputedStyle(el).borderRadius)>0 && parseFloat(getComputedStyle(el).minHeight)>=36')
             page.locator('#library-display-trigger').click()
             page.locator('#library-smart-shelves').click()
