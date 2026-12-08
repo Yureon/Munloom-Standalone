@@ -202,7 +202,16 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert geometry['height']>80 and not geometry['overflow'] and 0<geometry['scopeWidth']<=301 and geometry['insideHeader'],(width,height,kind,geometry)
                     assert geometry['filterLeft']>=geometry['toolbarLeft']-1 and geometry['filterRight']<=geometry['toolbarLeft']+geometry['toolbarWidth']+1,(width,height,kind,geometry)
                     if width>=820:
-                        boxes=page.locator('.sb-header .standalone-unified-toolbar').evaluate('''el=>{const r=s=>{const n=el.querySelector(s),b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}};return [r('.standalone-unified-scope-tabs'),r('.standalone-unified-refresh'),r('.standalone-unified-filters>summary'),r('.standalone-unified-status')];}''')
+                        # Stage 135 Fix2: measure public UI controls, not a particular CSS wrapper.
+                        toolbar=page.locator('.sb-header .standalone-unified-toolbar')
+                        assert toolbar.count()==1,(width,kind,'toolbar',toolbar.count())
+                        controls=[('scope',toolbar.locator('.standalone-unified-scope-tabs')),
+                                  ('refresh',toolbar.get_by_role('button',name=re.compile(r'^(검색 목록 새로고침|Refresh search list)$'))),
+                                  ('filter',toolbar.locator('[data-unified-details] summary')),
+                                  ('status',toolbar.locator('.standalone-unified-status'))]
+                        counts={name:locator.count() for name,locator in controls}
+                        assert all(n==1 for n in counts.values()),(width,kind,'toolbar control inventory',counts)
+                        boxes=[locator.evaluate('el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}}') for _,locator in controls]
                         assert boxes[0]['width']<=301 and all(b['width']>0 and b['height']>0 for b in boxes[:3]),(width,kind,boxes)
                         boxes=boxes if boxes[3]['width']>0 and boxes[3]['height']>0 else boxes[:3]
                         assert max(b['y'] for b in boxes)<min(b['bottom'] for b in boxes) and all(a['right']<=b['x']+2 for a,b in zip(boxes,boxes[1:])),(width,kind,boxes)
