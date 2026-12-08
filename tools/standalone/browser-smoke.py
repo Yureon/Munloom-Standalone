@@ -202,15 +202,15 @@ with tempfile.TemporaryDirectory(prefix='munloom-standalone-browser-') as temp:
                     assert geometry['height']>80 and not geometry['overflow'] and 0<geometry['scopeWidth']<=301 and geometry['insideHeader'],(width,height,kind,geometry)
                     assert geometry['filterLeft']>=geometry['toolbarLeft']-1 and geometry['filterRight']<=geometry['toolbarLeft']+geometry['toolbarWidth']+1,(width,height,kind,geometry)
                     if width>=820:
-                        # Stage 135 Fix2: measure public UI controls, not a particular CSS wrapper.
+                        # Stage 135 Fix3: identify the visible filter trigger by its label, not the panel wrapper.
                         toolbar=page.locator('.sb-header .standalone-unified-toolbar')
                         assert toolbar.count()==1,(width,kind,'toolbar',toolbar.count())
                         controls=[('scope',toolbar.locator('.standalone-unified-scope-tabs')),
                                   ('refresh',toolbar.get_by_role('button',name=re.compile(r'^(검색 목록 새로고침|Refresh search list)$'))),
-                                  ('filter',toolbar.locator('[data-unified-details] summary')),
+                                  ('filter',toolbar.locator('button:visible, summary:visible, [role=button]:visible').filter(has_text=re.compile(r'^\s*(?:서재 필터|필터|Library filters?|Filters?)(?:\s*\d+)?\s*$',re.IGNORECASE))),
                                   ('status',toolbar.locator('.standalone-unified-status'))]
                         counts={name:locator.count() for name,locator in controls}
-                        assert all(n==1 for n in counts.values()),(width,kind,'toolbar control inventory',counts)
+                        assert all(n==1 for n in counts.values()),(width,kind,'toolbar control inventory',counts,toolbar.locator('button, summary, [role=button]').evaluate_all('els=>els.map(e=>({tag:e.tagName,text:e.textContent.trim().slice(0,80),label:e.getAttribute("aria-label"),visible:!!e.getClientRects().length}))'))
                         boxes=[locator.evaluate('el=>{const b=el.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height}}') for _,locator in controls]
                         assert boxes[0]['width']<=301 and all(b['width']>0 and b['height']>0 for b in boxes[:3]),(width,kind,boxes)
                         boxes=boxes if boxes[3]['width']>0 and boxes[3]['height']>0 else boxes[:3]
