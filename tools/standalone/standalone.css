@@ -639,50 +639,41 @@ body[data-client-profile="library"] .sb-header #library-scope-tabs{width:min(100
 .standalone-unified-file-results .standalone-unified-row-favorite{appearance:none;min-height:36px;min-width:44px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface,var(--bg));color:var(--text2);font:600 .78rem/1.2 var(--font-ui,system-ui);cursor:pointer}
 .standalone-unified-file-results .standalone-unified-row-favorite[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .standalone-unified-row-favorite:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.standalone-unified-tree-file{position:relative;min-width:0;border-inline-start:1px solid var(--border);padding-inline-start:14px;margin-inline-start:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px}
-.standalone-unified-tree-file::before{content:"";position:absolute;inset-inline-start:0;top:26px;width:12px;border-top:1px solid var(--border);pointer-events:none}
-.standalone-unified-file-results .standalone-unified-tree-file .novel-item{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px;min-height:48px;padding-block:5px}
-.standalone-unified-tree-file .novel-open-btn{display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:3px 8px;text-align:start}
-.standalone-tree-file-icon{grid-row:1/4;align-self:start;color:var(--text3);font-size:1rem}
-.standalone-unified-tree-file .novel-title-line,.standalone-unified-tree-file .novel-meta,.standalone-unified-tree-file .progress-bar{grid-column:2;min-width:0}
-.standalone-unified-file-results .standalone-unified-tree-file .standalone-unified-footer{padding:4px 0;justify-content:flex-end;max-width:220px}
-.standalone-unified-tree-file>.standalone-unified-select{grid-column:1/-1}
-@media(max-width:700px){.standalone-unified-tree-file{grid-template-columns:minmax(0,1fr);gap:0;margin-inline-start:4px;padding-inline-start:10px}.standalone-unified-file-results .standalone-unified-tree-file .standalone-unified-footer{justify-content:flex-start;max-width:none;padding-inline-start:38px}.standalone-unified-file-results .standalone-unified-row-favorite{min-height:44px}.standalone-unified-filters.local-import-dialog{padding:12px;max-height:90dvh}}
+/* Folder-tree files are list rows, not miniature shelf cards. */
+.standalone-tree-file-branch{min-width:0;box-sizing:border-box;padding-inline-start:calc(48px + min(60px,var(--standalone-tree-depth,0)*10px));}
+.standalone-tree-file-branch:has(.standalone-unified-results:empty){display:none}
+body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"]{grid-template-columns:minmax(0,1fr)!important;gap:4px;align-items:stretch;min-width:0;max-width:100%;box-sizing:border-box}
+body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-window-page{grid-template-columns:minmax(0,1fr)!important;gap:4px;align-items:stretch}
+body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-tree-file{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:0;padding:5px 8px 5px 14px;border-inline-start:1px solid var(--border);border-block-end:1px solid var(--border);border-radius:0 8px 8px 0}
+.standalone-unified-tree-file::before{content:"";position:absolute;inset-inline-start:0;top:25px;width:10px;border-top:1px solid var(--border);pointer-events:none}
+.standalone-unified-tree-file:hover,.standalone-unified-tree-file:focus-within{background:color-mix(in srgb,var(--surface) 75%,transparent)}
+body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-tree-file>.novel-item{grid-column:1;display:block!important;min-width:0;min-height:44px;width:100%;max-width:100%;margin:0!important;padding:0!important;box-sizing:border-box;background:transparent!important;border:0!important;box-shadow:none!important}
+.standalone-unified-tree-file .novel-open-btn[data-unified-open]{display:grid!important;grid-template-columns:20px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;gap:3px 8px;text-align:start;width:100%;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:4px 0!important}
+.standalone-tree-file-icon{grid-column:1;grid-row:1/4;align-self:start;color:var(--text3);font-size:1.1rem;line-height:1.4}
+.standalone-unified-tree-file .novel-title-line,.standalone-unified-tree-file .novel-meta,.standalone-unified-tree-file .progress-bar{grid-column:2;min-width:0;max-width:100%}
+.standalone-unified-tree-file .novel-title-line{grid-row:1}.standalone-unified-tree-file .novel-meta{grid-row:2}.standalone-unified-tree-file .progress-bar{grid-row:3;width:min(100%,160px);margin-block:1px}
+.standalone-unified-tree-file .novel-title{min-width:0;max-width:100%;white-space:normal}
+.standalone-unified-tree-file .library-title-track{display:block;max-width:100%;animation:none!important;transform:none!important}
+.standalone-unified-tree-file .library-title-text{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.standalone-unified-tree-file .library-title-ghost{display:none!important}
+body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-tree-file>.standalone-unified-footer{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;min-width:0;max-width:min(420px,38vw);padding:0;gap:4px 8px;box-sizing:border-box}
+.standalone-unified-tree-file .standalone-tree-file-actions{display:inline-flex;align-items:center;gap:6px;flex:none}
+.standalone-unified-tree-file .standalone-tree-file-actions>.novel-action-btn{position:static!important;inset:auto!important;flex:none;min-width:36px;min-height:36px;width:36px;height:36px}
+.standalone-unified-tree-file>.standalone-unified-select{grid-column:1/-1;min-width:0}
+.standalone-unified-tree-file>.standalone-unified-select[hidden]{display:none!important}
+@media(max-width:900px){
+ .standalone-tree-file-branch{padding-inline-start:calc(min(44px,9vw) + min(24px,var(--standalone-tree-depth,0)*6px))}
+ body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-tree-file{grid-template-columns:minmax(0,1fr);gap:2px;padding-inline:10px 4px}
+ body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-tree-file>.standalone-unified-footer{grid-column:1;max-width:100%;justify-content:flex-start;padding-inline-start:28px}
+}
+@media(max-width:700px),(pointer:coarse){.standalone-unified-tree-file .standalone-tree-file-actions>.novel-action-btn,.standalone-unified-tree-file .standalone-unified-row-favorite{min-width:44px;min-height:44px}}
+@media(max-width:700px){.standalone-unified-filters.local-import-dialog{padding:12px;max-height:90dvh}}
 
 .standalone-unified-filters .standalone-unified-filter-body>p{grid-column:1/-1;margin:0}
 body[data-client-profile="library"][data-standalone-main-active] .sb-header .standalone-unified-active-filters{flex:1 0 100%}
 
 /* Stage 132 Fix2: shared filter badge display must respect hidden. */
 .sb-header [data-unified-filter-count][hidden]{display:none!important}
-
-/* Stage 132 Fix3: explicit tree file row layout. The selection control, native
-   novel row and footer are siblings. Do not let grid auto-placement allocate
-   the novel row to the icon gutter or collapse the actual open control. */
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry{
- display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;
- grid-template-rows:auto auto auto!important;grid-auto-flow:row!important;
- gap:0 8px;align-items:start!important;justify-items:stretch!important;
- justify-self:stretch!important;width:100%!important;min-width:0;max-width:none!important;box-sizing:border-box;
-}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry::before{grid-column:1;grid-row:2}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry::after{grid-column:1;grid-row:2/4}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.standalone-unified-select{grid-column:2!important;grid-row:1!important;min-width:0}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.standalone-unified-select[hidden]{display:none!important}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.novel-item{
- grid-column:2!important;grid-row:2!important;display:block!important;position:relative;
- width:100%!important;max-width:none!important;min-width:0;min-height:54px;box-sizing:border-box;
- margin:0;padding-block:8px!important;padding-inline:10px 60px!important;
-}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.novel-item>.novel-open-btn[data-unified-open]{
- display:block!important;width:100%!important;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;
-}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.novel-item>.novel-action-btn{
- position:absolute!important;inset-inline:auto 8px;top:8px;
-}
-body[data-client-profile="library"] .standalone-unified-file-results[data-unified-view="files"] .standalone-unified-entry>.standalone-unified-footer{
- grid-column:2!important;grid-row:3!important;display:flex!important;flex-wrap:wrap;align-items:center;
- justify-content:flex-start;min-width:0;width:100%;max-width:100%;box-sizing:border-box;
-}
 
 /* Stage 132 Fix4: compact shelf actions and two import source tabs. */
 body[data-client-profile="library"][data-standalone-main-active] .sb-header>.standalone-unified-toolbar:not([hidden]){
