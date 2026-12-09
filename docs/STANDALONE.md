@@ -115,6 +115,8 @@ Credentials for backup operations are entered by the user separately. Interactiv
 
 For GitHub Pages, configure Pages to use GitHub Actions. Run **Standalone PWA** on the default branch with `publish` enabled. Leave `base` blank for the repository-derived path (or set the intended path explicitly). The workflow publishes only after its static, browser and deployment-path checks pass. Actual provider authorization, CORS, mobile browser behavior and device storage availability must still be checked for the intended deployment.
 
+For a dedicated Cloudflare Workers Static Assets deployment, see [Cloudflare deployment](STANDALONE-CLOUDFLARE.md). It uses the same static app with a root build and does not require a Worker runtime or a backend.
+
 ## Development and qualification
 
 - Build adapter checks: `python3 -B tools/standalone/build-contract-smoke.py`.

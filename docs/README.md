@@ -2,7 +2,7 @@
 
 ## 사용자 및 운영자
 
-- [Standalone 사용 및 정적 호스팅](STANDALONE.md)
+- [Standalone 사용 및 정적 호스팅](STANDALONE.md) · [Cloudflare 정적 배포](STANDALONE-CLOUDFLARE.md)
 
 - [신규 설치](INSTALL.md) · [업데이트 및 복구](UPDATE.md) · [환경 설정](environment.md)
 - [사용자 가이드](USER-GUIDE.md) · [기존 설치 마이그레이션](MIGRATE-MUNLOOM.md)

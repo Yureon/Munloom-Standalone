@@ -6,6 +6,10 @@ on:
         description: Publish to GitHub Pages after all browser checks pass (default branch only)
         type: boolean
         default: false
+      publish_cloudflare:
+        description: Publish to Cloudflare Workers Static Assets after all checks (default branch only)
+        type: boolean
+        default: false
       base:
         description: Optional path override (e.g. / for custom domain; blank derives repository path)
         type: string
@@ -39,6 +43,9 @@ jobs:
       - name: Validate static build adapter contract
         timeout-minutes: 3
         run: python3 -B tools/standalone/build-contract-smoke.py
+      - name: Validate Cloudflare packaging and HTTP probe contract
+        timeout-minutes: 3
+        run: python3 -B tools/standalone/cloudflare-target-smoke.py
       - name: Build QA static target
         timeout-minutes: 3
         run: |
@@ -194,3 +201,126 @@ jobs:
       - name: Deploy qualified static artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  cloudflare-build:
+    name: Cloudflare root target qualification
+    needs: [static, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - name: Build and qualify dedicated root target
+        timeout-minutes: 18
+        shell: bash
+        env:
+          CF_WORKER_NAME: ${{ vars.MUNLOOM_CLOUDFLARE_WORKER }}
+          MUNLOOM_GOOGLE_CLIENT_ID: ${{ vars.MUNLOOM_GOOGLE_CLIENT_ID }}
+          MUNLOOM_GOOGLE_API_KEY: ${{ vars.MUNLOOM_GOOGLE_API_KEY }}
+          MUNLOOM_GOOGLE_PROJECT_NUMBER: ${{ vars.MUNLOOM_GOOGLE_PROJECT_NUMBER }}
+          MUNLOOM_MICROSOFT_CLIENT_ID: ${{ vars.MUNLOOM_MICROSOFT_CLIENT_ID }}
+          MUNLOOM_DROPBOX_APP_KEY: ${{ vars.MUNLOOM_DROPBOX_APP_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cloudflare-evidence"
+          python3 tools/standalone/build.py --base / --output "$RUNNER_TEMP/cloudflare-root"
+          python3 -u tools/standalone/ci-suite.py release "$RUNNER_TEMP/cloudflare-root" 2>&1 | tee "$RUNNER_TEMP/cloudflare-evidence/release.log"
+          python3 tools/standalone/cloudflare-target.py "$RUNNER_TEMP/cloudflare-root" "$RUNNER_TEMP/cloudflare-bundle" --name "${CF_WORKER_NAME:-munloom}"
+      - name: Install pinned Wrangler CLI (no deployment credentials)
+        timeout-minutes: 5
+        run: npm install --prefix "$RUNNER_TEMP/cf-cli" --no-save --package-lock=false --no-audit --no-fund wrangler@4.171.0
+      - name: Wrangler static-only dry run
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cloudflare-bundle"
+          sha256sum -c SHA256SUMS.txt > "$RUNNER_TEMP/cloudflare-evidence/checksums.log"
+          "$RUNNER_TEMP/cf-cli/node_modules/.bin/wrangler" deploy --config wrangler.json --dry-run --outdir "$RUNNER_TEMP/cloudflare-dry-run" 2>&1 | tee "$RUNNER_TEMP/cloudflare-evidence/wrangler.log"
+      - name: Verify routing and served bytes with local Wrangler
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cloudflare-bundle"
+          setsid "$RUNNER_TEMP/cf-cli/node_modules/.bin/wrangler" dev --local --config wrangler.json --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/cloudflare-evidence/wrangler-dev.log" 2>&1 &
+          pid=$!
+          trap 'kill -- -"$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 40); do
+            if curl -fsS --max-time 2 http://127.0.0.1:8787/index.html > /dev/null; then ready=1; break; fi
+            kill -0 "$pid" || break
+            sleep 1
+          done
+          test "$ready" = 1 || { cat "$RUNNER_TEMP/cloudflare-evidence/wrangler-dev.log"; exit 1; }
+          python3 "$GITHUB_WORKSPACE/tools/standalone/cloudflare-probe.py" http://127.0.0.1:8787 site --local | tee "$RUNNER_TEMP/cloudflare-evidence/http-probe.log"
+      - name: Package qualified Cloudflare artifact
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cloudflare-bundle"
+          # Do not package any CLI-generated files. Reverify qualified content and inventory.
+          sha256sum -c SHA256SUMS.txt > /dev/null
+          test "$(find site -type f | wc -l)" -eq "$(( $(wc -l < SHA256SUMS.txt) - 1 ))"
+          test -z "$(find site -type l -print -quit)"
+          zip -q -r "$RUNNER_TEMP/munloom-cloudflare.zip" site wrangler.json SHA256SUMS.txt
+          (cd "$RUNNER_TEMP" && sha256sum munloom-cloudflare.zip > munloom-cloudflare-SHA256SUMS.txt)
+      - name: Upload Cloudflare qualification evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: standalone-cloudflare-evidence
+          path: ${{ runner.temp }}/cloudflare-evidence
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: munloom-cloudflare
+          path: |
+            ${{ runner.temp }}/munloom-cloudflare.zip
+            ${{ runner.temp }}/munloom-cloudflare-SHA256SUMS.txt
+          if-no-files-found: error
+  cloudflare-deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_cloudflare && github.ref_name == github.event.repository.default_branch
+    needs: [build, cloudflare-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: cloudflare-production
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.22.3'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: munloom-cloudflare
+          path: ${{ runner.temp }}/cloudflare-download
+      - name: Verify exact qualified bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cloudflare-download"
+          sha256sum -c munloom-cloudflare-SHA256SUMS.txt
+          unzip -q munloom-cloudflare.zip -d "$RUNNER_TEMP/cloudflare-deploy"
+          cd "$RUNNER_TEMP/cloudflare-deploy"
+          sha256sum -c SHA256SUMS.txt > /dev/null
+          test "$(find site -type f | wc -l)" -eq "$(( $(wc -l < SHA256SUMS.txt) - 1 ))"
+          test -z "$(find site -type l -print -quit)"
+      - name: Install pinned Wrangler CLI (no deployment credentials)
+        timeout-minutes: 5
+        run: npm install --prefix "$RUNNER_TEMP/cf-cli" --no-save --package-lock=false --no-audit --no-fund wrangler@4.171.0
+      - name: Publish qualified assets
+        timeout-minutes: 5
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'Configure Cloudflare deployment secrets'; exit 1; }
+          cd "$RUNNER_TEMP/cloudflare-deploy"
+          "$RUNNER_TEMP/cf-cli/node_modules/.bin/wrangler" deploy --config wrangler.json
